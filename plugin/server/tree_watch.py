@@ -72,7 +72,7 @@ def snapshot():
         files.append({"p": path, "s": "D", "t": h[0], "n": 1, "m": h[2], "mt": 0})
         seen.add(path)
     changed = sum(1 for f in files if f["s"] != "F")
-    return {"generated": now, "start": START_EPOCH, "tracked": len(tracked), "start_tracked": START_TRACKED, "changed": changed, "files": files}
+    return {"generated": now, "start": START_EPOCH, "tracked": len(tracked), "start_tracked": START_TRACKED, "changed": changed, "files": files, "name": os.path.basename(REPO)}
 def snap_hash(data):
     key = sorted((f["p"], f["s"], f["t"], f["mt"]) for f in data["files"])
     return hashlib.sha1(repr(key).encode()).hexdigest()
@@ -122,9 +122,10 @@ function layout(n,x,y,ang,depth,out){
   const L=Math.max(12,30*Math.pow(0.8,depth)*Math.log2(n.c+1)),w=1.25*Math.sqrt(n.c)+0.8,tx=x+L*Math.cos(ang),ty=y+L*Math.sin(ang);
   out.push({t:'b',p:n.p,n:n.n,c:n.c,hot:!!n.h,x1:x,y1:y,x2:tx,y2:ty,w:w});
   const fs=n.f.slice().sort((a,b)=>a.p<b.p?-1:1),m=fs.length,perp=ang+Math.PI/2,fit=m?0.6*L/m>=6:true;
+  const rings=fit?null:(()=>{const a=[];let r=6,i=0;while(i<m){const cap=Math.floor(TAU*r/6)||1;for(let k=0;k<cap&&i<m;k++,i++)a.push([r,k,cap]);r+=6;}return a;})();
   for(let i=0;i<m;i++){let px,py;
     if(fit){const t=0.4+0.6*(i+0.5)/m,side=i%2?1:-1,off=w/2+4.5;px=x+L*t*Math.cos(ang)+side*off*Math.cos(perp);py=y+L*t*Math.sin(ang)+side*off*Math.sin(perp);}
-    else{const ring=Math.floor(i/9),k=i%9,rr=9+ring*7.5,aa=ang-1.25+k*(2.5/8)+(hash(fs[i].p)-0.5)*0.18;px=tx+rr*Math.cos(aa);py=ty+rr*Math.sin(aa);}
+    else{const[rr,k,cap]=rings[i],aa=ang+TAU*(k+0.5)/cap+(hash(n.p+rr)-0.5)*(TAU/cap)*0.6;px=tx+rr*Math.cos(aa);py=ty+rr*Math.sin(aa);}
     out.push({t:'l',p:fs[i].p,f:fs[i],x:px,y:py,r:3.1,a:ang});}
   const ks=Object.keys(n.d).sort((a,b)=>hash(n.d[a].p)-hash(n.d[b].p)),tot=ks.reduce((s,k)=>s+Math.sqrt(n.d[k].c),0)||1;
   const SP=(depth===0?150:depth===1?90:60)*Math.PI/180;let cum=0;
@@ -154,9 +155,9 @@ function relayout(){if(!DATA)return;const r=cv.getBoundingClientRect(),W=Math.ma
 function segd(mx,my,g){const dx=g.x2-g.x1,dy=g.y2-g.y1,L=dx*dx+dy*dy;let t=L?((mx-g.x1)*dx+(my-g.y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(mx-(g.x1+t*dx),my-(g.y1+t*dy));}
 function hitTest(mx,my){let best=null,bd=6;for(const g of HITS){const d=g.t==='l'?Math.hypot(mx-g.x,my-g.y)-g.r:segd(mx,my,g)-g.w/2;if(d<bd){bd=d;best=g;}}return best;}
 function showTip(g,px,py){if(!g){tip.style.display='none';return;}
-  const txt=g.t==='l'?[g.p,NAMES[g.f.s],g.f.s==='U'?'in flight':(g.f.m||NAMES[g.f.s]),ago(age(g.f))]:[g.p||'root',g.c+' files'];
+  const txt=g.t==='l'?[g.p,NAMES[g.f.s],g.f.s==='U'?'in flight':(g.f.m||NAMES[g.f.s]),ago(age(g.f))]:[g.p||DATA.name,g.c+' files'];
   tip.textContent=txt.join(' · ');tip.style.display='block';tip.style.left=Math.min(innerWidth-350,px+14)+'px';tip.style.top=Math.min(innerHeight-40,py+16)+'px';}
-function crumb(){const parts=FOCUS?FOCUS.split('/'):[];let h='<button data-p="">root</button>',acc='';for(const p of parts){acc=acc?acc+'/'+p:p;h+=' › <button data-p="'+esc(acc)+'">'+esc(p)+'</button>';}document.getElementById('crumb').innerHTML=h;}
+function crumb(){const parts=FOCUS?FOCUS.split('/'):[];let h='<button data-p="">'+esc(DATA.name)+'</button>',acc='';for(const p of parts){acc=acc?acc+'/'+p:p;h+=' › <button data-p="'+esc(acc)+'">'+esc(p)+'</button>';}document.getElementById('crumb').innerHTML=h;}
 function stats(list){const s={};for(const f of list)s[f.s]=(s[f.s]||0)+1;return s;}
 function aside(){const s=stats(DATA.files);let h='';for(const k of ORDER)if(k in s)h+='<span>'+NAMES[k]+'</span><b>'+s[k]+'</b>';
   document.getElementById('counts').innerHTML=h;
