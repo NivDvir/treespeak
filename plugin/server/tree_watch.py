@@ -12,6 +12,15 @@ LS_CACHE = {"mtime": None, "files": set()}
 LOG_CACHE = {"head": None, "history": {}, "ch": {}}
 LN_CACHE = {}
 MAX_READ = 2 * 1024 * 1024
+# kind rules: (kind, test(path, filename, dir_segments)) -> first match wins, else "authored"
+KIND_RULES = [("generated", lambda p, n, d: n in ("package-lock.json", "Package.resolved") or n.endswith((".lock", ".min.js", ".min.css")) or "dist" in d or ".angular" in d),
+    ("vendored", lambda p, n, d: p.startswith((".vale/styles/ai-tells/", ".vale/styles/ai-tells-commits/", "angular/tools/"))),
+    ("data", lambda p, n, d: p.startswith(("corpus/", "data/", "tests/fixtures/")) or n.endswith((".png", ".jpg", ".pdf")))]
+def classify(p):
+    d = p.split("/")[:-1]; n = p.rsplit("/", 1)[-1]
+    for kind, test in KIND_RULES:
+        if test(p, n, d): return kind
+    return "authored"
 
 def run(a):
     return subprocess.run(["git"] + a, cwd=REPO, capture_output=True, text=True).stdout
@@ -67,7 +76,7 @@ LN0 = build_ln0()
 def file_entry(path, letter, when, subj, ch):
     mt, sz = (0, 0) if letter == "D" else file_stat(path)
     ln = 0 if letter == "D" else line_count(path, mt, sz)
-    return {"p": path, "s": letter, "t": when, "n": 1, "m": subj, "mt": mt, "ln": ln, "ln0": LN0.get(path, 0), "ch": ch}
+    return {"p": path, "s": letter, "t": when, "n": 1, "m": subj, "mt": mt, "ln": ln, "ln0": LN0.get(path, 0), "ch": ch, "kind": classify(path)}
 def snapshot():
     tracked, wt = refresh_tracked(), {}
     history, ch_map = refresh_log()
