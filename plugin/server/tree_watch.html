@@ -20,8 +20,8 @@ aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:colu
 <div class="foot">Hover a leaf, branch or twig for its name. Click a branch or twig to zoom in, Escape to go up.</div></div>
 <div class="tip" id="tip"></div>
 <script>
-const NAMES={F:'frozen',A:'added',M:'modified',R:'moved',D:'deleted',U:'in flight'},ORDER=['A','M','R','D','U','F'],KEY={F:'frozen',A:'added',M:'mod',R:'ren',D:'del',U:'flight'},filters={F:1,A:1,M:1,R:1,D:1,U:1},LEAF_CAP=24;
-let DATA=null,OFFSET=0,FOCUS=null,HITS=[],BASE=null,HOVER=null,TABI=-1,CC={},VIEW={s:1,x:0,y:0},DPR=1,W=0,H=0,drag=null,pts=new Map(),pinchD=0,pinchS=1,wasDrag=false;window.__view=VIEW;
+const NAMES={F:'frozen',A:'added',M:'modified',R:'moved',D:'deleted',U:'in flight'},ORDER=['A','M','R','D','U','F'],KEY={F:'frozen',A:'added',M:'mod',R:'ren',D:'del',U:'flight'},filters={F:1,A:1,M:1,R:1,D:1,U:1},LEAF_CAP=24,LEAF_BASE=3.1,LEAF_MIN_MULT=0.6,LEAF_MAX_MULT=3.6,GOLDEN_DEG=137.507764;
+let DATA=null,OFFSET=0,FOCUS=null,HITS=[],BASE=null,HOVER=null,TABI=-1,CC={},VIEW={s:1,x:0,y:0},DPR=1,W=0,H=0,drag=null,pts=new Map(),pinchD=0,pinchS=1,wasDrag=false,LCACHE=new Map(),LSTAT={hit:0,total:0};window.__view=VIEW;
 const cv=document.getElementById('cv'),X=cv.getContext('2d'),tip=document.getElementById('tip'),connlost=document.getElementById('connlost'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nowSrv=()=>Date.now()/1000-OFFSET,cssv=k=>getComputedStyle(document.body).getPropertyValue('--'+k).trim(),TAU=Math.PI*2;
@@ -46,7 +46,7 @@ function groupLeaves(dirBase,files){if(files.length<=LEAF_CAP)return null;
   else splitRuns(files).forEach((run,i)=>groups.push({key:'r'+i,label:rangeLabel(dirBase,run,''),files:run}));
   return groups;}
 function groupState(files){const st={};let hot=false,ln=0,ln0=0;for(const f of files){st[f.s]=(st[f.s]||0)+1;if(f.s!=='F')hot=true;ln+=f.ln||0;ln0+=f.ln0||0;}return{st,hot,ln,ln0};}
-function leafR(f){const ln=f.ln||0,factor=Math.min(3.2,Math.max(1,1+Math.log2(1+ln/40)));return 3.1*factor;}
+function leafR(f){const ln=f.ln||0,raw=Math.sqrt(ln/40),clamped=Math.min(LEAF_MAX_MULT,Math.max(LEAF_MIN_MULT,raw));return LEAF_BASE*clamped;}
 function placeLeaves(files,x,y,ang,len,width,out){const m=files.length,perp=ang+Math.PI/2;
   for(let i=0;i<m;i++){const r=leafR(files[i]),t=0.4+0.6*(i+0.5)/m,side=i%2?1:-1,off=width/2+4.5+Math.max(0,r-3.1);
     const px=x+len*t*Math.cos(ang)+side*off*Math.cos(perp),py=y+len*t*Math.sin(ang)+side*off*Math.sin(perp);
@@ -55,18 +55,20 @@ function drawTwig(group,dirPath,tx,ty,ang,parentLen,out){const len=Math.max(10,p
   const width=Math.max(0.8,0.35*Math.sqrt(group.files.length),0.11*Math.sqrt(ln)),ex=tx+len*Math.cos(ang),ey=ty+len*Math.sin(ang);
   out.push({t:'g',p:dirPath,n:group.label,c:group.files.length,st,hot,ln,ln0,files:group.files,x1:tx,y1:ty,x2:ex,y2:ey,w:width});
   placeLeaves(group.files,tx,ty,ang,len,width,out);}
+function sameKeys(a,b){if(a.length!==b.length)return false;const s=new Set(a);for(const k of b)if(!s.has(k))return false;return true;}
+function orderItems(path,items,lnTotal){LSTAT.total++;const cached=LCACHE.get(path),keys=items.map(it=>it.key);
+  if(cached&&sameKeys(cached.order,keys)){const lnChanged=cached.ln>0?Math.abs(lnTotal-cached.ln)/cached.ln>0.1:lnTotal>0;
+    if(!lnChanged){LSTAT.hit++;const byKey=new Map(items.map(it=>[it.key,it]));return cached.order.map(k=>byKey.get(k));}}
+  const order=items.slice().sort((a,b)=>b.size-a.size||hash(a.key)-hash(b.key));LCACHE.set(path,{order:order.map(it=>it.key),ln:lnTotal});return order;}
 function layout(n,x,y,ang,depth,out){
   const L=Math.max(12,30*Math.pow(0.8,depth)*Math.log2(n.c+1)),w=Math.max(0.8+0.3*Math.sqrt(n.c),0.11*Math.sqrt(n.ln||0)+0.8),tx=x+L*Math.cos(ang),ty=y+L*Math.sin(ang);
   out.push({t:'b',p:n.p,n:n.n,c:n.c,st:n.st,hot:!!n.h,ln:n.ln,ln0:n.ln0,nw:n.nw,x1:x,y1:y,x2:tx,y2:ty,w:w});
   const fs=n.f.slice().sort((a,b)=>a.p<b.p?-1:1),dirBase=n.n==='root'?DATA.name:n.n,groups=groupLeaves(dirBase,fs);
   placeLeaves(groups?[]:fs,x,y,ang,L,w,out);
-  const kids=Object.keys(n.d).map(k=>({kind:'d',node:n.d[k],weight:Math.sqrt(n.d[k].c),key:n.d[k].p}));
-  const twigs=(groups||[]).map(g=>({kind:'g',group:g,weight:Math.sqrt(g.files.length),key:n.p+'::'+g.key}));
-  const items=kids.concat(twigs).sort((a,b)=>hash(a.key)-hash(b.key)),tot=items.reduce((s,it)=>s+it.weight,0)||1;
-  const SP=(depth===0?150:depth===1?90:60)*Math.PI/180;let cum=0;
-  for(const it of items){const sp=SP*it.weight/tot,j=(hash(it.key+'*')-0.5)*0.3*sp,a2=ang-SP/2+cum+sp/2+j;
-    if(it.kind==='d')layout(it.node,tx,ty,a2,depth+1,out);else drawTwig(it.group,n.p,tx,ty,a2,L,out);
-    cum+=sp;}}
+  const kids=Object.keys(n.d).map(k=>({kind:'d',node:n.d[k],size:n.d[k].ln||0,key:n.d[k].p})),twigs=(groups||[]).map(g=>({kind:'g',group:g,size:groupState(g.files).ln,key:n.p+'::'+g.key}));
+  const items=orderItems(n.p,kids.concat(twigs),n.ln||0),SP=(depth===0?150:depth===1?90:60)*Math.PI/180;
+  items.forEach((it,i)=>{const a2=ang-SP/2+SP*((i*GOLDEN_DEG)%360)/360;
+    if(it.kind==='d')layout(it.node,tx,ty,a2,depth+1,out);else drawTwig(it.group,n.p,tx,ty,a2,L,out);});}
 function fitBox(out,W,H){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const g of out)for(const q of (g.t==='l'?[[g.x,g.y]]:[[g.x1,g.y1],[g.x2,g.y2]])){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
   const pad=22,s=Math.min(2.5,(W-2*pad)/Math.max(1,x1-x0),(H-2*pad)/Math.max(1,y1-y0)),ox=(W-(x1-x0)*s)/2-x0*s,oy=H-pad-y1*s;
@@ -98,7 +100,7 @@ function paint(){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,DPR,0
 function relayout(){if(!DATA)return;const r=cv.getBoundingClientRect();W=Math.max(240,r.width);H=Math.max(240,r.height);DPR=devicePixelRatio||1;
   cv.width=W*DPR;cv.height=H*DPR;CC={wood:cssv('wood'),accent:cssv('orange')};for(const k in KEY)CC[k]=cssv(KEY[k]);
   const tree=build(DATA.files);let root=sub(tree,FOCUS);if(!root){FOCUS=null;root=tree;}
-  HITS=[];layout(root,0,0,-Math.PI/2,0,HITS);fitBox(HITS,W,H);markHotspots();window.__hits=HITS;
+  LSTAT={hit:0,total:0};HITS=[];layout(root,0,0,-Math.PI/2,0,HITS);fitBox(HITS,W,H);markHotspots();window.__hits=HITS;
   BASE=document.createElement('canvas');BASE.width=W*DPR;BASE.height=H*DPR;const b=BASE.getContext('2d');b.setTransform(DPR,0,0,DPR,0,0);drawBase(b);crumb(root);paint();}
 function segd(mx,my,g){const dx=g.x2-g.x1,dy=g.y2-g.y1,L=dx*dx+dy*dy;let t=L?((mx-g.x1)*dx+(my-g.y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(mx-(g.x1+t*dx),my-(g.y1+t*dy));}
 function hitTest(mx,my){const lx=(mx-VIEW.x)/VIEW.s,ly=(my-VIEW.y)/VIEW.s;let best=null,bd=6;for(const g of HITS){const d=g.t==='l'?Math.hypot(lx-g.x,ly-g.y)-g.r:segd(lx,ly,g)-g.w/2;if(d<bd){bd=d;best=g;}}return best;}
@@ -120,14 +122,14 @@ function showTip(g,px,py){if(!g){tip.style.display='none';return;}
   tip.style.left=left+'px';tip.style.top=top+'px';}
 function crumb(node){const parts=FOCUS?FOCUS.split('/'):[];let h='<button data-p="">'+esc(DATA.name)+'</button>',acc='';for(const p of parts){acc=acc?acc+'/'+p:p;h+=' › <button data-p="'+esc(acc)+'">'+esc(p)+'</button>';}document.getElementById('crumb').innerHTML=h;
   const L=node.ln||0,G=L-(node.ln0||0);
-  document.getElementById('treestats').textContent=node.c+' files · '+L.toLocaleString()+' lines · +'+(node.nw||0)+' files '+(G>=0?'+':'')+G.toLocaleString()+' lines since '+fmt(DATA.start);}
+  document.getElementById('treestats').textContent=node.c+' files · '+L.toLocaleString()+' lines · +'+(node.nw||0)+' files '+(G>=0?'+':'')+G.toLocaleString()+' lines since '+fmt(DATA.start)+' · layout: '+LSTAT.hit+' of '+LSTAT.total+' kept';}
 function stats(list){const s={};for(const f of list)s[f.s]=(s[f.s]||0)+1;return s;}
 function aside(){const s=stats(DATA.files);let h='';for(const k of ORDER)if(k in s)h+='<span>'+NAMES[k]+'</span><b>'+s[k]+'</b>';
   document.getElementById('counts').innerHTML=h;
   document.getElementById('since').innerHTML='<span>added</span><b>'+(s.A||0)+'</b><span>modified</span><b>'+(s.M||0)+'</b><span>deleted</span><b>'+(s.D||0)+'</b><span>tree</span><b>'+DATA.tracked+' files, was '+DATA.start_tracked+'</b>';
   document.getElementById('recent').innerHTML=DATA.files.filter(f=>age(f)<60).sort((a,b)=>b.mt-a.mt).slice(0,12).map(f=>'<li><button data-p="'+esc(dirOf(f.p))+'" title="'+esc(f.p)+'">'+esc(f.p.split('/').pop())+'</button><span class="age">'+ago(age(f))+'</span></li>').join('');
   document.getElementById('stamp').textContent='snapshot '+fmt(DATA.generated)+' · '+DATA.tracked+' tracked · '+DATA.changed+' touched since '+fmt(DATA.start);}
-function setFocus(p){FOCUS=p||null;TABI=-1;HOVER=null;showTip(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;relayout();}
+function setFocus(p){FOCUS=p||null;TABI=-1;HOVER=null;showTip(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();relayout();}
 function zoomTo(ns,sx,sy){ns=Math.max(0.5,Math.min(8,ns));const s0=VIEW.s;VIEW.x=sx-(sx-VIEW.x)/s0*ns;VIEW.y=sy-(sy-VIEW.y)/s0*ns;VIEW.s=ns;paint();}
 function resetView(){VIEW.s=1;VIEW.x=0;VIEW.y=0;paint();}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){drag={x:e.clientX,y:e.clientY,vx:VIEW.x,vy:VIEW.y,moved:0};cv.style.cursor='grabbing';}else if(pts.size===2){const v=[...pts.values()];pinchD=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1])||1;pinchS=VIEW.s;drag=null;}});
@@ -145,7 +147,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('nav.crumb [data-
 addEventListener('keydown',e=>{if(e.key==='Escape'){setFocus(FOCUS?dirOf(FOCUS):null);}
   else if(e.key==='Tab'){const bs=HITS.filter(g=>g.t==='b'||g.t==='g');if(!bs.length)return;e.preventDefault();TABI=(TABI+(e.shiftKey?-1:1)+bs.length)%bs.length;HOVER=bs[TABI];const r=cv.getBoundingClientRect(),mx=(HOVER.x1+HOVER.x2)/2*VIEW.s+VIEW.x,my=(HOVER.y1+HOVER.y2)/2*VIEW.s+VIEW.y;showTip(HOVER,r.left+mx,r.top+my);paint();}
   else if(document.activeElement===cv&&(e.key==='+'||e.key==='=')){zoomTo(VIEW.s*1.1,W/2,H/2);}else if(document.activeElement===cv&&e.key==='-'){zoomTo(VIEW.s/1.1,W/2,H/2);}else if(document.activeElement===cv&&e.key==='0'){resetView();}});
-addEventListener('resize',relayout);
+addEventListener('resize',()=>{LCACHE=new Map();relayout();});
 function controls(){const c=document.getElementById('ctl');c.innerHTML=ORDER.map(k=>'<button class="pill" aria-pressed="true" data-k="'+k+'"><i class="sw" style="background:var(--'+KEY[k]+')"></i>'+NAMES[k]+'</button>').join('');
   c.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;filters[b.dataset.k]=!filters[b.dataset.k];b.setAttribute('aria-pressed',String(!!filters[b.dataset.k]));relayout();});}
 function receive(d){connlost.hidden=true;cv.classList.remove('dim');DATA=d;OFFSET=Date.now()/1000-d.generated;relayout();aside();}
