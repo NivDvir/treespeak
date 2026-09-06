@@ -9,7 +9,7 @@ SKIP_DIRS = ("angular/node_modules/", "swift/.build/", ".git/", "angular/dist/",
 STATE = {"data": None, "hash": None, "version": 0}
 LOCK = threading.Lock()
 LS_CACHE = {"mtime": None, "files": set()}
-LOG_CACHE = {"head": None, "history": {}}
+LOG_CACHE = {"head": None, "history": {}, "ch": {}}
 LN_CACHE = {}
 MAX_READ = 2 * 1024 * 1024
 
@@ -29,9 +29,9 @@ def hist_letter(code):
     return code[0] if code[0] in "AMDR" else "M"
 def refresh_log():
     head = run(["rev-parse", "HEAD"]).strip()
-    if head == LOG_CACHE["head"]: return LOG_CACHE["history"]
+    if head == LOG_CACHE["head"]: return LOG_CACHE["history"], LOG_CACHE["ch"]
     out = run(["log", "--since=" + START_STR, "--name-status", "--format=@@%h|%ct|%s"])
-    history, ctime, subj = {}, None, None
+    history, ch, ctime, subj = {}, {}, None, None
     for line in out.splitlines():
         if line.startswith("@@"):
             _, ctime_s, subj = line[2:].split("|", 2)
@@ -39,8 +39,9 @@ def refresh_log():
         elif "\t" in line and ctime is not None:
             path = line.split("\t")[-1]
             if path not in history: history[path] = (ctime, hist_letter(line.split("\t")[0]), subj)
-    LOG_CACHE["head"], LOG_CACHE["history"] = head, history
-    return history
+            ch[path] = ch.get(path, 0) + 1
+    LOG_CACHE["head"], LOG_CACHE["history"], LOG_CACHE["ch"] = head, history, ch
+    return history, ch
 def wt_letter(code):
     return "U" if code == "??" else "D" if "D" in code else "R" if "R" in code else ("A" if "A" in code else "M")
 def count_lines(b):
@@ -63,12 +64,13 @@ def build_ln0():
     return {} if not _sha else {p: subprocess.run(["git", "show", f"{_sha}:{p}"], cwd=REPO, capture_output=True).stdout.count(b"\n")
         for p in run(["ls-tree", "-r", "--name-only", _sha]).splitlines() if not skip(p)}
 LN0 = build_ln0()
-def file_entry(path, letter, when, subj):
+def file_entry(path, letter, when, subj, ch):
     mt, sz = (0, 0) if letter == "D" else file_stat(path)
     ln = 0 if letter == "D" else line_count(path, mt, sz)
-    return {"p": path, "s": letter, "t": when, "n": 1, "m": subj, "mt": mt, "ln": ln, "ln0": LN0.get(path, 0)}
+    return {"p": path, "s": letter, "t": when, "n": 1, "m": subj, "mt": mt, "ln": ln, "ln0": LN0.get(path, 0), "ch": ch}
 def snapshot():
-    tracked, history, wt = refresh_tracked(), refresh_log(), {}
+    tracked, wt = refresh_tracked(), {}
+    history, ch_map = refresh_log()
     for line in run(["status", "--porcelain", "--untracked-files=all"]).splitlines():
         if not line: continue
         code, rest = line[:2], line[3:]
@@ -77,17 +79,17 @@ def snapshot():
     for path, letter in wt.items():
         if skip(path): continue
         h = history.get(path)
-        files.append(file_entry(path, letter, h[0] if h else now, h[2] if h else ""))
+        files.append(file_entry(path, letter, h[0] if h else now, h[2] if h else "", ch_map.get(path, 0)))
         seen.add(path)
     for path in tracked:
         if path in seen or skip(path): continue
         h = history.get(path)
         letter = h[1] if h else "F"
-        files.append(file_entry(path, letter, h[0] if h else 0, h[2] if h else ""))
+        files.append(file_entry(path, letter, h[0] if h else 0, h[2] if h else "", ch_map.get(path, 0)))
         seen.add(path)
     for path, h in history.items():
         if path in seen or path in tracked or skip(path) or h[1] != "D": continue
-        files.append(file_entry(path, "D", h[0], h[2]))
+        files.append(file_entry(path, "D", h[0], h[2], ch_map.get(path, 0)))
         seen.add(path)
     changed = sum(1 for f in files if f["s"] != "F")
     return {"generated": now, "start": START_EPOCH, "tracked": len(tracked), "start_tracked": START_TRACKED, "changed": changed, "files": files, "name": os.path.basename(REPO)}
