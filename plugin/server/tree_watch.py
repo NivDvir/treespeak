@@ -10,13 +10,14 @@ STATE = {"data": None, "hash": None, "version": 0}
 LOCK = threading.Lock()
 LS_CACHE = {"mtime": None, "files": set()}
 LOG_CACHE = {"head": None, "history": {}}
+LN_CACHE = {}
+MAX_READ = 2 * 1024 * 1024
 
 def run(a):
     return subprocess.run(["git"] + a, cwd=REPO, capture_output=True, text=True).stdout
 def skip(p):
     if p.startswith("data/"):
-        parts = p.split("/")
-        return not (len(parts) >= 3 and parts[2] == "baseline")
+        parts = p.split("/"); return not (len(parts) >= 3 and parts[2] == "baseline")
     return any(p.startswith(d) for d in SKIP_DIRS)
 def refresh_tracked():
     try: mt = os.path.getmtime(os.path.join(REPO, ".git", "index"))
@@ -42,11 +43,30 @@ def refresh_log():
     return history
 def wt_letter(code):
     return "U" if code == "??" else "D" if "D" in code else "R" if "R" in code else ("A" if "A" in code else "M")
-def file_mtime(p):
-    try: return int(os.stat(os.path.join(REPO, p)).st_mtime)
-    except OSError: return 0
+def count_lines(b):
+    if not b or b"\x00" in b[:8192]: return 0
+    n = b.count(b"\n"); return n if b.endswith(b"\n") else n + 1
+def file_stat(p):
+    try:
+        st = os.stat(os.path.join(REPO, p)); return int(st.st_mtime), st.st_size
+    except OSError: return 0, 0
+def line_count(p, mt, size):
+    hit = LN_CACHE.get(p)
+    if hit and hit[0] == mt and hit[1] == size: return hit[2]
+    try:
+        with open(os.path.join(REPO, p), "rb") as fh: data = fh.read(MAX_READ)
+    except OSError: data = b""
+    n = count_lines(data); LN_CACHE[p] = (mt, size, n); return n
 _sha = run(["rev-list", "-1", "--before=" + START_STR, "HEAD"]).strip()
 START_TRACKED = len(run(["ls-tree", "-r", "--name-only", _sha]).splitlines()) if _sha else 0
+def build_ln0():
+    return {} if not _sha else {p: subprocess.run(["git", "show", f"{_sha}:{p}"], cwd=REPO, capture_output=True).stdout.count(b"\n")
+        for p in run(["ls-tree", "-r", "--name-only", _sha]).splitlines() if not skip(p)}
+LN0 = build_ln0()
+def file_entry(path, letter, when, subj):
+    mt, sz = (0, 0) if letter == "D" else file_stat(path)
+    ln = 0 if letter == "D" else line_count(path, mt, sz)
+    return {"p": path, "s": letter, "t": when, "n": 1, "m": subj, "mt": mt, "ln": ln, "ln0": LN0.get(path, 0)}
 def snapshot():
     tracked, history, wt = refresh_tracked(), refresh_log(), {}
     for line in run(["status", "--porcelain", "--untracked-files=all"]).splitlines():
@@ -57,22 +77,22 @@ def snapshot():
     for path, letter in wt.items():
         if skip(path): continue
         h = history.get(path)
-        files.append({"p": path, "s": letter, "t": h[0] if h else now, "n": 1, "m": h[2] if h else "", "mt": 0 if letter == "D" else file_mtime(path)})
+        files.append(file_entry(path, letter, h[0] if h else now, h[2] if h else ""))
         seen.add(path)
     for path in tracked:
         if path in seen or skip(path): continue
         h = history.get(path)
         letter = h[1] if h else "F"
-        files.append({"p": path, "s": letter, "t": h[0] if h else 0, "n": 1, "m": h[2] if h else "", "mt": 0 if letter == "D" else file_mtime(path)})
+        files.append(file_entry(path, letter, h[0] if h else 0, h[2] if h else ""))
         seen.add(path)
     for path, h in history.items():
         if path in seen or path in tracked or skip(path) or h[1] != "D": continue
-        files.append({"p": path, "s": "D", "t": h[0], "n": 1, "m": h[2], "mt": 0})
+        files.append(file_entry(path, "D", h[0], h[2]))
         seen.add(path)
     changed = sum(1 for f in files if f["s"] != "F")
     return {"generated": now, "start": START_EPOCH, "tracked": len(tracked), "start_tracked": START_TRACKED, "changed": changed, "files": files, "name": os.path.basename(REPO)}
 def snap_hash(data):
-    key = sorted((f["p"], f["s"], f["t"], f["mt"]) for f in data["files"])
+    key = sorted((f["p"], f["s"], f["t"], f["mt"], f["ln"]) for f in data["files"])
     return hashlib.sha1(repr(key).encode()).hexdigest()
 def updater():
     while True:
