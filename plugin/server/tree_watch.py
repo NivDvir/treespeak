@@ -95,7 +95,7 @@ PAGE = """<!doctype html><meta charset="utf-8"><title>reticle-access tree</title
 *{box-sizing:border-box} body{background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums} .wrap{max-width:1320px;margin:0 auto;padding:20px 22px 40px} header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 24px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px} h1{font-size:19px;font-weight:600;margin:0} .sub{color:var(--muted);font-size:13px}
 nav.crumb{margin:0 0 8px;font-size:13px;color:var(--muted)} nav.crumb button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;padding:2px 5px;border-radius:4px} nav.crumb button:hover{background:var(--surface)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px} @media (max-width:900px){.layout{grid-template-columns:1fr}} #cv{width:100%;height:70vh;display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;touch-action:none} #cv:focus{outline:none} #cv:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
-.tip{position:fixed;z-index:9;display:none;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+.tip{position:fixed;z-index:9;display:none;width:300px;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.16);text-align:left} .tip .name{font-size:13px;font-weight:700;overflow-wrap:anywhere} .tip .path{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;overflow-wrap:anywhere;margin-top:2px} .tip .state{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px} .tip .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px} .tip .when{color:var(--muted)} .tip .subject{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px} .tip .files{font-size:12px;margin-top:5px} .tip .tally{font-size:12px;margin-top:5px} .tip .tally span{margin-right:8px}
 aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:12px} .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px} .card h2{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600} .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px} .kv b{font-weight:600}
 .recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px} .recent li{display:flex;gap:6px;align-items:baseline;font-size:12px} .recent button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0;flex:1} .recent button:hover{text-decoration:underline} .recent .age{color:var(--muted);font-size:11px;flex:none}
 .ctl{display:flex;flex-wrap:wrap;gap:6px} button.pill{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px} button.pill[aria-pressed="false"]{opacity:.45} .sw{width:9px;height:9px;border-radius:50%;display:inline-block} .foot{color:var(--muted);font-size:11.5px;margin-top:16px}
@@ -116,11 +116,11 @@ const ago=a=>a>1e8?'--':a<60?Math.round(a)+' s':a<3600?Math.round(a/60)+' min':M
 const dirOf=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
 const fmt=t=>t?new Date(t*1000).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)/4294967296;}
-function build(files){const root={n:'root',p:'',d:{},f:[],c:0,h:0};for(const f of files){const parts=f.p.split('/');let node=root;const chain=[root];for(let i=0;i<parts.length-1;i++){const k=parts[i];node=node.d[k]||(node.d[k]={n:k,p:parts.slice(0,i+1).join('/'),d:{},f:[],c:0,h:0});chain.push(node);}node.f.push(f);for(const up of chain){up.c++;if(f.s!=='F')up.h=1;}}return root;}
+function build(files){const root={n:'root',p:'',d:{},f:[],c:0,h:0,st:{}};for(const f of files){const parts=f.p.split('/');let node=root;const chain=[root];for(let i=0;i<parts.length-1;i++){const k=parts[i];node=node.d[k]||(node.d[k]={n:k,p:parts.slice(0,i+1).join('/'),d:{},f:[],c:0,h:0,st:{}});chain.push(node);}node.f.push(f);for(const up of chain){up.c++;if(f.s!=='F')up.h=1;up.st[f.s]=(up.st[f.s]||0)+1;}}return root;}
 function sub(root,path){if(!path)return root;let n=root;for(const k of path.split('/')){n=n.d[k];if(!n)return null;}return n;}
 function layout(n,x,y,ang,depth,out){
   const L=Math.max(12,30*Math.pow(0.8,depth)*Math.log2(n.c+1)),w=1.25*Math.sqrt(n.c)+0.8,tx=x+L*Math.cos(ang),ty=y+L*Math.sin(ang);
-  out.push({t:'b',p:n.p,n:n.n,c:n.c,hot:!!n.h,x1:x,y1:y,x2:tx,y2:ty,w:w});
+  out.push({t:'b',p:n.p,n:n.n,c:n.c,st:n.st,hot:!!n.h,x1:x,y1:y,x2:tx,y2:ty,w:w});
   const fs=n.f.slice().sort((a,b)=>a.p<b.p?-1:1),m=fs.length,perp=ang+Math.PI/2,fit=m?0.6*L/m>=6:true;
   const rings=fit?null:(()=>{const a=[];let r=6,i=0;while(i<m){const cap=Math.floor(TAU*r/6)||1;for(let k=0;k<cap&&i<m;k++,i++)a.push([r,k,cap]);r+=6;}return a;})();
   for(let i=0;i<m;i++){let px,py;
@@ -154,9 +154,17 @@ function relayout(){if(!DATA)return;const r=cv.getBoundingClientRect(),W=Math.ma
   BASE=document.createElement('canvas');BASE.width=W*D;BASE.height=H*D;const b=BASE.getContext('2d');b.setTransform(D,0,0,D,0,0);drawBase(b);crumb();paint();}
 function segd(mx,my,g){const dx=g.x2-g.x1,dy=g.y2-g.y1,L=dx*dx+dy*dy;let t=L?((mx-g.x1)*dx+(my-g.y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(mx-(g.x1+t*dx),my-(g.y1+t*dy));}
 function hitTest(mx,my){let best=null,bd=6;for(const g of HITS){const d=g.t==='l'?Math.hypot(mx-g.x,my-g.y)-g.r:segd(mx,my,g)-g.w/2;if(d<bd){bd=d;best=g;}}return best;}
+function subjectLine(f){let s=f.m||'';if(!s)return '';const dir=dirOf(f.p),pfx=s.startsWith(f.p+': ')?f.p+': ':(dir&&s.startsWith(dir+': ')?dir+': ':null);return pfx?s.slice(pfx.length):s;}
+function tallyHTML(st){return ORDER.filter(k=>k!=='F'&&st[k]).map(k=>'<span><i class="dot" style="background:'+CC[k]+'"></i>'+st[k]+'</span>').join('');}
 function showTip(g,px,py){if(!g){tip.style.display='none';return;}
-  const txt=g.t==='l'?[g.p,NAMES[g.f.s],g.f.s==='U'?'in flight':(g.f.m||NAMES[g.f.s]),ago(age(g.f))]:[g.p||DATA.name,g.c+' files'];
-  tip.textContent=txt.join(' · ');tip.style.display='block';tip.style.left=Math.min(innerWidth-350,px+14)+'px';tip.style.top=Math.min(innerHeight-40,py+16)+'px';}
+  let html;
+  if(g.t==='l'){const f=g.f,dir=dirOf(f.p),name=f.p.split('/').pop(),subject=subjectLine(f);
+    html='<div class="name">'+esc(name)+'</div><div class="path">'+esc(dir)+'</div><div class="state"><span><i class="dot" style="background:'+CC[f.s]+'"></i>'+NAMES[f.s]+'</span>'+(f.s==='F'?'':'<span class="when">'+ago(age(f))+'</span>')+'</div>'+(subject?'<div class="subject">'+esc(subject)+'</div>':'');
+  }else{html='<div class="name">'+esc(g.p?g.n:DATA.name)+'</div><div class="path">'+esc(g.p)+'</div><div class="files">'+g.c+' files</div><div class="tally">'+tallyHTML(g.st||{})+'</div>';}
+  tip.innerHTML=html;tip.style.display='block';
+  const r=cv.getBoundingClientRect();let left=px+14,top=py+14;tip.style.left=left+'px';tip.style.top=top+'px';
+  const tw=tip.offsetWidth,th=tip.offsetHeight;if(left+tw>r.right)left=px-14-tw;if(top+th>r.bottom)top=py-14-th;
+  tip.style.left=left+'px';tip.style.top=top+'px';}
 function crumb(){const parts=FOCUS?FOCUS.split('/'):[];let h='<button data-p="">'+esc(DATA.name)+'</button>',acc='';for(const p of parts){acc=acc?acc+'/'+p:p;h+=' › <button data-p="'+esc(acc)+'">'+esc(p)+'</button>';}document.getElementById('crumb').innerHTML=h;}
 function stats(list){const s={};for(const f of list)s[f.s]=(s[f.s]||0)+1;return s;}
 function aside(){const s=stats(DATA.files);let h='';for(const k of ORDER)if(k in s)h+='<span>'+NAMES[k]+'</span><b>'+s[k]+'</b>';
