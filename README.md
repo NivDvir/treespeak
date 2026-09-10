@@ -1,6 +1,9 @@
 # the-growing-tree
 
-The live repo-as-plant viewer: a Claude Code plugin that draws a git repository as a growing plant — directories as branches, files as leaves sized by written lines, hotspots by churn, growth rendered since a start date. Ships as a skill plus an MCP server for architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start).
+The live repo-as-plant viewer: a Claude Code plugin that draws a git repository as a
+growing plant — directories as branches, files as leaves sized by written lines, hotspots
+by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
+architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start).
 
 ## Install
 
@@ -9,16 +12,95 @@ claude plugin marketplace add /Users/guydvir/the-growing-tree
 claude plugin install the-growing-tree@the-growing-tree-marketplace
 ```
 
+After a version bump in `plugin/.claude-plugin/plugin.json`:
+
+```
+claude plugin marketplace update the-growing-tree-marketplace
+claude plugin update the-growing-tree@the-growing-tree-marketplace
+```
+
 ## Run the viewer by hand
 
 ```
 python3 plugin/server/tree_watch.py --repo <path> --port 8770
 ```
 
-`--repo` arrives in a later commit; today the script derives the repo from its own location.
+| Flag | Meaning |
+|---|---|
+| `--repo` | Repository to draw; defaults to the working directory. |
+| `--port` | Port to listen on; overrides the config file. |
+| `--start` | Growth start `YYYY-MM-DD HH:MM`; overrides the config file. |
+| `--config` | Config file elsewhere than `<repo>/.growing-tree.json`. |
+| `--facts` | Print the facts JSON and exit, no server. |
+
+## The MCP tools
+
+- `tree_start(repo, port)` — start the viewer, return its URL.
+- `tree_status(repo)` — running or not, on which port, what it last drew.
+- `tree_stop(repo)` — stop the viewer this plugin started.
+- `tree_snapshot(repo, facts, files)` — the facts alone, without a server.
+
+## `.growing-tree.json` at a repository's root
+
+| Key | Default | Meaning |
+|---|---|---|
+| `port` | `8770` | Port the viewer listens on. |
+| `start` | first run, remembered under the state dir | Growth is measured from this `YYYY-MM-DD HH:MM`. |
+| `trunk` | the repo folder name | Name on the trunk and in the page title. |
+| `skip` | `[]` | Path prefixes left out entirely. |
+| `skip_segments` | `node_modules`, `dist`, `build`, `.build`, `.angular`, `target`, `venv`, `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache` | Directory names left out at any depth. |
+| `keep` | `[]` | Globs rescued from `skip` and `skip_segments`. |
+| `kinds` | generated, vendored, data | Per kind, `names` / `suffixes` / `segments` / `prefixes`; a kind given here replaces that kind's defaults whole. |
+| `leaf_cap` | `24` | Direct files above which a directory counts as fat. |
+| `warn_lines` | `400` | Lines above which a file gets the red rim and counts as fat. |
+| `max_read` | `2097152` | Bytes read per file when counting lines. |
+
+A worked example, for a repo with an Angular front end, a Swift back end and a corpus:
+
+```json
+{ "start": "2026-09-05 17:40", "port": 8770, "trunk": "reticle-access",
+  "skip": ["angular/node_modules/", "swift/.build/", "angular/dist/", "angular/.angular/", "data/"],
+  "keep": ["data/*/baseline/*"],
+  "kinds": {
+    "generated": {"names": ["package-lock.json", "Package.resolved"], "suffixes": [".lock", ".min.js", ".min.css"], "segments": ["dist", ".angular"]},
+    "vendored":  {"prefixes": [".vale/styles/ai-tells/", ".vale/styles/ai-tells-commits/", "angular/tools/"]},
+    "data":      {"prefixes": ["corpus/", "data/", "tests/fixtures/"], "suffixes": [".png", ".jpg", ".pdf"]} },
+  "leaf_cap": 24, "warn_lines": 400, "max_read": 2097152 }
+```
+
+## The viewer as a project's preview server
+
+A project that wants the tree in its Browser pane adds to its `.claude/launch.json`:
+
+```json
+{ "version": "0.0.1", "configurations": [
+  { "name": "tree", "runtimeExecutable": "/opt/homebrew/bin/python3",
+    "runtimeArgs": ["/Users/guydvir/the-growing-tree/plugin/server/tree_watch.py",
+                    "--repo", "/path/to/the/project", "--port", "8770"],
+    "port": 8770 } ] }
+```
+
+Point `runtimeArgs` at this source tree, not at the versioned plugin cache: the cache path
+carries a version number and dies at the next bump.
+
+## State on disk
+
+```
+~/.the-growing-tree/venv/                 the mcp dependency, bootstrapped on first run
+~/.the-growing-tree/bootstrap.log         what that bootstrap printed
+~/.the-growing-tree/<repo-id>/start       the growth start date, written once
+~/.the-growing-tree/<repo-id>/viewer.pid  the running viewer, its port and its log
+~/.the-growing-tree/<repo-id>/viewer.port
+~/.the-growing-tree/<repo-id>/viewer.log
+```
+
+`<repo-id>` is the repository's folder name plus a hash of its real path, so two checkouts
+of one project keep separate state.
 
 ## Design record
 
 - [docs/surveys/tree_survey_2026-09-06.md](docs/surveys/tree_survey_2026-09-06.md)
 - [docs/surveys/tree_survey_academic_2026-09-06.md](docs/surveys/tree_survey_academic_2026-09-06.md)
 - [docs/surveys/botany_survey_2026-09-07.md](docs/surveys/botany_survey_2026-09-07.md)
+
+The drawing itself — layout, colours, geometry, interaction — changes only on the owner's word.
