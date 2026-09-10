@@ -1,0 +1,23 @@
+# CLAUDE.md — the-growing-tree
+
+## Identity
+
+The live repo-as-plant viewer, packaged as a Claude Code plugin (skill + MCP server) served from the local marketplace at this repo's root, consumed by any git repository, with an optional `.growing-tree.json` at that repository's root.
+
+## Rules
+
+- The drawing in `plugin/server/tree_watch.html` changes only on Niv's word (layout, colours, geometry, interaction).
+- `plugin/server/growing_tree.py` and `tree_watch.py` stay stdlib Python (>= 3.7) plus `git`.
+- `mcp` is the only dependency and lives in `~/.the-growing-tree/venv`, never inside the plugin directory.
+- Per-repo state (start date, pid, port, log) lives under `~/.the-growing-tree/<repo-id>/`.
+- Bump `plugin/.claude-plugin/plugin.json` on every change that must reach the installed copy, then run `claude plugin marketplace update the-growing-tree-marketplace && claude plugin update the-growing-tree@the-growing-tree-marketplace`.
+- The launcher recipe in README points at this source tree, not the versioned cache.
+- This head writes its own `[SELF]` row in `~/.claude/PROJECT_REGISTRY.md` in its first session.
+
+## Commit style
+
+One line, `path: what`, verb first.
+
+## No comment noise
+
+Comments only for a dated fact or a footgun; removed code leaves no pointer.
