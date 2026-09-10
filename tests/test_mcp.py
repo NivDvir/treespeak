@@ -1,11 +1,14 @@
-import json, os, pwd, subprocess, sys
+import json, os, pwd, subprocess, sys, time
+import urllib.request
 from pathlib import Path
 
 import pytest
 
 SERVER = Path(__file__).resolve().parents[1] / "plugin" / "server" / "tree_mcp.py"
+WATCH = Path(__file__).resolve().parents[1] / "plugin" / "server" / "tree_watch.py"
 VENV = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".the-growing-tree" / "venv" / "bin" / "python"
 PORT = 8784
+EXTERNAL_PORT = 8786
 
 pytestmark = pytest.mark.skipif(
     not VENV.exists(), reason="no mcp venv: run plugin/server/mcp_launch.sh once to bootstrap it")
@@ -62,3 +65,69 @@ def test_the_viewer_starts_and_stops(run):
 def test_the_snapshot_agrees_with_the_running_viewer(run):
     assert run["snapshot"]["tracked"] == run["running"]["tracked"] == 1
     assert run["snapshot"]["authored_lines"] == 12
+
+EXTERNAL_DRIVER = '''
+import asyncio, json, os, sys
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+SERVER, REPO = sys.argv[1], sys.argv[2]
+
+async def main():
+    params = StdioServerParameters(command=sys.executable, args=[SERVER], env=dict(os.environ))
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            async def call(name, **args):
+                return json.loads((await session.call_tool(name, args)).content[0].text)
+            out = {"status": await call("tree_status", repo=REPO)}
+            out["start"] = await call("tree_start", repo=REPO)
+            out["stop"] = await call("tree_stop", repo=REPO)
+            print(json.dumps(out))
+
+asyncio.run(main())
+'''
+
+@pytest.fixture
+def external(make_repo, tmp_path):
+    repo = make_repo("sapling-ext")
+    repo.write("src/app.py", "line\n" * 5)
+    repo.write(".growing-tree.json", json.dumps({"port": EXTERNAL_PORT}))
+    repo.commit("planted", "2026-09-01 10:00")
+    viewer = subprocess.Popen([sys.executable, str(WATCH), "--repo", str(repo.path.resolve()),
+                               "--port", str(EXTERNAL_PORT)],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.time() + 10
+        while time.time() < deadline:
+            try:
+                urllib.request.urlopen("http://127.0.0.1:%d/data" % EXTERNAL_PORT, timeout=1)
+                break
+            except Exception:
+                time.sleep(0.2)
+        else:
+            pytest.fail("hand-started viewer never answered on port %d" % EXTERNAL_PORT)
+        driver = tmp_path / "external_driver.py"
+        driver.write_text(EXTERNAL_DRIVER)
+        done = subprocess.run([str(VENV), str(driver), str(SERVER), str(repo.path.resolve())],
+                              capture_output=True, text=True, timeout=60)
+        assert done.returncode == 0, done.stderr
+        return json.loads(done.stdout.strip().splitlines()[-1])
+    finally:
+        viewer.terminate()
+        try:
+            viewer.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            viewer.kill()
+            viewer.wait(timeout=5)
+
+def test_a_hand_started_viewer_is_seen_but_left_alone(external):
+    url = "http://127.0.0.1:%d/" % EXTERNAL_PORT
+    assert external["status"] == {"running": True, "pid": None, "port": EXTERNAL_PORT, "url": url,
+                                   "generated": external["status"]["generated"], "tracked": 2,
+                                   "changed": 0, "owner": "external"}
+    assert external["start"]["started"] is False
+    assert external["start"]["url"] == url
+    assert external["start"]["owner"] == "external"
+    assert external["stop"] == {"stopped": False,
+                                 "reason": "external viewer on port %d, not started by the plugin" % EXTERNAL_PORT}

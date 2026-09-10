@@ -45,9 +45,9 @@ def alive(pid):
     except OSError:
         return False
 
-def probe(port):
+def probe(port, timeout=2):
     try:
-        with urllib.request.urlopen("http://127.0.0.1:%d/data" % port, timeout=2) as answer:
+        with urllib.request.urlopen("http://127.0.0.1:%d/data" % port, timeout=timeout) as answer:
             return json.loads(answer.read().decode("utf-8") or "{}")
     except Exception:
         return None
@@ -68,17 +68,27 @@ def tail(path, lines=20):
     except OSError:
         return []
 
+def external_status(repo, cfg=None):
+    """A viewer already serving the repo's configured port, started by hand or a launcher."""
+    cfg = cfg or Config.load(repo)
+    data = probe(cfg.port, timeout=1)
+    if data is None or data.get("name") != cfg.trunk:
+        return None
+    return {"running": True, "pid": None, "port": cfg.port, "url": "http://127.0.0.1:%d/" % cfg.port,
+            "generated": data.get("generated"), "tracked": data.get("tracked"),
+            "changed": data.get("changed"), "owner": "external"}
+
 def status_of(repo):
     pidf, portf, _ = state_files(repo)
     pid, port = read_int(pidf), read_int(portf)
     data = probe(port) if pid and port and alive(pid) else None
-    if data is None:
-        forget(pidf, portf)
-        return {"running": False, "pid": None, "port": None, "url": None,
-                "generated": None, "tracked": None, "changed": None}
-    return {"running": True, "pid": pid, "port": port, "url": "http://127.0.0.1:%d/" % port,
-            "generated": data.get("generated"), "tracked": data.get("tracked"),
-            "changed": data.get("changed")}
+    if data is not None:
+        return {"running": True, "pid": pid, "port": port, "url": "http://127.0.0.1:%d/" % port,
+                "generated": data.get("generated"), "tracked": data.get("tracked"),
+                "changed": data.get("changed"), "owner": "plugin"}
+    forget(pidf, portf)
+    return external_status(repo) or {"running": False, "pid": None, "port": None, "url": None,
+            "generated": None, "tracked": None, "changed": None, "owner": None}
 
 @mcp.tool()
 def tree_start(repo: str | None = None, port: int | None = None) -> dict:
@@ -130,6 +140,10 @@ def tree_stop(repo: str | None = None) -> dict:
     pid = read_int(pidf)
     if not pid or not alive(pid):
         forget(pidf, portf)
+        external = external_status(repo)
+        if external:
+            return {"stopped": False,
+                    "reason": "external viewer on port %d, not started by the plugin" % external["port"]}
         return {"stopped": False}
     os.kill(pid, signal.SIGTERM)
     deadline = time.time() + 3

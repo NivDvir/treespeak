@@ -21,7 +21,7 @@ same numbers the drawing is made of.
 
 - `tree_start(repo, port)` — start the viewer and hand the user the URL. Use when
   they want to watch. Returns the standing viewer with `started: false` if one already runs.
-- `tree_status(repo)` — is it running, on which port, and what it last drew.
+- `tree_status(repo)` — is it running, on which port, and what it last drew; also sees a viewer a launcher or a hand-run command already started on the repo's configured port.
 - `tree_stop(repo)` — stop the viewer this plugin started.
 - `tree_snapshot(repo, facts, files)` — the facts alone: summary, fat files, thin and
   fat directories, hotspots, grown and new since start. Use for every architecture

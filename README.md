@@ -36,7 +36,7 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 ## The MCP tools
 
 - `tree_start(repo, port)` — start the viewer, return its URL.
-- `tree_status(repo)` — running or not, on which port, what it last drew.
+- `tree_status(repo)` — running or not, on which port, what it last drew; also sees a viewer a launcher or a hand-run command already started on the repo's configured port.
 - `tree_stop(repo)` — stop the viewer this plugin started.
 - `tree_snapshot(repo, facts, files)` — the facts alone, without a server.
 
