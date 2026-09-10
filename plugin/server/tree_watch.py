@@ -48,9 +48,12 @@ def main():
     ap.add_argument("--config")
     ap.add_argument("--port", type=int)
     ap.add_argument("--start")
+    ap.add_argument("--facts", action="store_true")
     args = ap.parse_args()
     cfg = Config.load(args.repo, args.config, args.port, args.start)
     TREE = Tree(cfg)
+    if args.facts:
+        print(json.dumps(TREE.facts(TREE.snapshot()), indent=1)); return
     threading.Thread(target=updater, daemon=True).start()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", cfg.port), Handler)
     print(f"tree_watch on http://127.0.0.1:{cfg.port}")

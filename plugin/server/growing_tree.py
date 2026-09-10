@@ -1,5 +1,5 @@
 """Configuration and the git snapshot behind the growing-tree viewer."""
-import fnmatch, hashlib, json, os, subprocess, threading, time
+import fnmatch, hashlib, json, math, os, subprocess, threading, time
 
 KIND_KEYS = ("names", "suffixes", "segments", "prefixes")
 DEFAULT_KINDS = {
@@ -204,3 +204,45 @@ class Tree:
     def snap_hash(self, data):
         key = sorted((f["p"], f["s"], f["t"], f["mt"], f["ln"]) for f in data["files"])
         return hashlib.sha1(repr(key).encode()).hexdigest()
+
+    def dir_rows(self, files):
+        rows = {}
+        for f in files:
+            parts = f["p"].split("/")[:-1]
+            ln, ln0 = (f["ln"], f["ln0"]) if f["kind"] == "authored" else (0, 0)
+            for i in range(len(parts)):
+                path = "/".join(parts[:i + 1])
+                row = rows.setdefault(path, {"p": path, "files": 0, "direct_files": 0,
+                                             "authored_lines": 0, "ln0": 0, "delta": 0, "child_dirs": 0})
+                row["files"] += 1
+                row["authored_lines"] += ln
+                row["ln0"] += ln0
+                if i == len(parts) - 1: row["direct_files"] += 1
+        for path, row in rows.items():
+            row["delta"] = row["authored_lines"] - row["ln0"]
+            parent = rows.get(path.rsplit("/", 1)[0]) if "/" in path else None
+            if parent: parent["child_dirs"] += 1
+        return sorted(rows.values(), key=lambda r: r["p"])
+
+    def facts(self, snap):
+        authored = [f for f in snap["files"] if f["kind"] == "authored"]
+        grown = sorted((f for f in authored if f["ln"] > f["ln0"] > 0), key=lambda f: f["ln"] - f["ln0"], reverse=True)
+        churned = sorted((f for f in authored if f["ch"] >= 2), key=lambda f: f["ch"] * f["ln"], reverse=True)
+        hot_cut = min(len(churned), max(3, math.ceil(len(churned) * 0.05)))
+        rows = self.dir_rows(snap["files"])
+        by_lines = sorted(rows, key=lambda r: (-r["authored_lines"], r["p"]))
+        fattest = {r["p"] for r in by_lines[:max(1, math.ceil(len(rows) * 0.05))]}
+        entry = lambda f: {"p": f["p"], "ln": f["ln"], "ln0": f["ln0"], "delta": f["ln"] - f["ln0"]}
+        return {
+            "summary": {"tracked": snap["tracked"], "start_tracked": snap["start_tracked"], "changed": snap["changed"],
+                        "start": snap["start"], "generated": snap["generated"],
+                        "authored_lines": sum(f["ln"] for f in authored),
+                        "authored_lines_at_start": sum(f["ln0"] for f in authored)},
+            "fat_files": [entry(f) for f in sorted(authored, key=lambda f: f["ln"], reverse=True) if f["ln"] > self.cfg.warn_lines],
+            "directories": rows,
+            "thin_dirs": [r for r in rows if r["direct_files"] <= 2 and r["child_dirs"] == 1],
+            "fat_dirs": [r for r in by_lines if r["direct_files"] > self.cfg.leaf_cap or r["p"] in fattest],
+            "hotspots": [{"p": f["p"], "ch": f["ch"], "ln": f["ln"]} for f in churned[:hot_cut]],
+            "grown_since_start": [entry(f) for f in grown],
+            "new_since_start": [entry(f) for f in authored if f["ln0"] == 0 and f["s"] != "D"],
+        }
