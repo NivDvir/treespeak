@@ -12,7 +12,8 @@ The live repo-as-plant viewer, packaged as a Claude Code plugin (skill + MCP ser
 - Per-repo state (start date, pid, port, log) lives under `~/.the-growing-tree/<repo-id>/`.
 - Bump `plugin/.claude-plugin/plugin.json` on every change that must reach the installed copy, then run `claude plugin marketplace update the-growing-tree-marketplace && claude plugin update the-growing-tree@the-growing-tree-marketplace`.
 - The launcher recipe in README points at this source tree, not the versioned cache.
-- This head writes its own `[SELF]` row in `~/.claude/PROJECT_REGISTRY.md` in its first session.
+- This head owns its `[SELF]` row in `~/.claude/PROJECT_REGISTRY.md` (written 2026-09-11).
+- Ruling (Niv, 2026-09-11): a repository that installs this plugin is a user of a tool, like any third-party MCP server or skill. It is not a peer, no registry relation or convergence is recorded with it, and nothing about it changes whether the tool is home-made or external.
 
 ## Commit style
 
