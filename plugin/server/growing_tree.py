@@ -1,0 +1,181 @@
+"""Configuration and the git snapshot behind the growing-tree viewer."""
+import fnmatch, hashlib, json, os, subprocess, time
+
+KIND_KEYS = ("names", "suffixes", "segments", "prefixes")
+DEFAULT_KINDS = {
+    "generated": {"names": ["package-lock.json", "Package.resolved", "yarn.lock", "pnpm-lock.yaml",
+                            "Cargo.lock", "poetry.lock", "uv.lock", "Gemfile.lock"],
+                  "suffixes": [".lock", ".min.js", ".min.css", ".map"], "segments": ["dist", ".angular"], "prefixes": []},
+    "vendored": {"names": [], "suffixes": [], "segments": ["vendor", "third_party"], "prefixes": []},
+    "data": {"names": [], "suffixes": [".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf"],
+             "segments": [], "prefixes": ["tests/fixtures/", "fixtures/"]},
+}
+DEFAULT_SKIP_SEGMENTS = ["node_modules", "dist", "build", ".build", ".angular", "target",
+                         "venv", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"]
+FILE_KEYS = ("port", "start", "trunk", "skip", "skip_segments", "keep", "kinds", "leaf_cap", "warn_lines", "max_read")
+
+def count_lines(b):
+    if not b or b"\x00" in b[:8192]: return 0
+    n = b.count(b"\n"); return n if b.endswith(b"\n") else n + 1
+def repo_id(repo):
+    return os.path.basename(repo) + "-" + hashlib.sha1(os.path.realpath(repo).encode()).hexdigest()[:12]
+def state_dir(repo):
+    return os.path.join(os.path.expanduser("~"), ".the-growing-tree", repo_id(repo))
+def remembered_start(repo):
+    path = os.path.join(state_dir(repo), "start")
+    try:
+        kept = open(path, encoding="utf-8").read().strip()
+        if kept: return kept
+    except OSError: pass
+    now = time.strftime("%Y-%m-%d %H:%M")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh: fh.write(now + "\n")
+    return now
+
+class Config:
+    def __init__(self, repo, start, port=8770, trunk=None, skip=None, skip_segments=None, keep=None,
+                 kinds=None, leaf_cap=24, warn_lines=400, max_read=2 * 1024 * 1024):
+        self.repo, self.start, self.port = repo, start, port
+        self.trunk = trunk or os.path.basename(repo)
+        self.skip_prefixes = tuple(skip or ())
+        self.skip_segments = list(DEFAULT_SKIP_SEGMENTS if skip_segments is None else skip_segments)
+        self.keep = list(keep or [])
+        self.kinds = {name: {k: list(rules[k]) for k in KIND_KEYS} for name, rules in DEFAULT_KINDS.items()}
+        for name, rules in (kinds or {}).items():
+            self.kinds[name] = {k: list(rules.get(k, [])) for k in KIND_KEYS}
+        self.leaf_cap, self.warn_lines, self.max_read = leaf_cap, warn_lines, max_read
+        self.start_epoch = int(time.mktime(time.strptime(start, "%Y-%m-%d %H:%M")))
+
+    @classmethod
+    def load(cls, repo, config_path=None, port=None, start=None):
+        top = subprocess.run(["git", "-C", repo, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        if top.returncode: raise SystemExit("not a git repository: " + os.path.abspath(repo))
+        repo = top.stdout.strip()
+        path = config_path or os.path.join(repo, ".growing-tree.json")
+        raw = {}
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh: raw = json.load(fh)
+        fields = {k: raw[k] for k in FILE_KEYS if k in raw}
+        if port: fields["port"] = port
+        if start: fields["start"] = start
+        if not fields.get("start"): fields["start"] = remembered_start(repo)
+        return cls(repo, **fields)
+
+    def classify(self, path):
+        segments, name = path.split("/")[:-1], path.rsplit("/", 1)[-1]
+        for kind, rules in self.kinds.items():
+            if (name in rules["names"] or name.endswith(tuple(rules["suffixes"]))
+                    or any(s in segments for s in rules["segments"])
+                    or path.startswith(tuple(rules["prefixes"]))):
+                return kind
+        return "authored"
+
+    def kept(self, path):
+        return any(fnmatch.fnmatch(path, pattern) for pattern in self.keep)
+
+    def skip(self, path):
+        if self.kept(path): return False
+        return (path.startswith(".git/") or path.startswith(self.skip_prefixes)
+                or any(s in path.split("/")[:-1] for s in self.skip_segments))
+
+class Tree:
+    def __init__(self, config):
+        self.cfg = config
+        self.ls_cache = {"mtime": None, "files": set()}
+        self.log_cache = {"head": None, "history": {}, "ch": {}}
+        self.ln_cache = {}
+        self.base = None
+
+    def run(self, args):
+        return subprocess.run(["git"] + args, cwd=self.cfg.repo, capture_output=True, text=True).stdout
+
+    def refresh_tracked(self):
+        try: mt = os.path.getmtime(os.path.join(self.cfg.repo, ".git", "index"))
+        except OSError: mt = None
+        if mt == self.ls_cache["mtime"]: return self.ls_cache["files"]
+        self.ls_cache["mtime"] = mt
+        self.ls_cache["files"] = set(self.run(["ls-files"]).splitlines())
+        return self.ls_cache["files"]
+
+    def hist_letter(self, code):
+        return code[0] if code[0] in "AMDR" else "M"
+
+    def refresh_log(self):
+        head = self.run(["rev-parse", "HEAD"]).strip()
+        if head == self.log_cache["head"]: return self.log_cache["history"], self.log_cache["ch"]
+        out = self.run(["log", "--since=" + self.cfg.start, "--name-status", "--format=@@%h|%ct|%s"])
+        history, ch, ctime, subj = {}, {}, None, None
+        for line in out.splitlines():
+            if line.startswith("@@"):
+                _, ctime_s, subj = line[2:].split("|", 2)
+                ctime = int(ctime_s)
+            elif "\t" in line and ctime is not None:
+                path = line.split("\t")[-1]
+                if path not in history: history[path] = (ctime, self.hist_letter(line.split("\t")[0]), subj)
+                ch[path] = ch.get(path, 0) + 1
+        self.log_cache["head"], self.log_cache["history"], self.log_cache["ch"] = head, history, ch
+        return history, ch
+
+    def wt_letter(self, code):
+        return "U" if code == "??" else "D" if "D" in code else "R" if "R" in code else ("A" if "A" in code else "M")
+
+    def file_stat(self, path):
+        try:
+            st = os.stat(os.path.join(self.cfg.repo, path)); return int(st.st_mtime), st.st_size
+        except OSError: return 0, 0
+
+    def line_count(self, path, mt, size):
+        hit = self.ln_cache.get(path)
+        if hit and hit[0] == mt and hit[1] == size: return hit[2]
+        try:
+            with open(os.path.join(self.cfg.repo, path), "rb") as fh: data = fh.read(self.cfg.max_read)
+        except OSError: data = b""
+        n = count_lines(data); self.ln_cache[path] = (mt, size, n); return n
+
+    def baseline(self):
+        if self.base is not None: return self.base
+        sha = self.run(["rev-list", "-1", "--before=" + self.cfg.start, "HEAD"]).strip()
+        paths = self.run(["ls-tree", "-r", "--name-only", sha]).splitlines() if sha else []
+        ln0 = {p: subprocess.run(["git", "show", sha + ":" + p], cwd=self.cfg.repo, capture_output=True).stdout.count(b"\n")
+               for p in paths if not self.cfg.skip(p)}
+        self.base = {"sha": sha, "start_tracked": len(paths), "ln0": ln0}
+        return self.base
+
+    def file_entry(self, path, letter, when, subj, ch):
+        mt, sz = (0, 0) if letter == "D" else self.file_stat(path)
+        ln = 0 if letter == "D" else self.line_count(path, mt, sz)
+        return {"p": path, "s": letter, "t": when, "n": 1, "m": subj, "mt": mt, "ln": ln,
+                "ln0": self.base["ln0"].get(path, 0), "ch": ch, "kind": self.cfg.classify(path)}
+
+    def snapshot(self):
+        base = self.baseline()
+        tracked, wt = self.refresh_tracked(), {}
+        history, ch_map = self.refresh_log()
+        for line in self.run(["status", "--porcelain", "--untracked-files=all"]).splitlines():
+            if not line: continue
+            code, rest = line[:2], line[3:]
+            wt[rest.split(" -> ", 1)[-1].strip().strip('"')] = self.wt_letter(code)
+        now, files, seen = int(time.time()), [], set()
+        for path, letter in wt.items():
+            if self.cfg.skip(path): continue
+            h = history.get(path)
+            files.append(self.file_entry(path, letter, h[0] if h else now, h[2] if h else "", ch_map.get(path, 0)))
+            seen.add(path)
+        for path in tracked:
+            if path in seen or self.cfg.skip(path): continue
+            h = history.get(path)
+            letter = h[1] if h else "F"
+            files.append(self.file_entry(path, letter, h[0] if h else 0, h[2] if h else "", ch_map.get(path, 0)))
+            seen.add(path)
+        for path, h in history.items():
+            if path in seen or path in tracked or self.cfg.skip(path) or h[1] != "D": continue
+            files.append(self.file_entry(path, "D", h[0], h[2], ch_map.get(path, 0)))
+            seen.add(path)
+        changed = sum(1 for f in files if f["s"] != "F")
+        return {"generated": now, "start": self.cfg.start_epoch, "tracked": len(tracked),
+                "start_tracked": base["start_tracked"], "changed": changed, "files": files,
+                "name": self.cfg.trunk, "cfg": {"leaf_cap": self.cfg.leaf_cap, "warn_lines": self.cfg.warn_lines}}
+
+    def snap_hash(self, data):
+        key = sorted((f["p"], f["s"], f["t"], f["mt"], f["ln"]) for f in data["files"])
+        return hashlib.sha1(repr(key).encode()).hexdigest()
