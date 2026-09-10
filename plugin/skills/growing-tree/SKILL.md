@@ -1,8 +1,69 @@
 ---
 name: growing-tree
-description: This skill should be used when the user asks to see the repo as a tree, watch the tree grow, start or stop the growing tree viewer, or wants architecture facts (fat files, thin or fat directories, hotspots, growth since start) about the current repository.
+description: This skill should be used when the user asks to see the repo as a tree, to watch the tree grow, to start or stop the growing tree, which files are fat, where the hotspots are, what grew since start, or for architecture facts about this repository.
 ---
 
-The tools for this skill arrive in a later commit.
-This placeholder only establishes the skill's frontmatter and trigger.
-No viewer, server, or MCP wiring exists here yet.
+# The growing tree
+
+A live drawing of a git repository as a plant, plus four MCP tools that read the
+same numbers the drawing is made of.
+
+## What the picture shows
+
+- Branches are directories, leaves are files; a leaf's area is its written lines.
+- A branch's thickness is the lines it carries, base to tip.
+- Hollow leaves are generated, vendored or data files — present, not credited.
+- A red rim marks a file over the warn line; orange dashes mark a hotspot, churn times size.
+- A green tint marks growth since the start date; a halo marks anything touched in the last 60 s.
+- Hover a leaf, branch or twig for its name; click a branch to focus it, Escape to go up.
+
+## The tools
+
+- `tree_start(repo, port)` — start the viewer and hand the user the URL. Use when
+  they want to watch. Returns the standing viewer with `started: false` if one already runs.
+- `tree_status(repo)` — is it running, on which port, and what it last drew.
+- `tree_stop(repo)` — stop the viewer this plugin started.
+- `tree_snapshot(repo, facts, files)` — the facts alone: summary, fat files, thin and
+  fat directories, hotspots, grown and new since start. Use for every architecture
+  question. It never starts a server.
+
+Read facts through `tree_snapshot`. Never scrape the page or the `/data` route.
+
+## `.growing-tree.json` at the repository root
+
+| Key | Default | Meaning |
+|---|---|---|
+| `port` | `8770` | Port the viewer listens on. |
+| `start` | first run, remembered under the state dir | Growth is measured from this `YYYY-MM-DD HH:MM`. |
+| `trunk` | the repo folder name | Name on the trunk and in the page title. |
+| `skip` | `[]` | Path prefixes left out entirely. |
+| `skip_segments` | `node_modules`, `dist`, `build`, `.build`, `.angular`, `target`, `venv`, `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache` | Directory names left out at any depth. |
+| `keep` | `[]` | Globs rescued from `skip` and `skip_segments`. |
+| `kinds` | generated, vendored, data | Per kind, `names` / `suffixes` / `segments` / `prefixes`; a kind given here replaces that kind's defaults whole. |
+| `leaf_cap` | `24` | Direct files above which a directory counts as fat. |
+| `warn_lines` | `400` | Lines above which a file gets the red rim and counts as fat. |
+| `max_read` | `2097152` | Bytes read per file when counting lines. |
+
+## The viewer as a project's preview server
+
+A project that wants the tree in its Browser pane adds to `.claude/launch.json`:
+
+```json
+{ "version": "0.0.1", "configurations": [
+  { "name": "tree", "runtimeExecutable": "/opt/homebrew/bin/python3",
+    "runtimeArgs": ["/Users/guydvir/the-growing-tree/plugin/server/tree_watch.py",
+                    "--repo", "/path/to/the/project", "--port", "8770"],
+    "port": 8770 } ] }
+```
+
+Point `runtimeArgs` at this source tree, not at the versioned plugin cache: the cache
+path carries a version number and dies at the next bump.
+
+## After changing anything under `plugin/`
+
+Bump `plugin/.claude-plugin/plugin.json`, then:
+
+```
+claude plugin marketplace update the-growing-tree-marketplace
+claude plugin update the-growing-tree@the-growing-tree-marketplace
+```

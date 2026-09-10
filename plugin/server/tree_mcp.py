@@ -1,0 +1,162 @@
+"""MCP tools that start, stop, inspect and read the growing-tree viewer."""
+import json, logging, os, signal, socket, subprocess, sys, time
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from growing_tree import Config, Tree, state_dir
+from mcp.server.fastmcp import FastMCP
+
+logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
+mcp = FastMCP("growing-tree")
+WATCH = str(Path(__file__).parent / "tree_watch.py")
+TREES = {}
+
+def resolve_repo(repo=None):
+    """The repository root, or {"error": ...} so Claude reads a message instead of a traceback."""
+    where = repo or os.getcwd()
+    top = subprocess.run(["git", "-C", where, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if top.returncode:
+        return {"error": "not a git repository: " + os.path.abspath(where)}
+    return top.stdout.strip()
+
+def state_files(repo):
+    where = state_dir(repo)
+    return (os.path.join(where, "viewer.pid"), os.path.join(where, "viewer.port"),
+            os.path.join(where, "viewer.log"))
+
+def read_int(path):
+    try:
+        return int(open(path, encoding="utf-8").read().strip())
+    except (OSError, ValueError):
+        return None
+
+def forget(*paths):
+    for path in paths:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+def probe(port):
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%d/data" % port, timeout=2) as answer:
+            return json.loads(answer.read().decode("utf-8") or "{}")
+    except Exception:
+        return None
+
+def free_port(first=8770):
+    for port in range(first, first + 40):
+        with socket.socket() as probe_socket:
+            try:
+                probe_socket.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    return first
+
+def tail(path, lines=20):
+    try:
+        return open(path, encoding="utf-8", errors="replace").read().splitlines()[-lines:]
+    except OSError:
+        return []
+
+def status_of(repo):
+    pidf, portf, _ = state_files(repo)
+    pid, port = read_int(pidf), read_int(portf)
+    data = probe(port) if pid and port and alive(pid) else None
+    if data is None:
+        forget(pidf, portf)
+        return {"running": False, "pid": None, "port": None, "url": None,
+                "generated": None, "tracked": None, "changed": None}
+    return {"running": True, "pid": pid, "port": port, "url": "http://127.0.0.1:%d/" % port,
+            "generated": data.get("generated"), "tracked": data.get("tracked"),
+            "changed": data.get("changed")}
+
+@mcp.tool()
+def tree_start(repo: str | None = None, port: int | None = None) -> dict:
+    """Start the live viewer for a repository and return its URL."""
+    repo = resolve_repo(repo)
+    if isinstance(repo, dict):
+        return repo
+    standing = status_of(repo)
+    if standing["running"]:
+        return dict(standing, repo=repo, started=False)
+    if not port:
+        wanted = Config.load(repo).port
+        port = wanted if free_port(wanted) == wanted else free_port(8770)
+    pidf, portf, logf = state_files(repo)
+    os.makedirs(os.path.dirname(pidf), exist_ok=True)
+    with open(logf, "ab") as log:
+        child = subprocess.Popen([sys.executable, WATCH, "--repo", repo, "--port", str(port)],
+                                 start_new_session=True, stdin=subprocess.DEVNULL,
+                                 stdout=log, stderr=subprocess.STDOUT)
+    for path, value in ((pidf, child.pid), (portf, port)):
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(str(value) + "\n")
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        if probe(port) is not None:
+            return {"url": "http://127.0.0.1:%d/" % port, "pid": child.pid, "port": port,
+                    "repo": repo, "started": True}
+        if child.poll() is not None:
+            break
+        time.sleep(0.2)
+    forget(pidf, portf)
+    return {"error": "the viewer did not answer on port %d" % port, "log": tail(logf)}
+
+@mcp.tool()
+def tree_status(repo: str | None = None) -> dict:
+    """Report whether the viewer runs for a repository, and what it last drew."""
+    repo = resolve_repo(repo)
+    if isinstance(repo, dict):
+        return repo
+    return status_of(repo)
+
+@mcp.tool()
+def tree_stop(repo: str | None = None) -> dict:
+    """Stop the viewer this plugin started for a repository."""
+    repo = resolve_repo(repo)
+    if isinstance(repo, dict):
+        return repo
+    pidf, portf, _ = state_files(repo)
+    pid = read_int(pidf)
+    if not pid or not alive(pid):
+        forget(pidf, portf)
+        return {"stopped": False}
+    os.kill(pid, signal.SIGTERM)
+    deadline = time.time() + 3
+    while time.time() < deadline and alive(pid):
+        time.sleep(0.1)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        time.sleep(0.2)
+    forget(pidf, portf)
+    return {"stopped": True}
+
+@mcp.tool()
+def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = False) -> dict:
+    """Read architecture facts straight from git, without starting a viewer."""
+    repo = resolve_repo(repo)
+    if isinstance(repo, dict):
+        return repo
+    tree = TREES.get(repo)
+    if tree is None:
+        tree = TREES[repo] = Tree(Config.load(repo))
+    snap = tree.snapshot()
+    out = {"repo": repo}
+    if facts:
+        out["facts"] = tree.facts(snap)
+    if files:
+        out["files"] = snap["files"]
+    return out
+
+if __name__ == "__main__":
+    mcp.run()
