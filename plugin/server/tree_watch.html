@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>reticle-access tree</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html><meta charset="utf-8"><title>the tree, growing</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{--bg:#fff;--surface:#f7f7f9;--ink:#1d1d1f;--muted:#6b7280;--line:#e5e7eb;--wood:#8a6a4a;--orange:#f07a1d;--frozen:#c7cbd1;--added:#2f9e5f;--mod:#d98b13;--ren:#4b78c9;--del:#c0392b;--flight:#f07a1d}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121214;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340}}
@@ -14,13 +14,14 @@ aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:colu
 .recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px} .recent li{display:flex;gap:6px;align-items:baseline;font-size:12px} .recent button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0;flex:1} .recent button:hover{text-decoration:underline} .recent .age{color:var(--muted);font-size:11px;flex:none}
 .ctl{display:flex;flex-wrap:wrap;gap:6px} button.pill{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px} button.pill[aria-pressed="false"]{opacity:.45} .sw{width:9px;height:9px;border-radius:50%;display:inline-block} .foot{color:var(--muted);font-size:11.5px;margin-top:16px}
 </style>
-<div class="wrap"><header><h1>reticle-access &middot; the tree, growing</h1><span class="sub" id="stamp"></span></header>
+<div class="wrap"><header><h1 id="title"></h1><span class="sub" id="stamp"></span></header>
 <div class="layout"><div><nav class="crumb" id="crumb"></nav><div class="treestats" id="treestats"></div><div class="connlost" id="connlost" hidden>connection lost, retrying</div><div class="cvwrap"><canvas id="cv" tabindex="0"></canvas><div class="zoomctl" id="zoomctl"><button aria-label="zoom in" data-z="in">+</button><button aria-label="zoom out" data-z="out">&minus;</button><button aria-label="fit" data-z="fit">&#8862;</button></div></div></div>
-<aside><div class="card"><h2>Counts</h2><div class="kv" id="counts"></div></div><div class="card"><h2>Since start</h2><div class="kv" id="since"></div></div><div class="card"><h2>Last 60 s</h2><ul class="recent" id="recent"></ul></div><div class="card"><h2>Show</h2><div class="ctl" id="ctl"></div><div class="legend-note">red rim = over 400 lines<br>orange dashes = hotspot, changed often and large</div></div></aside></div>
+<aside><div class="card"><h2>Counts</h2><div class="kv" id="counts"></div></div><div class="card"><h2>Since start</h2><div class="kv" id="since"></div></div><div class="card"><h2>Last 60 s</h2><ul class="recent" id="recent"></ul></div><div class="card"><h2>Show</h2><div class="ctl" id="ctl"></div><div class="legend-note" id="legendnote"></div></div></aside></div>
 <div class="foot">Hover a leaf, branch or twig for its name. Click a branch or twig to zoom in, Escape to go up.</div></div>
 <div class="tip" id="tip"></div>
 <script>
-const NAMES={F:'frozen',A:'added',M:'modified',R:'moved',D:'deleted',U:'in flight'},ORDER=['A','M','R','D','U','F'],KEY={F:'frozen',A:'added',M:'mod',R:'ren',D:'del',U:'flight'},filters={F:1,A:1,M:1,R:1,D:1,U:1},LEAF_CAP=24,GOLDEN_DEG=137.507764;
+const NAMES={F:'frozen',A:'added',M:'modified',R:'moved',D:'deleted',U:'in flight'},ORDER=['A','M','R','D','U','F'],KEY={F:'frozen',A:'added',M:'mod',R:'ren',D:'del',U:'flight'},filters={F:1,A:1,M:1,R:1,D:1,U:1},GOLDEN_DEG=137.507764;
+let LEAF_CAP=24,WARN_LINES=400;
 const LEAF_LEN_MIN=8,LEAF_LEN_MAX=34,LEAF_WID_RATIO=0.42,LEAF_GAP_MIN=3,LEAF_ZONE_START=0.4,LEAF_ZONE_CAP=2,PETIOLE_LEN=3,SCALE_SEED=1.5;
 const LEN_LO=0.7,LEN_HI=1.4,LEN_PASSES=4,TIP_ANG=30*Math.PI/180,TIP_ZONE=0.7,TRUNK_W=18;
 let DATA=null,OFFSET=0,FOCUS=null,HITS=[],BASE=null,HOVER=null,TABI=-1,CC={},VIEW={s:1,x:0,y:0},DPR=1,W=0,H=0,drag=null,pts=new Map(),pinchD=0,pinchS=1,wasDrag=false,LCACHE=new Map(),LENF=new Map(),COUNTL=false,LSTAT={hit:0,total:0},WRITTEN=true,CAPCOUNT=0;window.__view=VIEW;
@@ -155,7 +156,7 @@ function drawLeaf(b,g){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind
   if(!dim){b.fillStyle=base;b.fill();}
   b.lineWidth=dim?w1:1;b.stroke();
   b.beginPath();b.moveTo(0,0);b.lineTo(len,0);b.lineWidth=1;b.stroke();
-  if(authored){const ln=f.ln||0;if(ln>400){b.beginPath();b.moveTo(0,0);b.quadraticCurveTo(len*0.4,halfW,len,0);b.quadraticCurveTo(len*0.4,-halfW,0,0);b.closePath();b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}}
+  if(authored){const ln=f.ln||0;if(ln>WARN_LINES){b.beginPath();b.moveTo(0,0);b.quadraticCurveTo(len*0.4,halfW,len,0);b.quadraticCurveTo(len*0.4,-halfW,0,0);b.closePath();b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}}
   if(g.hotspot){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;b.beginPath();b.moveTo(-2,0);b.quadraticCurveTo(len*0.4,halfW+3,len+2,0);b.quadraticCurveTo(len*0.4,-halfW-3,-2,0);b.closePath();b.stroke();b.setLineDash([]);}
   b.restore();}
 function markHotspots(){const cand=HITS.filter(g=>g.t==='l'&&g.f.kind==='authored'&&(g.f.ch||0)>=2).sort((a,b)=>(b.f.ch*b.f.ln)-(a.f.ch*a.f.ln));
@@ -236,7 +237,11 @@ addEventListener('resize',()=>{LCACHE=new Map();LENF=new Map();relayout();});
 function controls(){const c=document.getElementById('ctl');c.innerHTML='<button class="pill" aria-pressed="true" data-w="1"><i class="sw" style="background:var(--wood)"></i>written only</button>'+ORDER.map(k=>'<button class="pill" aria-pressed="true" data-k="'+k+'"><i class="sw" style="background:var(--'+KEY[k]+')"></i>'+NAMES[k]+'</button>').join('');
   c.addEventListener('click',e=>{const w=e.target.closest('button[data-w]');if(w){WRITTEN=!WRITTEN;w.setAttribute('aria-pressed',String(WRITTEN));relayout();return;}
     const b=e.target.closest('button[data-k]');if(!b)return;filters[b.dataset.k]=!filters[b.dataset.k];b.setAttribute('aria-pressed',String(!!filters[b.dataset.k]));relayout();});}
-function receive(d){connlost.hidden=true;cv.classList.remove('dim');DATA=d;OFFSET=Date.now()/1000-d.generated;relayout();aside();}
+function receive(d){connlost.hidden=true;cv.classList.remove('dim');DATA=d;
+  if(d.cfg){LEAF_CAP=d.cfg.leaf_cap||LEAF_CAP;WARN_LINES=d.cfg.warn_lines||WARN_LINES;}
+  document.title=d.name+' tree';document.getElementById('title').textContent=d.name+' · the tree, growing';
+  document.getElementById('legendnote').innerHTML='red rim = over '+WARN_LINES+' lines<br>orange dashes = hotspot, changed often and large';
+  OFFSET=Date.now()/1000-d.generated;relayout();aside();}
 controls();fetch('/data').then(r=>r.json()).then(receive);const es=new EventSource('/events');es.onmessage=e=>receive(JSON.parse(e.data));
 es.onerror=()=>{connlost.hidden=false;cv.classList.add('dim');};
 setInterval(paint,250);setInterval(()=>{if(DATA)aside();},1000);
