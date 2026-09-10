@@ -1,5 +1,5 @@
 """Configuration and the git snapshot behind the growing-tree viewer."""
-import fnmatch, hashlib, json, os, subprocess, time
+import fnmatch, hashlib, json, os, subprocess, threading, time
 
 KIND_KEYS = ("names", "suffixes", "segments", "prefixes")
 DEFAULT_KINDS = {
@@ -132,12 +132,37 @@ class Tree:
         except OSError: data = b""
         n = count_lines(data); self.ln_cache[path] = (mt, size, n); return n
 
+    def read_blobs(self, sha, paths):
+        """One `git cat-file --batch`: a record is `<oid> blob <size>\\n<bytes>\\n`, or `<name> missing`."""
+        blobs = {}
+        if not paths: return blobs
+        proc = subprocess.Popen(["git", "cat-file", "--batch"], cwd=self.cfg.repo,
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        feed = threading.Thread(target=self._feed, args=(proc, sha, paths), daemon=True)
+        feed.start()
+        try:
+            for path in paths:
+                header = proc.stdout.readline().split()
+                if len(header) < 3: continue
+                blobs[path] = proc.stdout.read(int(header[2]))
+                proc.stdout.read(1)
+        finally:
+            proc.stdout.close(); feed.join(); proc.wait()
+        return blobs
+
+    def _feed(self, proc, sha, paths):
+        try:
+            for path in paths: proc.stdin.write((sha + ":" + path + "\n").encode())
+            proc.stdin.close()
+        except (BrokenPipeError, ValueError): pass
+
     def baseline(self):
         if self.base is not None: return self.base
         sha = self.run(["rev-list", "-1", "--before=" + self.cfg.start, "HEAD"]).strip()
-        paths = self.run(["ls-tree", "-r", "--name-only", sha]).splitlines() if sha else []
-        ln0 = {p: subprocess.run(["git", "show", sha + ":" + p], cwd=self.cfg.repo, capture_output=True).stdout.count(b"\n")
-               for p in paths if not self.cfg.skip(p)}
+        paths = [p for p in self.run(["ls-tree", "-r", "--name-only", sha]).splitlines()
+                 if not self.cfg.skip(p)] if sha else []
+        blobs = self.read_blobs(sha, paths)
+        ln0 = {p: count_lines(blobs.get(p, b"")[:self.cfg.max_read]) for p in paths}
         self.base = {"sha": sha, "start_tracked": len(paths), "ln0": ln0}
         return self.base
 
