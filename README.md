@@ -3,7 +3,7 @@
 The live repo-as-plant viewer: a Claude Code plugin that draws a git repository as a
 growing plant — directories as branches, files as leaves sized by written lines, hotspots
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
-architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start).
+architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
 
 ## Install
 
@@ -51,7 +51,7 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 | `skip_segments` | `node_modules`, `dist`, `build`, `.build`, `.angular`, `target`, `venv`, `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache` | Directory names left out at any depth. |
 | `keep` | `[]` | Globs rescued from `skip` and `skip_segments`. |
 | `kinds` | generated, vendored, data | Per kind, `names` / `suffixes` / `segments` / `prefixes`; a kind given here replaces that kind's defaults whole. |
-| `leaf_cap` | `24` | Direct files above which a directory counts as fat. |
+| `leaf_cap` | `24` | Direct files above which a directory counts as fat. A directory in the top 5 % by authored lines (at least one) counts as fat too. |
 | `warn_lines` | `400` | Lines above which a file gets the red rim and counts as fat. |
 | `max_read` | `2097152` | Bytes read per file when counting lines. |
 
