@@ -32,6 +32,7 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 | `--start` | Growth start `YYYY-MM-DD HH:MM`; overrides the config file. |
 | `--config` | Config file elsewhere than `<repo>/.growing-tree.json`. |
 | `--facts` | Print the facts JSON and exit, no server. |
+| `--static` | Print a self-contained snapshot page, data inlined and no live updates, and exit, no server. Redirect it to a file. |
 
 ## The MCP tools
 
