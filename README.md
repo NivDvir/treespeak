@@ -5,6 +5,13 @@ growing plant — directories as branches, files as leaves sized by written line
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
 
+## Two zones: product and lab
+
+`plugin/` is the product: what the marketplace ships (`source: ./plugin`), whole, to any project that installs it — stdlib Python and git only.
+`lab/` is the laboratory: strategies for drawing the tree — colours, figure properties, drawing functions — rendered side by side to find the most natural way to symbolize a repo as a tree. Never shipped, never imported by the product.
+A trial (`python3 lab/trial.py`) renders every strategy against a repo, across viewports and themes, into one self-contained outcome page.
+See [lab/README.md](lab/README.md) for the lab's contract.
+
 ## Install
 
 ```
