@@ -49,6 +49,7 @@ const WB_REALMS = [
   {id:'tap', label:'tap reveals', kind:'wb', type:'bool', def:true},
   {id:'tapDrift', label:'tap drift px', kind:'wb', min:4, max:40, step:2, def:18},
   {id:'tipDock', label:'tip position', kind:'wb', options:['pointer','bottom'], def:'pointer'},
+  {id:'tipAlpha', label:'tip opacity', kind:'wb', min:0.5, max:1, step:0.02, def:0.88},
   {id:'touchSlop', label:'finger reach px', kind:'wb', min:0, max:24, step:2, def:12}]},
  {id:'frame', title:'Frame', slot:'top', args:[
   {id:'fit', label:'fit', kind:'wb', options:['right','centre','left'], def:'right'},

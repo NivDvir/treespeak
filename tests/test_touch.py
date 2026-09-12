@@ -77,3 +77,23 @@ def test_the_tip_docks_at_the_foot_of_the_box(phone):
     gap = pg.evaluate("(()=>{const r=cv.getBoundingClientRect(),b=tip.getBoundingClientRect();return Math.round(r.bottom-b.bottom);})()")
     assert 6 <= gap <= 20
     assert not errs
+
+@pytest.mark.parametrize("edge", ["left", "right"])
+def test_the_tip_stays_inside_the_frame_at_either_edge(phone, edge):
+    pg, errs = phone
+    t = pg.evaluate("""(w)=>{cv.scrollIntoView({block:'center'});const r=cv.getBoundingClientRect();
+      const ls=HITS.filter(g=>g.t==='l').sort((a,b)=>a.x-b.x),l=w==='left'?ls[0]:ls[ls.length-1];
+      return [r.left+l.x*VIEW.s+VIEW.x, r.top+l.y*VIEW.s+VIEW.y];}""", edge)
+    pg.touchscreen.tap(*t)
+    pg.wait_for_timeout(350)
+    box = pg.evaluate("""(()=>{const r=cv.getBoundingClientRect(),b=tip.getBoundingClientRect();
+      return [b.left>=r.left-1, b.right<=r.right+1, b.top>=r.top-1, b.bottom<=r.bottom+1];})()""")
+    assert box == [True, True, True, True]
+    assert not errs
+
+def test_the_tip_is_translucent_by_default(phone):
+    pg, errs = phone
+    pg.touchscreen.tap(*pg.evaluate(TARGETS)["leaf"])
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("getComputedStyle(tip).backgroundColor").startswith("rgba(")
+    assert not errs

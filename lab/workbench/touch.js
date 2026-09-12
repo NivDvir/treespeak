@@ -10,13 +10,25 @@ hitTest = function (mx, my) {
   }
   return best;
 };
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 showTip = function (g, px, py) {
   WB_SHOWTIP(g, px, py);
-  if (!g || WB.state.tipDock !== 'bottom' || !WB.touch.tapped) return;
+  if (!g) return;
+  const a = WB.state.tipAlpha;
+  tip.style.background = a < 1 ? 'rgba(' + rgb(WB.hex(cssv('surface'))).join(',') + ',' + a + ')' : '';
+  tip.style.backdropFilter = a < 1 ? 'blur(7px)' : '';
   const r = cv.getBoundingClientRect();
-  tip.style.width = (r.width - 24) + 'px';
-  tip.style.left = (r.left + 12) + 'px';
-  tip.style.top = (r.bottom - tip.offsetHeight - 12) + 'px';
+  tip.style.width = Math.min(300, r.width - 24) + 'px';
+  if (WB.state.tipDock === 'bottom' && WB.touch.tapped) {
+    tip.style.left = (r.left + 12) + 'px';
+    tip.style.top = (r.bottom - tip.offsetHeight - 12) + 'px';
+    return;
+  }
+  // the product flips the tip to the pointer's left when it would overrun the right edge, but it
+  // never clamps, so on a narrow screen a 300px tip simply walks off the left (2026-09-12)
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(r.left + 8, Math.min(parseFloat(tip.style.left), r.right - w - 8)) + 'px';
+  tip.style.top = Math.max(r.top + 8, Math.min(parseFloat(tip.style.top), r.bottom - h - 8)) + 'px';
 };
 const WB_HOVER = hover;
 // a lifted finger fires pointerleave, whose hover(null) wiped the tap's own result; on touch there is

@@ -71,6 +71,7 @@ this touches the canvas, so the drawing is still byte-identical.
 |---|---|---|---|
 | `tap reveals` | on / off | **on** | A tap does what a hover does: shows the tip for the leaf, branch or twig under the finger. A second tap on the same branch or twig focuses it, the way a click does with a mouse. A tap on empty ground clears. While it is on, `pointerleave` no longer clears the tip. |
 | `tip position` | pointer / bottom | pointer |
+| `tip opacity` | 0.5 to 1 | 0.88 | How solid the tip's background is, over a blur. At 1 it is the product's opaque surface. The tip is also clamped inside the drawing box and capped to its width: the product flips it to the pointer's left when it would overrun the right edge but never clamps, so on a phone a 300px tip walked off the left. |
 | `tap drift px` | 4 to 40 | 18 | How far the finger may roll between touch and lift and still count as a tap. The product calls anything over 4px a drag, which is a mouse's steadiness, not a pressed fingertip's. | Where the tip sits after a tap. `bottom` docks it across the foot of the drawing box, out from under the hand; `pointer` leaves the product's placement, beside the finger. |
 | `finger reach px` | 0 to 24 | 12 | Extra hit radius, applied only while resolving a tap. The product's hit test reaches 6 css pixels, which is a mouse cursor's precision; a fingertip needs more. Mouse hovering is never affected. |
 
