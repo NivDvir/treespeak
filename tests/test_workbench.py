@@ -25,7 +25,7 @@ def test_const_to_let_is_idempotent():
 
 def test_the_page_is_untouched_but_for_the_wrap_and_the_appended_blocks():
     out = workbench.build_page(PAGE, False)
-    core = out.replace("\n" + workbench.assets(), "", 1).replace(workbench.OPEN, "", 1).replace(workbench.CLOSE, "", 1)
+    core = out.replace("\n" + workbench.assets(False), "", 1).replace(workbench.OPEN, "", 1).replace(workbench.CLOSE, "", 1)
     assert core != out
     for name in workbench.NUMERIC:
         m = re.search(r"const [^;\n]*\b" + name + r"=[^;\n]*;", PAGE)

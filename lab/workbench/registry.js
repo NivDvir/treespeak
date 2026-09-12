@@ -1,4 +1,9 @@
+const WB_ENTRIES = (typeof WB_CORPUS === 'object' && WB_CORPUS.entries) || [];
 const WB_REALMS = [
+ {id:'corpus', title:'Repository', slot:'top', args:[
+  {id:'corpus', label:'drawn repo', kind:'data', def:'live',
+   options:['live'].concat(WB_ENTRIES.map(e=>e.name)),
+   text:WB_ENTRIES.reduce((m,e)=>(m[e.name]=e.title+' · '+e.archetype,m),{live:'this repo, live'})}]},
  {id:'leaf', title:'Leaf', slot:'left', args:[
   {id:'blade', label:'blade', kind:'fn', options:['lens','ellipse','needle','drop'], def:'lens'},
   {id:'LEAF_LEN_MIN', label:'length min', kind:'global', min:4, max:20, step:1, def:8},

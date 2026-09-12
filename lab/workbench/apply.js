@@ -44,6 +44,7 @@ WB.set=function(id,v){const a=WB.args[id];if(!a)return;
   if(a.kind==='global')WB.globals[id](a.to==='deg'?v*Math.PI/180:v);
   else if(a.kind==='css')d?WB.root.style.removeProperty('--'+id):WB.root.style.setProperty('--'+id,v);
   else if(a.kind==='fn')WB.fns[id](v);
+  else if(a.kind==='data')WB.data(v);
   else if(WB.wb[id])WB.wb[id](v,d);
   WB.queue();if(WB.onchange)WB.onchange();};
 WB.reset=function(){for(const id in WB.args)WB.set(id,WB.def[id]);if(WB.onsync)WB.onsync();};
@@ -76,5 +77,12 @@ fitBox=function(out,W,H){const box=bboxOf(out),inset=treelist.inset(),s=scaleFor
 drawLeaf=WB.blades.lens;
 // a computed style read during parse forces a layout flush that shifts the canvas corner antialiasing, so the palette is read a frame later (2026-09-12)
 requestAnimationFrame(WB.retheme);
+WB.index=WB_ENTRIES.reduce((m,e)=>(m[e.name]=e,m),{});
+WB.feed=function(d){WB_RECEIVE(d);WB.reapply();if(WB.onsync)WB.onsync();};
+WB.data=function(name){if(name==='live')return void(WB.live&&WB.feed(WB.live));
+  const e=WB.index[name];if(!e)return;
+  if(e.snap)return WB.feed(e.snap);
+  fetch('corpus/'+e.file).then(r=>r.json()).then(s=>{e.snap=s;if(WB.state.corpus===name)WB.feed(s);}).catch(()=>{});};
 // receive() reassigns LEAF_CAP and WARN_LINES from the server config on every snapshot (2026-09-12)
-const WB_RECEIVE=receive;receive=function(d){WB_RECEIVE(d);WB.reapply();};
+const WB_RECEIVE=receive;WB.live=typeof DATA!=='undefined'?DATA:null;
+receive=function(d){WB.live=d;if(WB.state.corpus!=='live')return;WB_RECEIVE(d);WB.reapply();};
