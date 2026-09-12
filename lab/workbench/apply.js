@@ -9,7 +9,8 @@ WB.queue=()=>{if(WB.raf)return;WB.raf=requestAnimationFrame(()=>{WB.raf=0;relayo
 WB.globals={GOLDEN_DEG:v=>GOLDEN_DEG=v,LEAF_CAP:v=>LEAF_CAP=v,WARN_LINES:v=>WARN_LINES=v,LEAF_LEN_MIN:v=>LEAF_LEN_MIN=v,
  LEAF_LEN_MAX:v=>LEAF_LEN_MAX=v,LEAF_WID_RATIO:v=>LEAF_WID_RATIO=v,LEAF_GAP_MIN:v=>LEAF_GAP_MIN=v,LEAF_ZONE_START:v=>LEAF_ZONE_START=v,
  LEAF_ZONE_CAP:v=>LEAF_ZONE_CAP=v,PETIOLE_LEN:v=>PETIOLE_LEN=v,SCALE_SEED:v=>SCALE_SEED=v,LEN_LO:v=>LEN_LO=v,LEN_HI:v=>LEN_HI=v,
- LEN_PASSES:v=>LEN_PASSES=v,TIP_ANG:v=>TIP_ANG=v,TIP_ZONE:v=>TIP_ZONE=v,TRUNK_W:v=>TRUNK_W=v};
+ LEN_PASSES:v=>LEN_PASSES=v,TIP_ANG:v=>TIP_ANG=v,TIP_ZONE:v=>TIP_ZONE=v,TRUNK_W:v=>TRUNK_W=v,
+ TAP_DRIFT:v=>TAP_DRIFT=v,TAP_REACH:v=>TAP_REACH=v};
 WB.fns={blade:v=>{drawLeaf=WB.blades[v]||WB.blades.lens;}};
 WB.wb={
  written:v=>{WRITTEN=v;const b=document.querySelector('#ctl button[data-w]');if(b)b.setAttribute('aria-pressed',String(v));},

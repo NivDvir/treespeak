@@ -46,11 +46,9 @@ const WB_REALMS = [
   {id:'muted', label:'muted', kind:'css', type:'color'},
   {id:'line', label:'line', kind:'css', type:'color'}]},
  {id:'touch', title:'Touch', slot:'top', args:[
-  {id:'tap', label:'tap reveals', kind:'wb', type:'bool', def:true},
-  {id:'tapDrift', label:'tap drift px', kind:'wb', min:4, max:40, step:2, def:18},
-  {id:'tipDock', label:'tip position', kind:'wb', options:['pointer','bottom'], def:'pointer'},
-  {id:'tipAlpha', label:'tip opacity', kind:'wb', min:0.5, max:1, step:0.02, def:0.88},
-  {id:'touchSlop', label:'finger reach px', kind:'wb', min:0, max:24, step:2, def:12}]},
+  {id:'TAP_REACH', label:'finger reach px', kind:'global', min:0, max:40, step:2, def:12},
+  {id:'TAP_DRIFT', label:'tap drift px', kind:'global', min:4, max:40, step:2, def:18},
+  {id:'tipDock', label:'tip position', kind:'wb', options:['pointer','bottom'], def:'pointer'}]},
  {id:'frame', title:'Frame', slot:'top', args:[
   {id:'fit', label:'fit', kind:'wb', options:['right','centre','left'], def:'right'},
   {id:'pad', label:'pad', kind:'wb', min:0, max:60, step:1, def:22},
