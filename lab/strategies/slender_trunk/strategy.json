@@ -1,0 +1,3 @@
+{"title": "Slender trunk",
+ "hypothesis": "A thinner trunk with longer branches gives a lighter, sapling-like figure instead of a squat stump.",
+ "constants": {"TRUNK_W": 12, "LEN_HI": 1.6}}

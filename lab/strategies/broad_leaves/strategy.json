@@ -1,0 +1,3 @@
+{"title": "Broad leaves",
+ "hypothesis": "Wider leaves read as foliage rather than needles, so a repo looks lush instead of bare.",
+ "constants": {"LEAF_WID_RATIO": 0.6, "LEAF_LEN_MAX": 40}}

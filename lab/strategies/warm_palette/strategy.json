@@ -1,0 +1,4 @@
+{"title": "Warm palette",
+ "hypothesis": "Warmer wood and calmer frozen leaves make the living parts stand out.",
+ "colors": {"light": {"wood": "#7a5233", "added": "#2f8f4e", "mod": "#c77d0a", "frozen": "#b9b3a8"},
+            "dark": {"wood": "#c9975f", "added": "#6ad48f", "mod": "#f2b24a", "frozen": "#5a554c"}}}
