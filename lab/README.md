@@ -62,14 +62,17 @@ return the right leaf, but the moment the finger lifts the browser fires `pointe
 canvas, and the product's handler for it calls `hover(null)`, which wipes the result — on touch
 there is no meaningful "leaving" the element.
 
-All three arguments default to the product's behaviour, so the drawing is unchanged until one is
-turned on:
+Touch is the one realm whose defaults are not the product's. On a phone the product's behaviour is
+that nothing happens at all, so a lab that opens that way cannot be used on the device the question
+is about. `tap reveals` therefore starts on; turn it off to compare against the product. None of
+this touches the canvas, so the drawing is still byte-identical.
 
 | Argument | Values | Default | What it does |
 |---|---|---|---|
-| `tap reveals` | on / off | off | A tap does what a hover does: shows the tip for the leaf, branch or twig under the finger. A second tap on the same branch or twig focuses it, the way a click does with a mouse. A tap on empty ground clears. While it is on, `pointerleave` no longer clears the tip. |
-| `tip position` | pointer / bottom | pointer | Where the tip sits after a tap. `bottom` docks it across the foot of the drawing box, out from under the hand; `pointer` leaves the product's placement, beside the finger. |
-| `finger reach px` | 0 to 24 | 0 | Extra hit radius, applied only while resolving a tap. The product's hit test reaches 6 css pixels, which is a mouse cursor's precision; a fingertip needs more. Mouse hovering is never affected. |
+| `tap reveals` | on / off | **on** | A tap does what a hover does: shows the tip for the leaf, branch or twig under the finger. A second tap on the same branch or twig focuses it, the way a click does with a mouse. A tap on empty ground clears. While it is on, `pointerleave` no longer clears the tip. |
+| `tip position` | pointer / bottom | pointer |
+| `tap drift px` | 4 to 40 | 18 | How far the finger may roll between touch and lift and still count as a tap. The product calls anything over 4px a drag, which is a mouse's steadiness, not a pressed fingertip's. | Where the tip sits after a tap. `bottom` docks it across the foot of the drawing box, out from under the hand; `pointer` leaves the product's placement, beside the finger. |
+| `finger reach px` | 0 to 24 | 12 | Extra hit radius, applied only while resolving a tap. The product's hit test reaches 6 css pixels, which is a mouse cursor's precision; a fingertip needs more. Mouse hovering is never affected. |
 
 Verified on a 412x915 touch viewport: with `tap reveals` on, tapping a leaf shows its name, tapping
 a branch shows it and tapping again focuses it, tapping empty ground clears, and mouse hovering

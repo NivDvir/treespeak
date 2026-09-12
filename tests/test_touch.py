@@ -28,16 +28,28 @@ def phone(browser, tmp_path):  # noqa: F811
     yield pg, errs
     ctx.close()
 
-def test_a_tap_does_nothing_until_the_argument_is_on(phone):
+def test_turning_the_argument_off_restores_the_product(phone):
     pg, errs = phone
+    pg.evaluate("WB.set('tap',false)")
     pg.touchscreen.tap(*pg.evaluate(TARGETS)["leaf"])
     pg.wait_for_timeout(300)
     assert pg.evaluate(NOW) == {"h": None, "f": None}
     assert not errs
 
+def test_a_tap_that_drifts_a_fingers_width_still_counts(phone):
+    pg, errs = phone
+    cdp = pg.context.new_cdp_session(pg)
+    t = pg.evaluate(TARGETS)
+    x, y = t["leaf"]
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + 9, "y": y + 9}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pg.wait_for_timeout(300)
+    assert pg.evaluate(NOW) == {"h": t["leafName"], "f": None}
+    assert not errs
+
 def test_a_tap_reveals_a_leaf_and_a_second_tap_focuses_a_branch(phone):
     pg, errs = phone
-    pg.evaluate("WB.set('tap',true)")
     t = pg.evaluate(TARGETS)
     pg.touchscreen.tap(*t["leaf"]); pg.wait_for_timeout(300)
     assert pg.evaluate(NOW) == {"h": t["leafName"], "f": None}
@@ -50,7 +62,6 @@ def test_a_tap_reveals_a_leaf_and_a_second_tap_focuses_a_branch(phone):
 
 def test_a_tap_on_empty_ground_clears(phone):
     pg, errs = phone
-    pg.evaluate("WB.set('tap',true)")
     t = pg.evaluate(TARGETS)
     pg.touchscreen.tap(*t["leaf"]); pg.wait_for_timeout(300)
     assert pg.evaluate("HOVER") is not None

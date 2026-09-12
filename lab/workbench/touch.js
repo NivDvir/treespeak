@@ -25,10 +25,15 @@ hover = function (g, px, py) {
   if (g === null && !WB.touch.own && WB.state.tap && WB.touch.coarse) return;
   WB_HOVER(g, px, py);
 };
-cv.addEventListener('pointerdown', e => { WB.touch.coarse = e.pointerType !== 'mouse'; }, true);
+cv.addEventListener('pointerdown', e => { WB.touch.coarse = e.pointerType !== 'mouse';
+  WB.touch.from = [e.clientX, e.clientY]; }, true);
 const same = (a, b) => !!a && !!b && (a.t === 'l' ? b.t === 'l' && a.f.p === b.f.p : a.p === b.p);
 cv.addEventListener('pointerup', function (e) {
-  if (e.pointerType === 'mouse' || !WB.state.tap || wasDrag || pts.size) return;
+  if (e.pointerType === 'mouse' || !WB.state.tap || pts.size) return;
+  // wasDrag calls anything over 4px a drag, which is a mouse's steadiness; a pressed fingertip
+  // rolls further than that on a tap the person meant as a tap (2026-09-12)
+  const f = WB.touch.from;
+  if (f && Math.hypot(e.clientX - f[0], e.clientY - f[1]) > WB.state.tapDrift) return;
   const r = cv.getBoundingClientRect();
   WB.touch.reaching = 1;
   const g = hitTest(e.clientX - r.left, e.clientY - r.top);
