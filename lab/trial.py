@@ -4,6 +4,8 @@ from html import escape as esc
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "plugin" / "server"))
+sys.path.insert(0, str(ROOT / "lab"))
+import workbench
 CHROMIUM = "/opt/pw-browsers/chromium"
 
 def num(v):
@@ -24,6 +26,8 @@ def apply_strategy(page, strategy, strategy_dir):
     if dark: page += '\n<style>@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){%s}}:root[data-theme="dark"]{%s}</style>' % (dark, dark)
     if strategy.get("override"):
         page += "\n<script>" + (strategy_dir / strategy["override"]).read_text(encoding="utf-8") + "</script>"
+    if strategy.get("recipe"):
+        page = workbench.build_page(page, True) + "\n<script>WB.applyRecipe(%s);</script>" % json.dumps(strategy["recipe"])
     return page
 
 def load(name):
@@ -45,6 +49,7 @@ def recipe(s):
         d = (s.get("colors") or {}).get(side)
         if d: bits.append(side + " " + ", ".join("--%s %s" % (k, v) for k, v in d.items()))
     if s.get("override"): bits.append("override " + s["override"])
+    if s.get("recipe"): bits.append("recipe " + json.dumps(s["recipe"], separators=(",", ":")))
     return "; ".join(bits) or "the product page, untouched"
 
 CSS = """
