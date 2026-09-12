@@ -47,9 +47,33 @@ toolbar renders itself from it.
 | Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |
 | Palette | right | theme (system, light, dark) and one colour per token: wood, added, mod, ren, del, flight, frozen, orange, bg, surface, ink, muted, line |
 | Frame | top | fit (right, centre, left), pad, box height vh, panel width %, file tree |
+| Touch | top | tap reveals, tip position, finger reach px |
 
 A bottom bar (Recipe) holds Reset, Copy recipe, Apply recipe, Hide toolbars (bare mode shows the
 box exactly as the product does), and a count of changed arguments.
+
+## Touch
+
+The product's drawing is unusable on a phone: hover is the only way to see a file name or focus a
+directory, and touch has no hover. Measured on a 412x915 touch viewport against the product page:
+tapping a leaf shows nothing (no tooltip, no name) and tapping a branch shows nothing (no focus).
+The root cause, verified by instrumenting the page: a tap does reach the canvas and `hitTest` does
+return the right leaf, but the moment the finger lifts the browser fires `pointerleave` on the
+canvas, and the product's handler for it calls `hover(null)`, which wipes the result — on touch
+there is no meaningful "leaving" the element.
+
+All three arguments default to the product's behaviour, so the drawing is unchanged until one is
+turned on:
+
+| Argument | Values | Default | What it does |
+|---|---|---|---|
+| `tap reveals` | on / off | off | A tap does what a hover does: shows the tip for the leaf, branch or twig under the finger. A second tap on the same branch or twig focuses it, the way a click does with a mouse. A tap on empty ground clears. While it is on, `pointerleave` no longer clears the tip. |
+| `tip position` | pointer / bottom | pointer | Where the tip sits after a tap. `bottom` docks it across the foot of the drawing box, out from under the hand; `pointer` leaves the product's placement, beside the finger. |
+| `finger reach px` | 0 to 24 | 0 | Extra hit radius, applied only while resolving a tap. The product's hit test reaches 6 css pixels, which is a mouse cursor's precision; a fingertip needs more. Mouse hovering is never affected. |
+
+Verified on a 412x915 touch viewport: with `tap reveals` on, tapping a leaf shows its name, tapping
+a branch shows it and tapping again focuses it, tapping empty ground clears, and mouse hovering
+still behaves exactly as before.
 
 ## Argument kinds and adding one
 

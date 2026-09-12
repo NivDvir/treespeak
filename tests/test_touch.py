@@ -1,0 +1,68 @@
+import pathlib, sys
+
+import pytest
+import tree_watch
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from lab import workbench
+from tests.test_workbench import browser  # noqa: F401
+
+NOW = "({h:HOVER?(HOVER.t==='l'?HOVER.f.p:HOVER.p):null,f:FOCUS})"
+TARGETS = """(()=>{cv.scrollIntoView({block:'center'});const r=cv.getBoundingClientRect();
+ const l=HITS.find(g=>g.t==='l'),b=HITS.find(g=>g.t==='b'&&g.p),on=(x,y)=>[r.left+x*VIEW.s+VIEW.x,r.top+y*VIEW.s+VIEW.y];
+ return {leaf:on(l.x,l.y),leafName:l.f.p,br:on((b.x1+b.x2)/2,(b.y1+b.y2)/2),brName:b.p,empty:[r.left+12,r.top+12]};})()"""
+
+@pytest.fixture
+def phone(browser, tmp_path):  # noqa: F811
+    from growing_tree import Config, Tree
+    page = workbench.build_page(tree_watch.static_page(Tree(Config.load(str(ROOT), None, None, None)).snapshot()), True)
+    path = tmp_path / "bench.html"
+    path.write_text(page, encoding="utf-8")
+    ctx = browser.new_context(viewport={"width": 412, "height": 915}, has_touch=True, is_mobile=True)
+    pg = ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(path.as_uri())
+    pg.wait_for_timeout(1200)
+    yield pg, errs
+    ctx.close()
+
+def test_a_tap_does_nothing_until_the_argument_is_on(phone):
+    pg, errs = phone
+    pg.touchscreen.tap(*pg.evaluate(TARGETS)["leaf"])
+    pg.wait_for_timeout(300)
+    assert pg.evaluate(NOW) == {"h": None, "f": None}
+    assert not errs
+
+def test_a_tap_reveals_a_leaf_and_a_second_tap_focuses_a_branch(phone):
+    pg, errs = phone
+    pg.evaluate("WB.set('tap',true)")
+    t = pg.evaluate(TARGETS)
+    pg.touchscreen.tap(*t["leaf"]); pg.wait_for_timeout(300)
+    assert pg.evaluate(NOW) == {"h": t["leafName"], "f": None}
+    t = pg.evaluate(TARGETS)
+    pg.touchscreen.tap(*t["br"]); pg.wait_for_timeout(300)
+    assert pg.evaluate(NOW) == {"h": t["brName"], "f": None}
+    pg.touchscreen.tap(*t["br"]); pg.wait_for_timeout(500)
+    assert pg.evaluate("FOCUS") == t["brName"]
+    assert not errs
+
+def test_a_tap_on_empty_ground_clears(phone):
+    pg, errs = phone
+    pg.evaluate("WB.set('tap',true)")
+    t = pg.evaluate(TARGETS)
+    pg.touchscreen.tap(*t["leaf"]); pg.wait_for_timeout(300)
+    assert pg.evaluate("HOVER") is not None
+    pg.touchscreen.tap(*pg.evaluate(TARGETS)["empty"]); pg.wait_for_timeout(300)
+    assert pg.evaluate("HOVER") is None
+    assert not errs
+
+def test_the_tip_docks_at_the_foot_of_the_box(phone):
+    pg, errs = phone
+    pg.evaluate("WB.set('tap',true);WB.set('tipDock','bottom')")
+    pg.touchscreen.tap(*pg.evaluate(TARGETS)["leaf"])
+    pg.wait_for_timeout(300)
+    gap = pg.evaluate("(()=>{const r=cv.getBoundingClientRect(),b=tip.getBoundingClientRect();return Math.round(r.bottom-b.bottom);})()")
+    assert 6 <= gap <= 20
+    assert not errs

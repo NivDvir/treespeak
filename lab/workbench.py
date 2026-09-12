@@ -10,7 +10,7 @@ from growing_tree import Config, Tree
 NUMERIC = ["GOLDEN_DEG", "LEAF_CAP", "WARN_LINES", "LEAF_LEN_MIN", "LEAF_LEN_MAX", "LEAF_WID_RATIO", "LEAF_GAP_MIN",
            "LEAF_ZONE_START", "LEAF_ZONE_CAP", "PETIOLE_LEN", "SCALE_SEED", "LEN_LO", "LEN_HI", "LEN_PASSES",
            "TIP_ANG", "TIP_ZONE", "TRUNK_W"]
-JS = ("registry.js", "apply.js", "ui.js")
+JS = ("registry.js", "apply.js", "touch.js", "ui.js")
 CORPUS = ROOT / "lab" / "corpus"
 OPEN = ('<div class="wb-frame" id="wb"><div class="wb-slot" data-slot="top"></div>'
         '<div class="wb-slot" data-slot="left"></div><div class="wb-main">')
