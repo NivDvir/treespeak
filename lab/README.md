@@ -1,115 +1,99 @@
 # lab/ — the-growing-tree laboratory
 
-## What this is
+## What the lab is
 
-`lab/` is where different ways of drawing the tree get tried: colours, figure
-properties (leaf width, trunk width, branch lengths, ...), and drawing
-functions. Each attempt is a strategy; `trial.py` renders every strategy
-against the same repo, side by side, so the results can be compared before
-anything reaches the product page. `lab/` is never shipped and never imported
-by the product.
+`lab/` is where the tree's look gets tuned before anything reaches the product page. Its front
+door is the **workbench**: the regular viewer's main box (the tree drawing with the file-tree
+panel, live from a repo) in the centre, wrapped by toolbars. Each toolbar is one realm of visual
+preference; each control in it is one orthogonal argument; moving a control redraws the tree
+immediately. The aim: find the most natural, smooth, instinctive way to symbolize a repo of code
+as a tree by adjusting independent arguments and watching the impact live.
 
 ## The two zones
 
-- `plugin/` is the product: what the local marketplace ships, whole, to any
+- `plugin/` is the product: what the marketplace ships (`source: ./plugin`), whole, to any
   repository that installs it. Stdlib Python + git only.
-- `lab/` is the laboratory: strategies and the trials that render them, free
-  to depend on playwright and pytest. A strategy never edits
-  `plugin/server/tree_watch.html` — `trial.py` overlays it on a copy.
+- `lab/` is the laboratory: the workbench and the recorder that compares recipes drawn from it.
+  Never shipped, never imported by the product; free to depend on playwright and pytest.
 
-## Layout
+## The workbench
 
-```
-lab/
-  README.md
-  requirements.txt          playwright and pytest, the lab's own dependencies
-  trial.py                  the runner
-  strategies/<name>/strategy.json      one folder per strategy
-  strategies/<name>/override.js        optional, when the strategy replaces a drawing function
-  outcomes/<UTC stamp>/     generated: <name>.html pages, <name>__<W>x<H>__<theme>.png renders, index.html outcome view
-```
+`lab/workbench.py` builds the workbench page from `plugin/server/tree_watch.html` at run time.
+It never edits that file. Three changes turn the product page into the workbench:
 
-## Running a trial
+- the numeric drawing constants' `const` declarations become `let`, so they can be assigned live;
+- colours, already CSS tokens, are set on `:root`;
+- three functions with buried parameters (`leafJitter`, `drawLeaf`, `fitBox`) get parameterized
+  replacements.
 
-```
-python3 lab/trial.py [--repo PATH] [--strategy NAME ...] [--viewports 1280x900,412x915] [--themes light,dark] [--out DIR]
-```
+At default values the workbench canvas is byte-identical to the product's. `tests/test_workbench.py`
+enforces it.
 
-| Flag | Default |
-|---|---|
-| `--repo` | the current repo |
-| `--strategy` | every strategy |
-| `--viewports` | `1280x900,412x915` |
-| `--themes` | `light,dark` |
-| `--out` | `lab/outcomes/<UTC YYYYMMDD-HHMMSS>/` |
+Two organising layers sit on top of that:
 
-`baseline` (the untouched product drawing) is always rendered first, alongside
-whichever strategies were asked for.
+1. Arguments are orthogonal: each control changes one independent thing, with the product's value
+   as its default.
+2. Controls are grouped into toolbars by the sort of visual preference they belong to (a "realm").
 
-Outcomes land under `lab/outcomes/<stamp>/`: one `<name>.html` page and one
-`<name>__<W>x<H>__<theme>.png` render per strategy/viewport/theme, plus an
-`index.html` outcome view. **`index.html` is the thing to look at** — it is
-self-contained (images embedded), so it can be opened anywhere or published
-as a Claude artifact to view on a phone.
+## Realms and arguments
 
-Prerequisite: `pip install playwright` and a Chromium Playwright can launch.
+The registry (`lab/workbench/registry.js`) is data, not code — it lists every argument and the
+toolbar renders itself from it.
 
-## Adding a strategy
-
-A strategy is a folder under `lab/strategies/<name>/`:
-
-```
-lab/strategies/<name>/strategy.json      required
-lab/strategies/<name>/override.js        optional
-```
-
-`strategy.json` fields:
-
-| Field | Required | Meaning |
+| Realm | Toolbar slot | Arguments |
 |---|---|---|
-| `title` | yes | short name for the strategy |
-| `hypothesis` | yes | what the change is expected to do to the reading of the tree |
-| `constants` | no | numeric drawing constants to replace, by text substitution |
-| `colors` | no | CSS custom properties to override, per theme |
-| `override` | no | path to a JS file appended after the page script |
+| Leaf | left | blade (lens, ellipse, needle, drop), length min, length max, width ratio, petiole, gap, jitter base °, jitter spread ° |
+| Wood | left | trunk width, branch angle °, tip angle °, tip zone, strand lo, strand hi, strand passes, leaf zone start, leaf zone cap, scale seed |
+| Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |
+| Palette | right | theme (system, light, dark) and one colour per token: wood, added, mod, ren, del, flight, frozen, orange, bg, surface, ink, muted, line |
+| Frame | top | fit (right, centre, left), pad, box height vh, panel width %, file tree |
 
-Example:
+A bottom bar (Recipe) holds Reset, Copy recipe, Apply recipe, Hide toolbars (bare mode shows the
+box exactly as the product does), and a count of changed arguments.
+
+## Argument kinds and adding one
+
+Each argument reaches the drawing one of four ways:
+
+| Kind | Meaning |
+|---|---|
+| `global` | a numeric drawing constant of the page, assigned directly |
+| `css` | a colour token on `:root` |
+| `wb` | a workbench value read by a replacement function or applied to the DOM |
+| `fn` | a choice among replacement functions (blade shapes) |
+
+Adding an argument is one entry in `registry.js`: `{id, label, kind, min, max, step, def}` (or
+`options` / `type:'bool'`), placed in a realm; the toolbar is generated from it.
+
+## Running
+
+```
+python3 lab/workbench.py --repo <path>            live, on http://127.0.0.1:<port>  (default port: the repo's viewer port + 10)
+python3 lab/workbench.py --repo <path> --static > wb.html     a self-contained page: same knobs, frozen snapshot; opens anywhere, publishable as a Claude artifact for a phone
+```
+
+Prerequisite for the live mode: none beyond the product (stdlib). Tests need
+`pip install playwright pytest` (`lab/requirements.txt`).
+
+## Recipes and the recorder
+
+Copy recipe gives a JSON of the non-default arguments:
 
 ```json
-{"title": "Broad leaves",
- "hypothesis": "Wider leaves read as foliage rather than needles, so a repo looks lush instead of bare.",
- "constants": {"LEAF_WID_RATIO": 0.6, "LEAF_LEN_MAX": 40},
- "colors": {"light": {"wood": "#7a5a3a"}, "dark": {"wood": "#c49a6c"}},
- "override": "override.js"}
+{"constants": {...}, "colors": {"light": {...}, "dark": {...}}, "wb": {...}}
 ```
 
-There are three kinds of override, and a strategy can combine any of them:
+Apply recipe takes the same JSON back.
 
-| Kind | Changes | How |
-|---|---|---|
-| `constants` | numeric drawing constants declared in `tree_watch.html` | replaced by text substitution before the page loads; a name that is not a numeric literal in the page fails the trial loudly |
-| `colors` | palette | appended as `:root` overrides, per theme |
-| `override.js` | drawing functions themselves | a JS file appended after the page script; may reassign top-level drawing functions; **must end with `relayout();`** |
+To keep a recipe as a comparison for the record, save it as `lab/strategies/<name>/strategy.json`
+with `title`, `hypothesis` and a `"recipe": {...}` key, and run `python3 lab/trial.py` (the
+recorder): it renders baseline and every strategy side by side into
+`lab/outcomes/<UTC stamp>/index.html` (self-contained; outcomes are gitignored). The older
+strategy keys (`constants`, `colors`, `override`) still work.
 
-Overridable constants — 16 names, each must appear in `tree_watch.html` as a
-numeric literal:
+## Graduation
 
-`GOLDEN_DEG`, `LEAF_CAP`, `WARN_LINES`, `LEAF_LEN_MIN`, `LEAF_LEN_MAX`,
-`LEAF_WID_RATIO`, `LEAF_GAP_MIN`, `LEAF_ZONE_START`, `LEAF_ZONE_CAP`,
-`PETIOLE_LEN`, `SCALE_SEED`, `LEN_LO`, `LEN_HI`, `LEN_PASSES`, `TIP_ZONE`,
-`TRUNK_W`.
-
-Colour keys are CSS custom property names without the `--` prefix: `bg`,
-`surface`, `ink`, `muted`, `line`, `wood`, `orange`, `frozen`, `added`, `mod`,
-`ren`, `del`, `flight`.
-
-Seed strategies shipped: `broad_leaves`, `slender_trunk`, `warm_palette`,
-`round_leaves` (the last one uses `override.js`).
-
-## How a strategy graduates into the product
-
-A strategy stays a comparison until Niv says otherwise. Graduating one means
-hand-porting its constants, colours, or drawing functions into
-`plugin/server/tree_watch.html` as an ordinary product change — with a
-version bump in `plugin/.claude-plugin/plugin.json` — never wiring `lab/`
-into the product itself.
+A workbench setting stays a comparison until Niv says otherwise. Graduating means porting the
+values (or the replacement function) into `plugin/server/tree_watch.html` as an ordinary product
+change with a version bump in `plugin/.claude-plugin/plugin.json` — never wiring `lab/` into the
+product.

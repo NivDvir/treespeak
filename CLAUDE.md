@@ -18,8 +18,8 @@ The live repo-as-plant viewer, packaged as a Claude Code plugin (skill + MCP ser
 ## Two zones
 
 - `plugin/` is the product: what the marketplace ships (`source: ./plugin`), whole. Nothing in it exists for experiments.
-- `lab/` is the laboratory: strategies for drawing the tree (colours, figure properties, drawing functions) and the trials that render them side by side. Never shipped, never imported by the product; free to depend on playwright and pytest.
-- A strategy never edits `plugin/server/tree_watch.html`; `lab/trial.py` overlays it on a copy. A strategy enters the product only on Niv's word, as an ordinary product change with a version bump.
+- `lab/` is the laboratory: the workbench (`lab/workbench.py`) wraps the viewer's box in toolbars of orthogonal arguments, one realm per toolbar, redrawing live; `lab/trial.py` records recipes side by side. Never shipped, never imported by the product; free to depend on playwright and pytest.
+- The lab never edits `plugin/server/tree_watch.html`; it builds its pages from it at run time, and at default values the workbench canvas is byte-identical to the product's. A setting enters the product only on Niv's word, as an ordinary product change with a version bump.
 - `lab/outcomes/` is generated and ignored by git.
 
 ## Commit style

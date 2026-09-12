@@ -8,8 +8,12 @@ architecture-facts queries (fat files, thin or fat directories, hotspots, growth
 ## Two zones: product and lab
 
 `plugin/` is the product: what the marketplace ships (`source: ./plugin`), whole, to any project that installs it — stdlib Python and git only.
-`lab/` is the laboratory: strategies for drawing the tree — colours, figure properties, drawing functions — rendered side by side to find the most natural way to symbolize a repo as a tree. Never shipped, never imported by the product.
-A trial (`python3 lab/trial.py`) renders every strategy against a repo, across viewports and themes, into one self-contained outcome page.
+`lab/` is the laboratory, whose front door is the workbench: the viewer's box (the tree drawing with the file-tree panel) wrapped by toolbars of orthogonal arguments, one realm per toolbar, redrawing live as controls move.
+
+```
+python3 lab/workbench.py --repo <path>
+```
+
 See [lab/README.md](lab/README.md) for the lab's contract.
 
 ## Install
