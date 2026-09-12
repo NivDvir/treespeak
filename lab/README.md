@@ -47,37 +47,28 @@ toolbar renders itself from it.
 | Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |
 | Palette | right | theme (system, light, dark) and one colour per token: wood, added, mod, ren, del, flight, frozen, orange, bg, surface, ink, muted, line |
 | Frame | top | fit (right, centre, left), pad, box height vh, panel width %, file tree |
-| Touch | top | tap reveals, tip position, finger reach px |
+| Touch | top | finger reach px, tap drift px, tip position |
 
 A bottom bar (Recipe) holds Reset, Copy recipe, Apply recipe, Hide toolbars (bare mode shows the
 box exactly as the product does), and a count of changed arguments.
 
 ## Touch
 
-The product's drawing is unusable on a phone: hover is the only way to see a file name or focus a
-directory, and touch has no hover. Measured on a 412x915 touch viewport against the product page:
-tapping a leaf shows nothing (no tooltip, no name) and tapping a branch shows nothing (no focus).
-The root cause, verified by instrumenting the page: a tap does reach the canvas and `hitTest` does
-return the right leaf, but the moment the finger lifts the browser fires `pointerleave` on the
-canvas, and the product's handler for it calls `hover(null)`, which wipes the result — on touch
-there is no meaningful "leaving" the element.
+Touch support graduated into the product, on Niv's word, in `plugin/server/tree_watch.html`
+(0.5.9). On any pointer whose type is not `mouse`, the product now does on its own what this realm
+used to supply: a tap does what a hover does, showing the tip for the leaf, branch or twig under
+the finger; a second tap on the same branch or twig focuses it, the way a click does with a mouse;
+a tap on empty ground clears. The bug the lab found is fixed the same way it was diagnosed: the
+finger's lift fires `pointerleave` on the canvas, and the product's handler for it used to call
+`hover(null)`, wiping the tap before anything was drawn — that handler no longer clears on touch.
 
-Touch is the one realm whose defaults are not the product's. On a phone the product's behaviour is
-that nothing happens at all, so a lab that opens that way cannot be used on the device the question
-is about. `tap reveals` therefore starts on; turn it off to compare against the product. None of
-this touches the canvas, so the drawing is still byte-identical.
+What the lab still holds — three arguments, both constants now the product's own:
 
-| Argument | Values | Default | What it does |
+| Argument | Kind | Default | What it does |
 |---|---|---|---|
-| `tap reveals` | on / off | **on** | A tap does what a hover does: shows the tip for the leaf, branch or twig under the finger. A second tap on the same branch or twig focuses it, the way a click does with a mouse. A tap on empty ground clears. While it is on, `pointerleave` no longer clears the tip. |
-| `tip position` | pointer / bottom | pointer |
-| `tip opacity` | 0.5 to 1 | 0.88 | How solid the tip's background is, over a blur. At 1 it is the product's opaque surface. The tip is also clamped inside the drawing box and capped to its width: the product flips it to the pointer's left when it would overrun the right edge but never clamps, so on a phone a 300px tip walked off the left. |
-| `tap drift px` | 4 to 40 | 18 | How far the finger may roll between touch and lift and still count as a tap. The product calls anything over 4px a drag, which is a mouse's steadiness, not a pressed fingertip's. | Where the tip sits after a tap. `bottom` docks it across the foot of the drawing box, out from under the hand; `pointer` leaves the product's placement, beside the finger. |
-| `finger reach px` | 0 to 24 | 12 | Extra hit radius, applied only while resolving a tap. The product's hit test reaches 6 css pixels, which is a mouse cursor's precision; a fingertip needs more. Mouse hovering is never affected. |
-
-Verified on a 412x915 touch viewport: with `tap reveals` on, tapping a leaf shows its name, tapping
-a branch shows it and tapping again focuses it, tapping empty ground clears, and mouse hovering
-still behaves exactly as before.
+| `finger reach px` | `global` (`TAP_REACH`) | 12 | The product's own constant, tunable live |
+| `tap drift px` | `global` (`TAP_DRIFT`) | 18 | The product's own constant, tunable live |
+| `tip position` | `wb` | pointer | Lab-only. `bottom` docks the tip across the foot of the drawing box, out from under the hand. The product always places it beside the pointer, clamped. |
 
 ## Argument kinds and adding one
 
