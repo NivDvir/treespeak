@@ -110,8 +110,12 @@ def main():
         entry = fetch_one(name, slug, archetype, note, out, args.max_mb)
         if entry: entries.append(entry)
 
+    kept = {}
+    prior = out / "index.json"
+    if prior.exists(): kept = {e["name"]: e for e in json.loads(prior.read_text(encoding="utf-8"))["entries"]}
+    kept.update({e["name"]: e for e in entries})
     index = {"generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-             "entries": entries}
+             "entries": [kept[n] for n, _, _, _ in CORPUS if n in kept]}
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")
 
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
