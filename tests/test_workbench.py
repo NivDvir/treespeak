@@ -78,17 +78,26 @@ def shot(pg):
     pg.evaluate("() => relayout()")
     return pg.locator("#cv").screenshot()
 
+# the guarantee is the drawing, so compare the canvas itself: an element screenshot also carries the
+# rounded corner's antialiasing, which drifts by 1/255 on six pixels with the page's weight (2026-09-12)
+def bitmap(pg):
+    pg.evaluate("() => relayout()")
+    return pg.evaluate("() => cv.toDataURL()")
+
+def box(pg):
+    return pg.evaluate("() => {const b=cv.getBoundingClientRect();return [b.x,b.y,b.width,b.height,cv.width,cv.height];}")
+
 def test_the_bare_workbench_draws_the_product_exactly(browser, tmp_path, capsys):
     product, bench = built(tmp_path)
     one, errs1 = opened(browser, product)
     two, errs2 = opened(browser, bench, "#bare")
-    a, b = shot(one), shot(two)
-    bitmaps = [pg.evaluate("() => cv.toDataURL()") for pg in (one, two)]
+    bitmaps, boxes = [bitmap(one), bitmap(two)], [box(one), box(two)]
     one.close(); two.close()
     assert not errs1 and not errs2, (errs1, errs2)
-    with capsys.disabled(): print("\nT1 product %s  workbench %s" % (md5(a), md5(b)))
-    assert md5(a) == md5(b)
+    with capsys.disabled():
+        print("\nT1 product %s  workbench %s" % (md5(bitmaps[0].encode()), md5(bitmaps[1].encode())))
     assert bitmaps[0] == bitmaps[1]
+    assert boxes[0] == boxes[1]
 
 def test_every_argument_has_a_control_and_the_toolbars_hide(browser, tmp_path):
     bench = built(tmp_path)[1]
@@ -111,14 +120,14 @@ def test_every_argument_has_a_control_and_the_toolbars_hide(browser, tmp_path):
 def test_an_argument_changes_the_drawing_and_reset_puts_it_back(browser, tmp_path):
     product, bench = built(tmp_path)
     one, errs1 = opened(browser, product)
-    base = shot(one); one.close()
+    base = bitmap(one); one.close()
     pg, errs = opened(browser, bench, "#bare")
-    assert md5(shot(pg)) == md5(base)
+    assert bitmap(pg) == base
     pg.evaluate("() => WB.set('TRUNK_W', 30)")
-    assert md5(shot(pg)) != md5(base)
+    assert bitmap(pg) != base
     assert pg.evaluate("() => JSON.stringify(WB.recipe().constants)") == '{"TRUNK_W":30}'
     pg.evaluate("() => WB.reset()")
-    assert md5(shot(pg)) == md5(base)
+    assert bitmap(pg) == base
     assert pg.evaluate("() => WB.touched.size") == 0
     pg.close()
     assert not errs1 and not errs, (errs1, errs)

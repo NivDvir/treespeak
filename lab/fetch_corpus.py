@@ -14,6 +14,7 @@ CORPUS = [
  ("react",     "facebook/react",     "monorepo of peers",   "packages/* repeats one shape many times"),
 ]
 CLONE_TIMEOUT = 600
+SETTLED = 30 * 86400
 
 def dir_mb(path):
     return sum(f.stat().st_size for f in path.rglob("*") if f.is_file()) / (1024 * 1024)
@@ -79,7 +80,9 @@ def fetch_one(name, slug, archetype, note, out, max_mb):
         snap["name"] = slug
         for f in snap["files"]:
             f["s"], f["ln0"], f["ch"], f["m"], f["t"], f["n"], f["mt"] = "F", f["ln"], 0, "", 0, 1, ht
-        snap["start"], snap["generated"] = ht, ht
+        # every mt equals the commit time, so a generated equal to it makes age 0 and the page
+        # glows every leaf as just-touched; read the corpus a month later instead (2026-09-12)
+        snap["start"], snap["generated"] = ht, ht + SETTLED
         snap["changed"], snap["start_tracked"] = 0, snap["tracked"]
 
         (out / (name + ".json")).write_text(json.dumps(snap, separators=(",", ":")), encoding="utf-8")
