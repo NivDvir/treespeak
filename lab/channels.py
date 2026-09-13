@@ -99,6 +99,59 @@ def pair_fraction(files):
 
 BINS = (("absent", 0.05), ("present", 0.30), ("pervasive", 1.01))
 
+# ---------------------------------------------------------------- transparency
+
+# five hues, not seven: that is the ceiling measured at dE2000 >= 20 under normal vision,
+# deuteranopia and protanopia at once. Every value checked against the technology's own
+# brand page; the asserted #2B2B2B for Rust was invented, it is orange (2026-09-13)
+HUES = {"Python": "#FFD43B", "JS/TS": "#3178C6", "Java/Kotlin": "#E76F00",
+        "Go": "#00ADD8", "Rust": "#D34516"}
+ACHROMATIC = "#6B7280"          # anything outside the five
+
+LANGS = {".py": "Python", ".pyi": "Python",
+         ".js": "JS/TS", ".jsx": "JS/TS", ".mjs": "JS/TS", ".cjs": "JS/TS",
+         ".ts": "JS/TS", ".tsx": "JS/TS", ".vue": "JS/TS",
+         ".java": "Java/Kotlin", ".kt": "Java/Kotlin", ".kts": "Java/Kotlin",
+         ".go": "Go", ".rs": "Rust",
+         ".c": "C/C++", ".h": "C/C++", ".cpp": "C/C++", ".cc": "C/C++", ".hpp": "C/C++",
+         ".cs": "C#", ".rb": "Ruby", ".php": "PHP", ".swift": "Swift", ".scala": "Scala"}
+
+# one marker filename is enough for the build system; nothing here reads file contents
+MARKERS = (("go.mod", "Go modules"), ("Cargo.toml", "Cargo"), ("pom.xml", "Maven"),
+           ("build.gradle", "Gradle"), ("build.gradle.kts", "Gradle"),
+           ("pyproject.toml", "Python packaging"), ("setup.py", "Python packaging"),
+           ("requirements.txt", "pip"), ("Gemfile", "Bundler"), ("composer.json", "Composer"),
+           ("angular.json", "Angular"), ("next.config.js", "Next"), ("nest-cli.json", "Nest"),
+           ("package.json", "npm"), ("CMakeLists.txt", "CMake"), ("Dockerfile", "Docker"))
+
+def language(files):
+    """Dominant language by line mass, and how concentrated that mass is."""
+    mass = {}
+    for f in files:
+        ext = os.path.splitext(f["p"])[1].lower()
+        lang = LANGS.get(ext)
+        if lang:
+            mass[lang] = mass.get(lang, 0) + (f.get("ln") or 0)
+    total = sum(mass.values())
+    if not total:
+        return {"lang": None, "share": 0.0, "purity": 0.0, "hue": ACHROMATIC, "mix": {}}
+    top = max(mass, key=mass.get)
+    # Herfindahl: 1.0 is a single language, and it falls as the mass spreads
+    purity = sum((v / total) ** 2 for v in mass.values())
+    return {"lang": top, "share": mass[top] / total, "purity": purity,
+            "hue": HUES.get(top, ACHROMATIC),
+            "mix": {k: round(v / total, 3) for k, v in sorted(mass.items(), key=lambda kv: -kv[1])[:4]}}
+
+def stack(files):
+    """Markers at the repository root only. Matching at any depth called fmt a Gradle
+    project off one build.gradle in a sample, and retrofit an npm one (2026-09-13)."""
+    roots = {f["p"] for f in files if "/" not in f["p"]}
+    seen, out = set(), []
+    for name, label in MARKERS:
+        if name in roots and label not in seen:
+            seen.add(label); out.append(label)
+    return out
+
 def pair_bin(frac):
     return next(name for name, top in BINS if frac < top)
 
@@ -162,6 +215,15 @@ def table(pool):
         frac, _ = pair_fraction(pool[name])
         print("%-24s%8d%9.2f%8.2f%7.1f%8.2f%8.1f%%"
               % (name, m["n"], m["D"], m["P1"], m["F"], m["Dlt"], 100 * frac))
+
+def species(pool):
+    """What the first glance is meant to deliver: what this repo is made of."""
+    print("%-24s%-13s%7s%8s  %-9s %s" % ("repo", "language", "share", "purity", "hue", "stack"))
+    for name in sorted(pool):
+        g = language(pool[name])
+        print("%-24s%-13s%6.0f%%%8.2f  %-9s %s"
+              % (name, g["lang"] or "-", 100 * g["share"], g["purity"], g["hue"],
+                 ", ".join(stack(pool[name])) or "-"))
 
 def e1(extra=None, quiet=False, local=False):
     """Do twelve same-stack siblings come out as twelve different plants?
@@ -256,13 +318,16 @@ def g3(name, local=False):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--species", action="store_true")
     ap.add_argument("--e1", action="store_true")
     ap.add_argument("--e2", action="store_true")
     ap.add_argument("--g3", metavar="NAME")
     ap.add_argument("--local", action="store_true",
                     help="bin edges from the repos at hand, not from the reference corpus")
     args = ap.parse_args()
-    if args.g3:
+    if args.species:
+        species(everything())
+    elif args.g3:
         g3(args.g3, args.local)
     elif args.e1:
         e1(local=args.local)
