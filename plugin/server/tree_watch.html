@@ -108,13 +108,20 @@ function foliage(out){const m=new Map();
   for(const d of m.values())if(d.n){d.cx/=d.n;d.cy/=d.n;}
   for(const g of out)if(g.t==='l'){const d=m.get(g.o);if(d&&d.n&&alongT(d,g)>=TIP_ZONE)d.r=Math.max(d.r,Math.hypot(g.x-d.cx,g.y-d.cy)+g.r);}
   return [...m.values()].filter(d=>d.n>0);}
-function nearPairs(list){const out=[];
-  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j];
-    if(related(a.g.k,b.g.k))continue;
-    const aa=Math.atan2(a.g.y2-a.g.y1,a.g.x2-a.g.x1),ab=Math.atan2(b.g.y2-b.g.y1,b.g.x2-b.g.x1);
-    let dd=Math.abs(aa-ab)%TAU;if(dd>Math.PI)dd=TAU-dd;if(dd>TIP_ANG)continue;
-    const gap=a.r+b.r-Math.hypot(a.cx-b.cx,a.cy-b.cy);if(gap<=0)continue;
-    out.push({a,b,aa,ab,gap});}
+// a pair only survives when the two circles overlap, so sweeping by left edge finds every one
+// of them; the full pairwise scan was 56% of relayout on a 7,000-file repo (2026-09-13)
+function nearPairs(list){const n=list.length,out=[],ang=new Array(n),order=new Array(n),live=[];
+  for(let i=0;i<n;i++){const g=list[i].g;ang[i]=Math.atan2(g.y2-g.y1,g.x2-g.x1);order[i]=i;}
+  order.sort((p,q)=>(list[p].cx-list[p].r)-(list[q].cx-list[q].r));
+  for(const j of order){const lo=list[j].cx-list[j].r;let w=0;
+    for(let k=0;k<live.length;k++){const i=live[k];if(list[i].cx+list[i].r>=lo)live[w++]=i;}
+    live.length=w;
+    for(let k=0;k<w;k++){const i=live[k],ai=i<j?i:j,bi=i<j?j:i,a=list[ai],b=list[bi];
+      if(related(a.g.k,b.g.k))continue;
+      let dd=Math.abs(ang[ai]-ang[bi])%TAU;if(dd>Math.PI)dd=TAU-dd;if(dd>TIP_ANG)continue;
+      const gap=a.r+b.r-Math.hypot(a.cx-b.cx,a.cy-b.cy);if(gap<=0)continue;
+      out.push({a,b,aa:ang[ai],ab:ang[bi],gap});}
+    live.push(j);}
   return out.sort((p,q)=>q.gap-p.gap||(p.a.g.k<q.a.g.k?-1:p.a.g.k>q.a.g.k?1:p.b.g.k<q.b.g.k?-1:1));}
 function stagger(out){const seen=new Set();let changed=false;
   for(const P of nearPairs(foliage(out))){const aLight=P.a.g.lb<P.b.g.lb||(P.a.g.lb===P.b.g.lb&&P.a.g.k>P.b.g.k);
@@ -128,7 +135,9 @@ function stagger(out){const seen=new Set();let changed=false;
     seen.add(lt.g.k);
     if(Math.abs(f-f0)>1e-3){LENF.set(lt.g.k,f);changed=true;}}
   return changed;}
-function tally(){const leaves=HITS.filter(g=>g.t==='l');let lh=0;
+// a pairwise scan of every leaf, for two counters the page never draws: 38% of relayout on a
+// 7,000-file repo, so the lab asks for it by setting window.__tally (2026-09-13)
+function tally(){if(!window.__tally)return;const leaves=HITS.filter(g=>g.t==='l');let lh=0;
   const rad=(g,phi)=>{const a=Math.max(0.5,g.len/2),b=Math.max(0.5,g.wid/2),c=Math.cos(phi-g.ang),s=Math.sin(phi-g.ang);return a*b/Math.sqrt(Math.pow(b*c,2)+Math.pow(a*s,2));};
   for(let i=0;i<leaves.length;i++)for(let j=i+1;j<leaves.length;j++){const A=leaves[i],B=leaves[j];if(A.o===B.o)continue;
     const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy);if(d>A.len+B.len)continue;const phi=Math.atan2(dy,dx);
