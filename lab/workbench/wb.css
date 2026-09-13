@@ -1,0 +1,41 @@
+.wrap{max-width:1828px}
+body.wb-bare .wrap{max-width:1320px}
+.wb-frame{display:grid;grid-template-columns:240px minmax(0,1fr) 240px;grid-template-areas:"top top top" "left main right" "bottom bottom bottom";gap:14px}
+.wb-main{grid-area:main;min-width:0}
+.wb-slot{min-width:0;display:flex;flex-direction:column;gap:12px}
+.wb-slot[data-slot="top"]{grid-area:top}
+.wb-slot[data-slot="left"]{grid-area:left}
+.wb-slot[data-slot="right"]{grid-area:right}
+.wb-slot[data-slot="bottom"]{grid-area:bottom}
+/* display:block, not a one-column grid: a grid container shifts the canvas corner antialiasing by 1/255 (2026-09-12) */
+.wb-frame.bare{display:block;grid-template-columns:minmax(0,1fr);grid-template-areas:"main"}
+.bare .wb-slot{display:none}
+button.wb-show{display:none}
+.bare button.wb-show.pill{display:inline-flex;position:fixed;top:6px;right:8px;z-index:10;opacity:1}
+.wb-bar{min-width:0;margin:0;padding:4px 10px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:12px/1.35 -apple-system,system-ui,sans-serif}
+.wb-bar legend{padding:0 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.wb-rows{display:flex;flex-direction:column;gap:3px}
+.wb-row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;padding:1px 0}
+.wb-row>span{color:var(--muted);overflow-wrap:anywhere}
+.wb-row output{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.wb-row input[type=range]{grid-column:1/-1;width:100%;height:14px;margin:1px 0 0;accent-color:var(--orange)}
+.wb-row select{font:inherit;max-width:110px;padding:1px 2px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.wb-row input[type=color]{width:26px;height:18px;padding:0;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
+.wb-color{grid-template-columns:1fr auto auto}
+.wb-color output{font-family:ui-monospace,monospace;font-size:11px;min-width:58px}
+.wb-bool{grid-template-columns:auto 1fr}
+.wb-bool input{margin:0;accent-color:var(--orange)}
+.wb-bool>span{color:var(--ink)}
+.wb-row:focus-within>span{color:var(--ink)}
+.wb-bar :focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+[data-slot="top"] .wb-rows,.wb-recipebar .wb-rows{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 18px}
+[data-slot="top"] .wb-row{min-width:170px}
+.wb-recipebar .pill{font-size:12px}
+.wb-badge{color:var(--muted);margin-left:auto}
+.wb-recipelab{display:block;margin:6px 0 2px;color:var(--muted)}
+.wb-recipe{display:block;width:100%;max-width:100%;box-sizing:border-box;resize:vertical;font:11.5px/1.45 ui-monospace,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+@media (max-width:1000px){.wb-frame{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main" "left" "right" "bottom"}
+  .wrap{max-width:1320px}
+  .wb-slot[data-slot="left"],.wb-slot[data-slot="right"]{flex-direction:row;flex-wrap:wrap}
+  .wb-slot[data-slot="left"] .wb-bar,.wb-slot[data-slot="right"] .wb-bar{flex:1 1 260px}}
+.wb-note{flex:1 1 100%;margin:2px 0 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}

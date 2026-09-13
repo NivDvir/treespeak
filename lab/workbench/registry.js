@@ -1,0 +1,57 @@
+const WB_ENTRIES = (typeof WB_CORPUS === 'object' && WB_CORPUS.entries) || [];
+const WB_REALMS = [
+ {id:'corpus', title:'Repository', slot:'top', args:[
+  {id:'corpus', label:'drawn repo', kind:'data', def:'live',
+   options:['live'].concat(WB_ENTRIES.map(e=>e.name)),
+   text:WB_ENTRIES.reduce((m,e)=>(m[e.name]=e.title+' · '+e.archetype,m),{live:'this repo, live'})}]},
+ {id:'leaf', title:'Leaf', slot:'left', args:[
+  {id:'blade', label:'blade', kind:'fn', options:['lens','ellipse','needle','drop'], def:'lens'},
+  {id:'LEAF_LEN_MIN', label:'length min', kind:'global', min:4, max:20, step:1, def:8},
+  {id:'LEAF_LEN_MAX', label:'length max', kind:'global', min:10, max:60, step:1, def:34},
+  {id:'LEAF_WID_RATIO', label:'width ratio', kind:'global', min:0.15, max:1, step:0.01, def:0.42},
+  {id:'PETIOLE_LEN', label:'petiole', kind:'global', min:0, max:10, step:0.5, def:3},
+  {id:'LEAF_GAP_MIN', label:'gap', kind:'global', min:0, max:10, step:0.5, def:3},
+  {id:'jitterBase', label:'jitter base °', kind:'wb', min:0, max:90, step:1, def:35},
+  {id:'jitterSpread', label:'jitter spread °', kind:'wb', min:0, max:60, step:1, def:20}]},
+ {id:'wood', title:'Wood', slot:'left', args:[
+  {id:'TRUNK_W', label:'trunk width', kind:'global', min:4, max:40, step:1, def:18},
+  {id:'GOLDEN_DEG', label:'branch angle °', kind:'global', min:90, max:180, step:0.5, def:137.507764},
+  {id:'TIP_ANG', label:'tip angle °', kind:'global', min:5, max:60, step:1, def:30, to:'deg'},
+  {id:'TIP_ZONE', label:'tip zone', kind:'global', min:0, max:1, step:0.05, def:0.7},
+  {id:'LEN_LO', label:'strand lo', kind:'global', min:0.3, max:1, step:0.05, def:0.7},
+  {id:'LEN_HI', label:'strand hi', kind:'global', min:1, max:2.5, step:0.05, def:1.4},
+  {id:'LEN_PASSES', label:'strand passes', kind:'global', min:1, max:8, step:1, def:4},
+  {id:'LEAF_ZONE_START', label:'leaf zone start', kind:'global', min:0, max:0.9, step:0.05, def:0.4},
+  {id:'LEAF_ZONE_CAP', label:'leaf zone cap', kind:'global', min:1, max:4, step:0.1, def:2},
+  {id:'SCALE_SEED', label:'scale seed', kind:'global', min:0.5, max:3, step:0.1, def:1.5}]},
+ {id:'growth', title:'Growth', slot:'right', args:[
+  {id:'written', label:'written only', kind:'wb', type:'bool', def:true},
+  {id:'LEAF_CAP', label:'leaf cap', kind:'global', min:4, max:60, step:1, def:24},
+  {id:'WARN_LINES', label:'warn lines', kind:'global', min:50, max:2000, step:10, def:400},
+  {id:'hotspotDashes', label:'hotspot dashes', kind:'wb', type:'bool', def:true},
+  {id:'staleDim', label:'stale dimming', kind:'wb', type:'bool', def:true}]},
+ {id:'palette', title:'Palette', slot:'right', args:[
+  {id:'theme', label:'theme', kind:'wb', options:['system','light','dark'], def:'system'},
+  {id:'wood', label:'wood', kind:'css', type:'color'},
+  {id:'added', label:'added', kind:'css', type:'color'},
+  {id:'mod', label:'modified', kind:'css', type:'color'},
+  {id:'ren', label:'moved', kind:'css', type:'color'},
+  {id:'del', label:'deleted', kind:'css', type:'color'},
+  {id:'flight', label:'in flight', kind:'css', type:'color'},
+  {id:'frozen', label:'frozen', kind:'css', type:'color'},
+  {id:'orange', label:'accent', kind:'css', type:'color'},
+  {id:'bg', label:'background', kind:'css', type:'color'},
+  {id:'surface', label:'surface', kind:'css', type:'color'},
+  {id:'ink', label:'ink', kind:'css', type:'color'},
+  {id:'muted', label:'muted', kind:'css', type:'color'},
+  {id:'line', label:'line', kind:'css', type:'color'}]},
+ {id:'touch', title:'Touch', slot:'top', args:[
+  {id:'TAP_REACH', label:'finger reach px', kind:'global', min:0, max:40, step:2, def:12},
+  {id:'TAP_DRIFT', label:'tap drift px', kind:'global', min:4, max:40, step:2, def:18},
+  {id:'tipDock', label:'tip position', kind:'wb', options:['pointer','bottom'], def:'pointer'}]},
+ {id:'frame', title:'Frame', slot:'top', args:[
+  {id:'fit', label:'fit', kind:'wb', options:['right','centre','left'], def:'right'},
+  {id:'pad', label:'pad', kind:'wb', min:0, max:60, step:1, def:22},
+  {id:'cvHeight', label:'box height vh', kind:'wb', min:40, max:95, step:1, def:78},
+  {id:'panelWidth', label:'panel width %', kind:'wb', min:20, max:60, step:1, def:45},
+  {id:'filetree', label:'file tree', kind:'wb', type:'bool', def:false}]}];

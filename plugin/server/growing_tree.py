@@ -48,7 +48,8 @@ class Config:
 
     @classmethod
     def load(cls, repo, config_path=None, port=None, start=None):
-        top = subprocess.run(["git", "-C", repo, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        top = subprocess.run(["git", "-c", "core.quotePath=false", "-C", repo, "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True)
         if top.returncode: raise SystemExit("not a git repository: " + os.path.abspath(repo))
         repo = top.stdout.strip()
         path = config_path or os.path.join(repo, ".growing-tree.json")
@@ -87,7 +88,10 @@ class Tree:
         self.base = None
 
     def run(self, args):
-        return subprocess.run(["git"] + args, cwd=self.cfg.repo, capture_output=True, text=True).stdout
+        # ls-files, ls-tree, log --name-status and status --porcelain all quote a path holding a
+        # non-ascii byte, and the quoted form matches no file on disk and no object (2026-09-12)
+        return subprocess.run(["git", "-c", "core.quotePath=false"] + args, cwd=self.cfg.repo,
+                              capture_output=True, text=True).stdout
 
     def refresh_tracked(self):
         try: mt = os.path.getmtime(os.path.join(self.cfg.repo, ".git", "index"))
@@ -143,7 +147,8 @@ class Tree:
         try:
             for path in paths:
                 header = proc.stdout.readline().split()
-                if len(header) < 3: continue
+                # a missing record is `<key> missing`, and a key holding a space slips a length guard
+                if len(header) < 3 or header[-1] in (b"missing", b"ambiguous"): continue
                 blobs[path] = proc.stdout.read(int(header[2]))
                 proc.stdout.read(1)
         finally:

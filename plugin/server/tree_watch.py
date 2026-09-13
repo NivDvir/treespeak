@@ -6,6 +6,11 @@ PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tree_watch
 STATE = {"data": None, "hash": None, "version": 0}
 LOCK = threading.Lock()
 TREE = None
+BOOT = "fetch('/data').then(r=>r.json()).then(receive);const es=new EventSource('/events');es.onmessage=e=>receive(JSON.parse(e.data));\nes.onerror=()=>{connlost.hidden=false;cv.classList.add('dim');};"
+def static_page(data):
+    page = pathlib.Path(PAGE_PATH).read_text(encoding="utf-8")
+    if BOOT not in page: raise SystemExit("tree_watch.html no longer carries the boot line static_page replaces")
+    return page.replace(BOOT, "const SNAP=" + json.dumps(data, separators=(",", ":")).replace("<", "\\u003c") + ";receive(SNAP);")
 def updater():
     while True:
         try:
@@ -49,11 +54,14 @@ def main():
     ap.add_argument("--port", type=int)
     ap.add_argument("--start")
     ap.add_argument("--facts", action="store_true")
+    ap.add_argument("--static", action="store_true")
     args = ap.parse_args()
     cfg = Config.load(args.repo, args.config, args.port, args.start)
     TREE = Tree(cfg)
     if args.facts:
         print(json.dumps(TREE.facts(TREE.snapshot()), indent=1)); return
+    if args.static:
+        print(static_page(TREE.snapshot()), end=""); return
     threading.Thread(target=updater, daemon=True).start()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", cfg.port), Handler)
     print(f"tree_watch on http://127.0.0.1:{cfg.port}")

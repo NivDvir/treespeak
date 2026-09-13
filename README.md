@@ -5,6 +5,21 @@ growing plant — directories as branches, files as leaves sized by written line
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
 
+On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
+under the finger. A second tap on the same branch or twig focuses it, the way a click does with
+a mouse. A tap on empty ground clears. The tip stays inside the drawing box on every side.
+
+## Two zones: product and lab
+
+`plugin/` is the product: what the marketplace ships (`source: ./plugin`), whole, to any project that installs it — stdlib Python and git only.
+`lab/` is the laboratory, whose front door is the workbench: the viewer's box (the tree drawing with the file-tree panel) wrapped by toolbars of orthogonal arguments, one realm per toolbar, redrawing live as controls move.
+
+```
+python3 lab/workbench.py --repo <path>
+```
+
+See [lab/README.md](lab/README.md) for the lab's contract.
+
 ## Install
 
 ```
@@ -32,6 +47,7 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 | `--start` | Growth start `YYYY-MM-DD HH:MM`; overrides the config file. |
 | `--config` | Config file elsewhere than `<repo>/.growing-tree.json`. |
 | `--facts` | Print the facts JSON and exit, no server. |
+| `--static` | Print a self-contained snapshot page, data inlined and no live updates, and exit, no server. Redirect it to a file. |
 
 ## The MCP tools
 
