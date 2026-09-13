@@ -9,13 +9,8 @@ Writes lab/outcomes/bench-<host>-<stamp>.json beside the table it prints.
 
 import argparse, json, pathlib, platform, socket, statistics, sys, time
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "plugin" / "server"))
-import tree_watch
-
-CORPUS = ROOT / "lab" / "corpus"
-OUTCOMES = ROOT / "lab" / "outcomes"
-CHROMIUM = "/opt/pw-browsers/chromium"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from browser import ROOT, OUTCOMES, launched, opened, page_file, snapshots
 
 # every method and setter on the 2d context, counted through one proxy; the proxy itself
 # costs time, so a counting run is never a timing run (2026-09-13)
@@ -26,7 +21,7 @@ COUNT = """
     const ctx = real.call(this, kind, ...rest);
     if (kind !== '2d') return ctx;
     return new Proxy(ctx, {
-      get(t, k) { const v = t[k]; if (typeof v === 'function') { return (...a) => { window.__calls++; return v.apply(t, a); }; } return typeof v === 'object' && v !== null ? v : v; },
+      get(t, k) { const v = t[k]; return typeof v === 'function' ? (...a) => { window.__calls++; return v.apply(t, a); } : v; },
       set(t, k, v) { window.__calls++; t[k] = v; return true; }});
   };
 """
@@ -79,27 +74,10 @@ def median(xs):
     return round(statistics.median(xs), 3)
 
 
-def snapshots(only):
-    for path in sorted(CORPUS.glob("*.json")):
-        if path.stem == "index" or (only and path.stem != only):
-            continue
-        yield path.stem, json.loads(path.read_text(encoding="utf-8"))
-
-
-def measure(browser, page_html, tmp, dpr, reps):
-    path = tmp / ("bench-%s.html" % dpr)
-    path.write_text(page_html, encoding="utf-8")
+def measure(browser, path, dpr, reps):
     row = {}
     for counting in (True, False):
-        pg = browser.new_page(viewport={"width": 1280, "height": 900},
-                              device_scale_factor=dpr, color_scheme="dark")
-        errs = []
-        pg.on("pageerror", lambda e: errs.append(str(e)))
-        if counting:
-            pg.add_init_script(COUNT)
-        pg.goto(path.as_uri())
-        pg.wait_for_timeout(400)
-        pg.evaluate("() => { halos = () => {}; }")  # halos read the wall clock (2026-09-12)
+        pg, errs = opened(browser, path, dpr, init=COUNT if counting else None)
         if counting:
             pg.evaluate("() => { window.__calls = 0; relayout(); }")
             row["calls"] = pg.evaluate("() => window.__calls")
@@ -126,25 +104,17 @@ def main():
     args = ap.parse_args()
     ratios = args.dpr or [1, 2]
 
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        raise SystemExit("lab/bench.py needs playwright: pip install -r lab/requirements.txt")
-
     picks = list(snapshots(args.repo))
     if not picks:
-        raise SystemExit("no snapshot in %s%s" % (CORPUS, " named " + args.repo if args.repo else ""))
+        raise SystemExit("no snapshot in lab/corpus" + (" named " + args.repo if args.repo else ""))
 
-    tmp = OUTCOMES / "bench"
-    tmp.mkdir(parents=True, exist_ok=True)
     rows = []
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=CHROMIUM, args=["--no-proxy-server"])
+    with launched() as browser:
         for name, snap in picks:
-            html = tree_watch.static_page(snap)
+            path = page_file(snap, OUTCOMES / "bench", name)
             for dpr in ratios:
                 row = dict(repo=name, files=len(snap.get("files", [])), dpr=dpr,
-                           **measure(browser, html, tmp, dpr, args.reps))
+                           **measure(browser, path, dpr, args.reps))
                 rows.append(row)
                 if not args.quiet:
                     print("%-10s %5d files  dpr %d  relayout %9.2fms  calls %8d"
@@ -154,7 +124,6 @@ def main():
                     print("           " + "  ".join(
                         "%s %.1fms (%.0f%%)" % (n, v, 100 * v / (row["relayout"] or 1))
                         for n, v in sorted(parts, key=lambda p: -p[1])))
-        browser.close()
 
     host = socket.gethostname()
     out = OUTCOMES / ("bench-%s-%s.json" % (host, time.strftime("%Y%m%d-%H%M%S")))
