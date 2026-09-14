@@ -12,7 +12,7 @@ back into the same manifest. Ages are measured against the repo's own newest com
 against today, so a manifest fetched next month still reports the same numbers.
 """
 
-import argparse, json, pathlib, shutil, subprocess, tempfile
+import argparse, gzip, json, pathlib, shutil, subprocess, tempfile
 
 CORPUS2 = pathlib.Path(__file__).resolve().parents[1] / "lab" / "corpus2"
 
@@ -49,8 +49,8 @@ def main():
              and (not args.only or n in args.only)]
 
     for name in picks:
-        path = CORPUS2 / (name + ".json")
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        path = CORPUS2 / (name + ".json.gz")
+        doc = json.loads(gzip.decompress(path.read_bytes()).decode("utf-8"))
         work = pathlib.Path(tempfile.mkdtemp(prefix="hist-"))
         try:
             head, last, count = history(doc["url"], work / "clone")
@@ -61,7 +61,7 @@ def main():
             if f["p"] in last:
                 f["mt"], f["ch"], hit = last[f["p"]], count[f["p"]], hit + 1
         doc["head_time"] = head
-        path.write_text(json.dumps(doc), encoding="utf-8")
+        path.write_bytes(gzip.compress(json.dumps(doc).encode("utf-8"), 9))
         print("%-24s %5d files, %5d dated (%3.0f%%), newest commit %d"
               % (name, len(doc["files"]), hit, 100 * hit / max(1, len(doc["files"])), head))
 

@@ -130,5 +130,533 @@
   "file_count": 132,
   "total_lines": 27546,
   "group": "C"
+ },
+ {
+  "name": "curl",
+  "file_count": 4499,
+  "total_lines": 626819,
+  "group": "GC"
+ },
+ {
+  "name": "json",
+  "file_count": 1235,
+  "total_lines": 200733,
+  "group": "GC"
+ },
+ {
+  "name": "AutoMapper",
+  "file_count": 591,
+  "total_lines": 69825,
+  "group": "GCS"
+ },
+ {
+  "name": "Newtonsoft.Json",
+  "file_count": 1170,
+  "total_lines": 460839,
+  "group": "GCS"
+ },
+ {
+  "name": "RestSharp",
+  "file_count": 477,
+  "total_lines": 38742,
+  "group": "GCS"
+ },
+ {
+  "name": "efcore",
+  "file_count": 6235,
+  "total_lines": 1840680,
+  "group": "GCS"
+ },
+ {
+  "name": "quartznet",
+  "file_count": 2216,
+  "total_lines": 487784,
+  "group": "GCS"
+ },
+ {
+  "name": "serilog",
+  "file_count": 284,
+  "total_lines": 28290,
+  "group": "GCS"
+ },
+ {
+  "name": "Modernizr",
+  "file_count": 483,
+  "total_lines": 35409,
+  "group": "GD"
+ },
+ {
+  "name": "bower",
+  "file_count": 259,
+  "total_lines": 39495,
+  "group": "GD"
+ },
+ {
+  "name": "docopt",
+  "file_count": 31,
+  "total_lines": 3476,
+  "group": "GD"
+ },
+ {
+  "name": "gulp",
+  "file_count": 96,
+  "total_lines": 6856,
+  "group": "GD"
+ },
+ {
+  "name": "moment",
+  "file_count": 818,
+  "total_lines": 198241,
+  "group": "GD"
+ },
+ {
+  "name": "underscore",
+  "file_count": 400,
+  "total_lines": 205641,
+  "group": "GD"
+ },
+ {
+  "name": "chi",
+  "file_count": 105,
+  "total_lines": 14009,
+  "group": "GGO"
+ },
+ {
+  "name": "cobra",
+  "file_count": 66,
+  "total_lines": 19922,
+  "group": "GGO"
+ },
+ {
+  "name": "echo",
+  "file_count": 150,
+  "total_lines": 45154,
+  "group": "GGO"
+ },
+ {
+  "name": "fiber",
+  "file_count": 478,
+  "total_lines": 197522,
+  "group": "GGO"
+ },
+ {
+  "name": "gin",
+  "file_count": 130,
+  "total_lines": 29009,
+  "group": "GGO"
+ },
+ {
+  "name": "logrus",
+  "file_count": 64,
+  "total_lines": 10209,
+  "group": "GGO"
+ },
+ {
+  "name": "prometheus",
+  "file_count": 1686,
+  "total_lines": 587186,
+  "group": "GGO"
+ },
+ {
+  "name": "testify",
+  "file_count": 91,
+  "total_lines": 30633,
+  "group": "GGO"
+ },
+ {
+  "name": "Chart.js",
+  "file_count": 1758,
+  "total_lines": 116757,
+  "group": "GJS"
+ },
+ {
+  "name": "axios",
+  "file_count": 468,
+  "total_lines": 96128,
+  "group": "GJS"
+ },
+ {
+  "name": "core",
+  "file_count": 705,
+  "total_lines": 192206,
+  "group": "GJS"
+ },
+ {
+  "name": "d3",
+  "file_count": 175,
+  "total_lines": 26153,
+  "group": "GJS"
+ },
+ {
+  "name": "date-fns",
+  "file_count": 1917,
+  "total_lines": 189582,
+  "group": "GJS"
+ },
+ {
+  "name": "eslint",
+  "file_count": 2363,
+  "total_lines": 645852,
+  "group": "GJS"
+ },
+ {
+  "name": "express",
+  "file_count": 214,
+  "total_lines": 26756,
+  "group": "GJS"
+ },
+ {
+  "name": "fastify",
+  "file_count": 395,
+  "total_lines": 99653,
+  "group": "GJS"
+ },
+ {
+  "name": "immer",
+  "file_count": 167,
+  "total_lines": 70340,
+  "group": "GJS"
+ },
+ {
+  "name": "koa",
+  "file_count": 111,
+  "total_lines": 17103,
+  "group": "GJS"
+ },
+ {
+  "name": "preact",
+  "file_count": 302,
+  "total_lines": 61994,
+  "group": "GJS"
+ },
+ {
+  "name": "prettier",
+  "file_count": 9504,
+  "total_lines": 736520,
+  "group": "GJS"
+ },
+ {
+  "name": "query",
+  "file_count": 3563,
+  "total_lines": 491687,
+  "group": "GJS"
+ },
+ {
+  "name": "redux",
+  "file_count": 487,
+  "total_lines": 440566,
+  "group": "GJS"
+ },
+ {
+  "name": "rollup",
+  "file_count": 13527,
+  "total_lines": 357546,
+  "group": "GJS"
+ },
+ {
+  "name": "socket.io",
+  "file_count": 861,
+  "total_lines": 311761,
+  "group": "GJS"
+ },
+ {
+  "name": "svelte",
+  "file_count": 9148,
+  "total_lines": 282626,
+  "group": "GJS"
+ },
+ {
+  "name": "three.js",
+  "file_count": 5993,
+  "total_lines": 3033877,
+  "group": "GJS"
+ },
+ {
+  "name": "vite",
+  "file_count": 2834,
+  "total_lines": 163139,
+  "group": "GJS"
+ },
+ {
+  "name": "webpack",
+  "file_count": 19609,
+  "total_lines": 891341,
+  "group": "GJS"
+ },
+ {
+  "name": "RxJava",
+  "file_count": 2155,
+  "total_lines": 473818,
+  "group": "GJV"
+ },
+ {
+  "name": "commons-io",
+  "file_count": 708,
+  "total_lines": 137171,
+  "group": "GJV"
+ },
+ {
+  "name": "gson",
+  "file_count": 313,
+  "total_lines": 62375,
+  "group": "GJV"
+ },
+ {
+  "name": "guava",
+  "file_count": 3363,
+  "total_lines": 1044690,
+  "group": "GJV"
+ },
+ {
+  "name": "jackson-databind",
+  "file_count": 1456,
+  "total_lines": 376816,
+  "group": "GJV"
+ },
+ {
+  "name": "junit5",
+  "file_count": 2362,
+  "total_lines": 260017,
+  "group": "GJV"
+ },
+ {
+  "name": "kotlinx.coroutines",
+  "file_count": 1335,
+  "total_lines": 137477,
+  "group": "GJV"
+ },
+ {
+  "name": "ktor",
+  "file_count": 3129,
+  "total_lines": 378958,
+  "group": "GJV"
+ },
+ {
+  "name": "netty",
+  "file_count": 4203,
+  "total_lines": 700031,
+  "group": "GJV"
+ },
+ {
+  "name": "okhttp",
+  "file_count": 845,
+  "total_lines": 209954,
+  "group": "GJV"
+ },
+ {
+  "name": "Slim",
+  "file_count": 145,
+  "total_lines": 17492,
+  "group": "GPHP"
+ },
+ {
+  "name": "composer",
+  "file_count": 1094,
+  "total_lines": 181751,
+  "group": "GPHP"
+ },
+ {
+  "name": "console",
+  "file_count": 601,
+  "total_lines": 64304,
+  "group": "GPHP"
+ },
+ {
+  "name": "framework",
+  "file_count": 3407,
+  "total_lines": 572624,
+  "group": "GPHP"
+ },
+ {
+  "name": "guzzle",
+  "file_count": 176,
+  "total_lines": 74752,
+  "group": "GPHP"
+ },
+ {
+  "name": "phpunit",
+  "file_count": 5141,
+  "total_lines": 307275,
+  "group": "GPHP"
+ },
+ {
+  "name": "aiohttp",
+  "file_count": 535,
+  "total_lines": 138805,
+  "group": "GPY"
+ },
+ {
+  "name": "black",
+  "file_count": 482,
+  "total_lines": 146397,
+  "group": "GPY"
+ },
+ {
+  "name": "celery",
+  "file_count": 831,
+  "total_lines": 172344,
+  "group": "GPY"
+ },
+ {
+  "name": "click",
+  "file_count": 177,
+  "total_lines": 40393,
+  "group": "GPY"
+ },
+ {
+  "name": "fastapi",
+  "file_count": 3139,
+  "total_lines": 387181,
+  "group": "GPY"
+ },
+ {
+  "name": "flask",
+  "file_count": 236,
+  "total_lines": 36647,
+  "group": "GPY"
+ },
+ {
+  "name": "httpx",
+  "file_count": 125,
+  "total_lines": 33360,
+  "group": "GPY"
+ },
+ {
+  "name": "matplotlib",
+  "file_count": 4591,
+  "total_lines": 799625,
+  "group": "GPY"
+ },
+ {
+  "name": "numpy",
+  "file_count": 2393,
+  "total_lines": 980924,
+  "group": "GPY"
+ },
+ {
+  "name": "poetry",
+  "file_count": 1012,
+  "total_lines": 119855,
+  "group": "GPY"
+ },
+ {
+  "name": "pydantic",
+  "file_count": 841,
+  "total_lines": 254976,
+  "group": "GPY"
+ },
+ {
+  "name": "pytest",
+  "file_count": 703,
+  "total_lines": 181194,
+  "group": "GPY"
+ },
+ {
+  "name": "requests",
+  "file_count": 130,
+  "total_lines": 19461,
+  "group": "GPY"
+ },
+ {
+  "name": "rich",
+  "file_count": 553,
+  "total_lines": 72910,
+  "group": "GPY"
+ },
+ {
+  "name": "scrapy",
+  "file_count": 685,
+  "total_lines": 138046,
+  "group": "GPY"
+ },
+ {
+  "name": "sqlalchemy",
+  "file_count": 926,
+  "total_lines": 790234,
+  "group": "GPY"
+ },
+ {
+  "name": "starlette",
+  "file_count": 150,
+  "total_lines": 30395,
+  "group": "GPY"
+ },
+ {
+  "name": "tqdm",
+  "file_count": 109,
+  "total_lines": 15496,
+  "group": "GPY"
+ },
+ {
+  "name": "jekyll",
+  "file_count": 816,
+  "total_lines": 65401,
+  "group": "GRB"
+ },
+ {
+  "name": "puma",
+  "file_count": 353,
+  "total_lines": 42698,
+  "group": "GRB"
+ },
+ {
+  "name": "rack",
+  "file_count": 186,
+  "total_lines": 27170,
+  "group": "GRB"
+ },
+ {
+  "name": "rubocop",
+  "file_count": 2188,
+  "total_lines": 459410,
+  "group": "GRB"
+ },
+ {
+  "name": "sidekiq",
+  "file_count": 347,
+  "total_lines": 36121,
+  "group": "GRB"
+ },
+ {
+  "name": "sinatra",
+  "file_count": 292,
+  "total_lines": 31124,
+  "group": "GRB"
+ },
+ {
+  "name": "actix-web",
+  "file_count": 450,
+  "total_lines": 103190,
+  "group": "GRS"
+ },
+ {
+  "name": "axum",
+  "file_count": 503,
+  "total_lines": 64437,
+  "group": "GRS"
+ },
+ {
+  "name": "clap",
+  "file_count": 632,
+  "total_lines": 113186,
+  "group": "GRS"
+ },
+ {
+  "name": "mdBook",
+  "file_count": 673,
+  "total_lines": 39234,
+  "group": "GRS"
+ },
+ {
+  "name": "ripgrep",
+  "file_count": 237,
+  "total_lines": 77147,
+  "group": "GRS"
+ },
+ {
+  "name": "serde",
+  "file_count": 361,
+  "total_lines": 46141,
+  "group": "GRS"
  }
 ]
