@@ -3,6 +3,7 @@
     python3 lab/gate0.py --dry            build every page, answer correctly, check the harness
     python3 lab/gate0.py --run            sit the gate, one block at a time, headed browser
     python3 lab/gate0.py --score FILE     the table and the verdict
+    python3 lab/gate0.py --cover          how much of the list actually sits over the drawing
 
 The first version of this gate was a competition: plant against list, one panel or the other.
 That was the wrong question, and Niv said so (2026-09-14): he never expected the tree to beat
@@ -198,6 +199,49 @@ def blocks():
     return plan
 
 
+# How much of the list actually sits over the drawing. The watermark is only a watermark where
+# the canopy reaches that far left, and on four of the six it does not reach at all — so this is
+# what tells us, afterwards, which repositories could have carried a cost (2026-09-14).
+COVER = """() => {
+  const cr = cv.getBoundingClientRect();
+  const toX = px => (px - cr.left - VIEW.x) / VIEW.s, toY = py => (py - cr.top - VIEW.y) / VIEW.s;
+  const rows = [...document.querySelectorAll('nav#treelist .row')].map(el => {
+    const r = el.getBoundingClientRect();
+    return {x0: toX(r.left), x1: toX(r.right), y0: toY(r.top), y1: toY(r.bottom)};
+  });
+  const hit = (r, x, y, pad) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
+  let over = 0;
+  for (const r of rows) {
+    let ink = false;
+    for (const g of HITS) {
+      if (g.t === 'l') { if (hit(r, g.x, g.y, g.r)) { ink = true; break; } }
+      else { for (let t = 0; t <= 1.0001; t += 0.05) {
+        if (hit(r, g.x1 + (g.x2 - g.x1) * t, g.y1 + (g.y2 - g.y1) * t, g.w / 2)) { ink = true; break; } }
+        if (ink) break; }
+    }
+    if (ink) over++;
+  }
+  return [rows.length, over];
+}"""
+
+
+def cover():
+    plan = {b["repo"]: b for b in blocks() if b["condition"] == "behind"}
+    where = OUT / "cover"
+    print("%-10s%8s%8s%24s" % ("repo", "files", "rows", "rows over the drawing"))
+    with browser.launched() as br:
+        for name in sorted(plan, key=lambda n: len(plan[n]["snap"]["files"])):
+            b = plan[name]
+            pg = br.new_page(viewport={"width": 1280, "height": 900}, color_scheme="dark")
+            pg.goto(build(b["snap"], "behind", b["questions"], where).as_uri())
+            pg.wait_for_timeout(700)
+            pg.evaluate("() => { halos = () => {}; treelist.mount(); }")
+            pg.wait_for_timeout(300)
+            n, over = pg.evaluate(COVER)
+            pg.close()
+            print("%-10s%8d%8d%18d (%2.0f%%)"
+                  % (name, len(b["snap"]["files"]), n, over, 100.0 * over / max(1, n)))
+
 def sit(headed):
     plan = blocks()
     where = OUT / time.strftime("%Y%m%d-%H%M%S")
@@ -284,8 +328,11 @@ def main():
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--score", metavar="FILE")
+    ap.add_argument("--cover", action="store_true")
     args = ap.parse_args()
-    if args.score:
+    if args.cover:
+        cover()
+    elif args.score:
         score(args.score)
     elif args.run:
         score(sit(True))
