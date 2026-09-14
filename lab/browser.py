@@ -50,3 +50,28 @@ def opened(browser, path, dpr=1, w=1280, h=900, init=None):
     pg.wait_for_timeout(400)
     pg.evaluate("() => { halos = () => {}; }")  # halos read the wall clock (2026-09-12)
     return pg, errs
+
+
+DAY = 86400
+
+
+def snapshot_from(doc, window_days=90):
+    """A drawable snapshot from a corpus2 manifest.
+
+    The manifests carry a path, a line count, a last-change time and a commit count — enough
+    for the product to draw, but not a working tree, so there is nothing in flight and nothing
+    deleted. A file touched inside the window reads as modified against a start date that many
+    days before the repository's own newest commit, which is what the product would show a
+    reader who set that start date and then walked away (2026-09-14).
+    """
+    head = doc["head_time"]
+    start = head - window_days * DAY
+    files = []
+    for f in doc["files"]:
+        mt = f.get("mt", start)
+        letter = "M" if mt >= start else "F"
+        files.append({"p": f["p"], "s": letter, "t": mt, "n": 1, "m": "", "mt": mt,
+                      "ln": f["ln"], "ln0": f["ln"], "ch": f.get("ch", 0), "kind": "authored"})
+    return {"generated": head, "start": start, "tracked": len(files),
+            "start_tracked": len(files), "changed": sum(1 for f in files if f["s"] == "M"),
+            "files": files, "name": doc["name"], "cfg": {"leaf_cap": 24, "warn_lines": 400}}
