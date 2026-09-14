@@ -61,6 +61,28 @@ Pre-registered, 2026-09-14, before any trial was run:
               result. n=1, three trials per question per condition, no variance estimate: a
               pass is a reason to run a real study, never a result.
 
+  SAT 2026-09-14, 36 answers, and the verdict is VOID — because the instrument failed, not
+  because the tree did. Three errors, all mine, recorded here so the next version does not
+  repeat them:
+
+    1. The control could not answer either. From the file list alone, overview correctness was
+       17% — below the 25% a four-way guess gives. A comparison whose baseline is guessing
+       measures nothing. The questions ask about lines while the list shows file counts, and
+       its folders start closed, so O1, O2 and O3 are not answerable at a glance from either
+       panel. Times ran 6 to 87 seconds: that is puzzle-solving, not a glance.
+    2. Every question-by-condition cell holds three DIFFERENT repositories, and the two cells
+       never share one — O1 behind was quartznet, chi, sinatra while O1 list was gson, Slim,
+       mdBook. Any difference is confounded with how hard those repositories are. Blocks were
+       counterbalanced; the materials inside them were not.
+    3. The instructions and the void rule contradict each other. The page said "answer fast,
+       not carefully" and "don't worry about a wrong answer", and then the rule voided the run
+       for correctness under 50%. He did what he was told.
+
+  What survived: in the watermark condition he was both faster on the two questions the list
+  cannot answer (O1 +31%, O2 +15%) and 25 points more correct across the overview set, 42%
+  against 17%. At n=12 per cell that difference is not significant (Fisher p ~ 0.19) and it
+  rides on the confound above. It is a reason to rebuild the gate, not a result.
+
   Expected, before any trial: a gain on O1 and O2, because canopy mass is what the list makes
   you open folders to see, and on O3 because the state colours survive dimming better than the
   wood does. Little or no cost, because the text layer is unchanged and the halo protects it.
