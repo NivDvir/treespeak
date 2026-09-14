@@ -11,7 +11,7 @@ Reads lab/corpus2 (manifests: path, lines) and lab/corpus (full snapshots). Both
 files[].p and files[].ln, which is all any channel here needs. No browser.
 """
 
-import argparse, json, math, os, pathlib, re, statistics as st, sys
+import argparse, gzip, json, math, os, pathlib, re, statistics as st, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CORPUS2 = ROOT / "lab" / "corpus2"
@@ -160,10 +160,35 @@ DAY = 86400.0
 
 # Fixed edges, chosen for meaning. Quantile edges over twelve repos return about 2 bits
 # whatever the data, so they would have manufactured a pass (2026-09-14).
-EDGES = {"n": [200, 330, 500], "D": [-.7, -.3, .1], "P1": [.45, .55, .65],
-         "F": [2.5, 3.5, 5], "Dlt": [-.3, -.15, 0],
-         "fresh": [.10, .30, .60], "age": [30, 180, 730], "churn": [.30, .50, .70],
-         "spread": [90, 400, 1200]}
+#
+# Re-placed against the 88-repo global reference, because the first set was read off twelve
+# Django plugins and mapped that garden rather than the world: its top size edge was 500
+# files, where the world's median repository has 616 and its q3 has 2,096 (2026-09-14).
+EDGES = {"n": [250, 600, 2000],       # a small library, a substantial package, a large project
+         "D": [-1.2, -.5, 0],         # mass-depth offset: where the weight sits against the paths
+         "P1": [.45, .60, .75],       # share of files under the biggest top-level directory
+         "F": [2.5, 3.5, 5.5],        # mean fan-out; the halves keep whole numbers off an edge
+         "Dlt": [-.5, -.25, 0],
+         "fresh": [.08, .20, .40],    # share of files touched in the last 90 days
+         "age": [180, 450, 900],      # median file age in days: half a year, over one, over two
+         "churn": [.28, .35, .45],    # how concentrated the commits are (Herfindahl)
+         "spread": [450, 750, 1150]}  # interquartile age range in days
+
+# The world the law has to hold across, and the crowded garden it has to survive.
+FAMILIES = (("Django plugins", "A"), ("JS and TypeScript", "GJS"), ("Python", "GPY"),
+            ("Java and Kotlin", "GJV"), ("Go", "GGO"), ("PHP", "GPHP"),
+            ("Ruby", "GRB"), ("Rust", "GRS"), ("C#", "GCS"))
+
+def bin_of(ch, x):
+    return sum(1 for t in EDGES[ch] if x >= t)
+
+def populations():
+    """Everything dated, the global reference it is normed against, and the test set."""
+    docs = dated_siblings()
+    grp = groups_of(CORPUS2)
+    ref = {n: d for n, d in docs.items() if (grp.get(n) or "").startswith("G")}
+    sibs = {n: d for n, d in docs.items() if grp.get(n) == "A"}
+    return docs, ref, sibs
 
 def change(doc):
     """What has been happening here. Needs lab/fetch_history.py to have run: a clone
@@ -185,14 +210,7 @@ def change(doc):
             "spread": q[2] - q[0]}
 
 def dated_siblings():
-    out = {}
-    for path in sorted(CORPUS2.glob("*.json")):
-        if path.stem == "index":
-            continue
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        if change(doc):
-            out[doc.get("name") or path.stem] = doc
-    return out
+    return {(doc.get("name") or stem): doc for stem, doc in docs_in(CORPUS2) if change(doc)}
 
 def entropy(labels):
     n = len(labels)
@@ -202,42 +220,52 @@ def entropy(labels):
     return -sum((v / n) * math.log2(v / n) for v in counts.values())
 
 def gate_a():
-    docs = dated_siblings()
-    if len(docs) < 2:
-        raise SystemExit("no dated manifests — run lab/fetch_history.py --group A first")
-    rows = {n: dict(change(d), **metrics(d["files"])) for n, d in docs.items()}
-    names = sorted(rows)
-    fixed = lambda c, x: sum(1 for t in EDGES[c] if x >= t)
+    """Does change carry what structure cannot — on the world, and on one crowded garden.
 
-    print("%-8s%-9s%11s%11s%11s%7s" % ("channel", "kind", "min", "median", "max", "bits"))
-    bits = {}
-    for ch, kind in (("fresh", "change"), ("age", "change"), ("spread", "change"),
-                     ("churn", "change"), ("D", "static"), ("P1", "static"),
-                     ("Dlt", "static"), ("n", "static")):
-        v = [rows[n][ch] for n in names]
-        bits[ch] = entropy([fixed(ch, x) for x in v])
-        print("%-8s%-9s%11.2f%11.2f%11.2f%7.2f"
-              % (ch, kind, min(v), st.median(v), max(v), bits[ch]))
+    The first run of this gate read every dated manifest and called the result "the
+    siblings"; there were 22 of them and only 12 were siblings. Both populations are
+    printed now, and the gate is decided on the garden, which is the hard case (2026-09-14).
+    """
+    docs, ref, sibs = populations()
+    if len(sibs) < 2:
+        raise SystemExit("no dated manifests — run lab/fetch_history.py first")
+    out = []
+    for label, pool in (("the world: %d repositories" % len(ref), ref),
+                        ("the garden: %d Django plugins" % len(sibs), sibs)):
+        rows = {n: dict(change(d), **metrics(d["files"])) for n, d in pool.items()}
+        names = sorted(rows)
+        print("\n--- %s ---\n" % label)
+        print("%-8s%-9s%11s%11s%11s%7s" % ("channel", "kind", "min", "median", "max", "bits"))
+        bits = {}
+        for ch, kind in (("fresh", "change"), ("age", "change"), ("spread", "change"),
+                         ("churn", "change"), ("D", "static"), ("P1", "static"),
+                         ("Dlt", "static"), ("n", "static")):
+            v = [rows[n][ch] for n in names]
+            bits[ch] = entropy([bin_of(ch, x) for x in v])
+            print("%-8s%-9s%11.2f%11.2f%11.2f%7.2f"
+                  % (ch, kind, min(v), st.median(v), max(v), bits[ch]))
 
-    code = lambda n, chs: tuple(fixed(c, rows[n][c]) for c in chs)
-    def shape(chs):
-        cs = {n: code(n, chs) for n in names}
-        gap = min(apart(cs[a], cs[b]) for i, a in enumerate(names) for b in names[i + 1:])
-        return len(set(cs.values())), gap
+        def shape(chs):
+            cs = {n: tuple(bin_of(c, rows[n][c]) for c in chs) for n in names}
+            gap = min(apart(cs[a], cs[b]) for i, a in enumerate(names) for b in names[i + 1:])
+            return len(set(cs.values())), gap
 
-    print()
-    for label, chs in (("structure only", ("n", "D", "P1", "F", "Dlt")),
-                       ("structure + fresh", ("n", "D", "P1", "F", "Dlt", "fresh")),
-                       ("fresh alone", ("fresh",))):
-        d, gap = shape(chs)
-        print("%-20s distinct %2d/%d   minimum pairwise distance %d" % (label, d, len(names), gap))
+        print()
+        for tag, chs in (("structure only", ("n", "D", "P1", "F", "Dlt")),
+                         ("structure + fresh", ("n", "D", "P1", "F", "Dlt", "fresh")),
+                         ("fresh alone", ("fresh",))):
+            d, gap = shape(chs)
+            print("%-20s distinct %3d/%-3d minimum pairwise distance %d" % (tag, d, len(names), gap))
+        best = max(("fresh", "age", "spread", "churn"), key=lambda c: bits[c])
+        stat = max(("D", "P1", "Dlt", "n"), key=lambda c: bits[c])
+        out.append((best, bits[best], stat, bits[stat]))
 
-    best = max(("fresh", "age", "spread", "churn"), key=lambda c: bits[c])
-    stat = max(("D", "P1", "Dlt", "n"), key=lambda c: bits[c])
-    print("\nGATE A  best change channel %s at %.2f bits, needs 1.0  ->  %s"
-          % (best, bits[best], "PASS" if bits[best] >= 1.0 else "FAIL"))
-    print("        best static channel %s at %.2f bits — change ties structure, it does not beat it"
-          % (stat, bits[stat]))
+    best, cbits, stat, sbits = out[-1]
+    print("\nGATE A  in the garden the best change channel is %s at %.2f bits, needs 1.0  ->  %s"
+          % (best, cbits, "PASS" if cbits >= 1.0 else "FAIL"))
+    print("        the best static channel there is %s at %.2f — change ties structure there,"
+          % (stat, sbits))
+    print("        it does not beat it; what it fixes is the margin, not the count")
 
 # ---------------------------------------------------------------- the frozen norm
 
@@ -247,11 +275,10 @@ def readings(doc):
     c = change(doc)
     return dict(metrics(doc["files"]), **(c or {}))
 
-def norm_from(docs):
+def norm_from(read):
     """Bin edges frozen on a reference population. Quartiles are safe here, and only here:
     the edges come from the reference, never from the repos being drawn, which is what G3
     settled — install-local edges moved 6 of 12 siblings, frozen edges moved 0."""
-    read = {n: readings(d) for n, d in docs.items()}
     out = {}
     for ch in NORM_CHANNELS:
         v = sorted(r[ch] for r in read.values())
@@ -259,66 +286,101 @@ def norm_from(docs):
         out[ch] = [at(0.25), at(0.5), at(0.75)]
     return out
 
-def against(norm, doc):
-    r = readings(doc)
+def against(norm, r):
     return tuple(sum(1 for t in norm[ch] if r[ch] >= t) for ch in NORM_CHANNELS)
 
 def gate_b():
-    """The skeleton must stay put. Frozen edges keep the user's own repos from moving them —
-    G3 settled that. This asks the next question: does the *reference* move them."""
-    docs = dated_siblings()
-    groups = {r["name"]: r.get("group") for r in
-              json.loads((CORPUS2 / "index.json").read_text(encoding="utf-8"))}
-    sibs = {n: d for n, d in docs.items() if groups.get(n) == "A"}
-    names = sorted(sibs)
+    """The skeleton must stay put, and it must not be a map of one garden.
 
-    fixed = lambda doc: (lambda r: tuple(sum(1 for t in EDGES[c] if r[c] >= t)
-                                         for c in NORM_CHANNELS))(readings(doc))
-    codes = {n: fixed(sibs[n]) for n in names}
+    G3 settled that the repos being drawn cannot move the edges. Two questions are left:
+    whether a reference population moves them, and whether numbers read off one ecosystem
+    still hold across the world. The constants were re-placed for the second (2026-09-14).
+    """
+    docs, ref, sibs = populations()
+    read = {n: readings(d) for n, d in docs.items()}
+    grp = groups_of(CORPUS2)
+    code = lambda n: tuple(bin_of(c, read[n][c]) for c in NORM_CHANNELS)
+
+    names = sorted(sibs)
+    codes = {n: code(n) for n in names}
     for n in names:
         print("   %-24s%s" % (n, codes[n]))
     gap = min(apart(codes[a], codes[b]) for i, a in enumerate(names) for b in names[i + 1:])
     distinct = len(set(codes.values()))
     b1 = distinct >= 10 and gap >= 2
-    print("\nB1  versioned constants: distinct %d/%d, minimum pairwise distance %d  ->  %s"
+    print("\nB1  the garden separates: distinct %d/%d, minimum pairwise distance %d  ->  %s"
           % (distinct, len(names), gap, "PASS" if b1 else "FAIL"))
     print("B2  constants cannot be moved by any reference corpus: 0 of %d  ->  PASS" % len(names))
 
-    # why the norm is constants and not quantiles over a frozen population: quartile
-    # positions jump whenever the population changes, and every repo near a boundary
-    # flips with them (2026-09-14)
-    truth = {n: against(norm_from(docs), sibs[n]) for n in names}
-    worst = 0
-    for drop in sorted(docs):
-        ref = {k: v for k, v in docs.items() if k != drop}
-        nm = norm_from(ref)
-        worst = max(worst, sum(1 for n in names if against(nm, sibs[n]) != truth[n]))
-    print("\n    for comparison, quantile edges over a %d-repo reference: dropping a single"
-          % len(docs))
-    print("    repo from that reference moves up to %d of the %d siblings. Rejected." % (worst, len(names)))
+    counts = {}
+    for n in ref:
+        counts[code(n)] = counts.get(code(n), 0) + 1
+    top = max(counts.values())
+    b3 = top <= 0.10 * len(ref)
+    print("B3  no bin swallows the world: %d codes over %d repositories, the fullest holds %d"
+          " (%.0f%%), ceiling 10%%  ->  %s"
+          % (len(counts), len(ref), top, 100.0 * top / len(ref), "PASS" if b3 else "FAIL"))
 
-    strays = {n: fixed(d) for n, d in docs.items() if groups.get(n) in ("A13", "A14")}
-    if strays:
-        print("\n    repos the constants never saw:")
-        for n, c in sorted(strays.items()):
-            print("      %-24s%s" % (n, c))
-    print("\nGATE B  %s" % ("PASS" if b1 else "FAIL"))
+    print("\n    every homogeneous portfolio, against the same frozen numbers:")
+    b4 = True
+    for label, g in FAMILIES:
+        fam = sorted(n for n in docs if grp.get(n) == g)
+        if len(fam) < 6:
+            continue
+        cs = [code(n) for n in fam]
+        far = min(apart(a, b) for i, a in enumerate(cs) for b in cs[i + 1:])
+        ok = len(set(cs)) >= math.ceil(.8 * len(fam))
+        b4 = b4 and ok
+        print("      %-20s distinct %2d/%-3d minimum distance %d   %s"
+              % (label, len(set(cs)), len(fam), far, "ok" if ok else "SHORT"))
+    print("B4  each portfolio keeps four fifths of its repositories apart  ->  %s"
+          % ("PASS" if b4 else "FAIL"))
+
+    # The case against quantiles has changed shape. Over a 22-repo reference, dropping one
+    # repo moved up to 10 of the 12; over 110 it moves 1. Size fixes most of it, so what
+    # keeps the constants is no longer instability: it is that a constant needs no
+    # population to exist, ships nothing, and can be read out in words (2026-09-14).
+    truth = {n: against(norm_from(read), read[n]) for n in names}
+    worst = 0
+    for drop in sorted(read):
+        nm = norm_from({k: v for k, v in read.items() if k != drop})
+        worst = max(worst, sum(1 for n in names if against(nm, read[n]) != truth[n]))
+    print("\n    quantile edges over this %d-repo reference move %d of the %d in the garden when"
+          % (len(read), worst, len(names)))
+    print("    one repo leaves the reference — it was 10 of 12 over 22. Still not zero, and it")
+    print("    would mean shipping the population; the constants stay.")
+
+    print("\nGATE B  %s" % ("PASS" if b1 and b3 and b4 else "FAIL"))
 
 # ---------------------------------------------------------------- loading
 
-def manifests(where, group=None):
-    out = {}
-    index = {}
-    path = where / "index.json"
-    if path.exists():
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        rows = doc if isinstance(doc, list) else doc.get("entries", [])  # the two corpora index differently
-        index = {r["name"]: r.get("group") for r in rows}
-    for f in sorted(where.glob("*.json")):
-        if f.stem == "index" or (group and index.get(f.stem) != group):
+def docs_in(where):
+    """Every manifest in a corpus directory. corpus2 is gzipped, corpus is not."""
+    for f in sorted(where.iterdir()):
+        if f.name == "index.json":
             continue
-        doc = json.loads(f.read_text(encoding="utf-8"))
-        out[doc.get("name") or f.stem] = doc["files"]
+        if f.name.endswith(".json.gz"):
+            yield f.name[:-8], json.loads(gzip.decompress(f.read_bytes()).decode("utf-8"))
+        elif f.name.endswith(".json"):
+            yield f.name[:-5], json.loads(f.read_text(encoding="utf-8"))
+
+def groups_of(where):
+    path = where / "index.json"
+    if not path.exists():
+        return {}
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    rows = doc if isinstance(doc, list) else doc.get("entries", [])  # the two corpora index differently
+    return {r["name"]: r.get("group") for r in rows}
+
+def manifests(where, group=None):
+    index, out = groups_of(where), {}
+    for stem, doc in docs_in(where):
+        if not isinstance(doc, dict) or "files" not in doc:
+            continue
+        name = doc.get("name") or stem
+        if group and index.get(name) != group:
+            continue
+        out[name] = doc["files"]
     return out
 
 def everything():
@@ -452,10 +514,10 @@ def e2():
 
 def g3(name, local=False):
     """Adding a thirteenth sibling must not move the twelve already drawn."""
-    path = CORPUS2 / (name + ".json")
+    path = CORPUS2 / (name + ".json.gz")
     if not path.exists():
         raise SystemExit("no manifest at %s — fetch it with lab/fetch_corpus2.py first" % path)
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc = json.loads(gzip.decompress(path.read_bytes()).decode("utf-8"))
     print("bin edges: %s\n" % ("the sibling set itself" if local else "the whole reference corpus"))
     before = e1(local=local)
     print("\n--- now with %s ---\n" % name)
