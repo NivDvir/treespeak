@@ -22,6 +22,10 @@ The live repo-as-plant viewer, packaged as a Claude Code plugin (skill + MCP ser
 - The lab never edits `plugin/server/tree_watch.html`; it builds its pages from it at run time, and at default values the workbench canvas is byte-identical to the product's. A setting enters the product only on Niv's word, as an ordinary product change with a version bump.
 - `lab/outcomes/` is generated and ignored by git.
 
+## Knowledge base
+
+`KNOWLEDGE_BASE.md` holds the external evidence this project's design choices draw on — one claim per entry, each with a direct citation and URL, tagged EXPERIMENT / THEORY / DOCTRINE / NOT ESTABLISHED. No invented confidence percentages: a claim either cites a controlled experiment, cites a theoretical framework, or is marked as untested. `lab/strategies/*/strategy.json` is this project's own experiment log — each entry's `hypothesis` field is a working hypothesis in exactly the KNOWLEDGE_BASE sense, graduated to the product only on Niv's word per the recipe in `lab/README.md`.
+
 ## Commit style
 
 One line, `path: what`, verb first.
@@ -29,3 +33,17 @@ One line, `path: what`, verb first.
 ## No comment noise
 
 Comments only for a dated fact or a footgun; removed code leaves no pointer.
+
+## Language convention for this project
+
+**All internal project files, code, documentation, git commits, and PRs must be in English.** This includes:
+- Source code comments and docstrings
+- Git commit messages  
+- Configuration files and their documentation
+- Issue/PR descriptions and code review comments
+- Design documents and technical specifications
+- Variable names, function names, and class names
+
+**Reasoning:** This project is consumed by international users and developers. English ensures consistency, searchability, and accessibility across all future sessions and contributors. Chat conversations (this session) may mix languages, but project artifacts must be English-only.
+
+**Enforcement:** All future sessions will apply this rule without need for re-statement.
