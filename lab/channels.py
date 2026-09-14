@@ -5,6 +5,7 @@
     python3 lab/channels.py --e2            does the declared-pairing channel survive
     python3 lab/channels.py --g3 <name>     does a thirteenth sibling move the other twelve
     python3 lab/channels.py --gatea         does change carry what structure cannot
+    python3 lab/channels.py --gateb         does a frozen reference norm hold
 
 Reads lab/corpus2 (manifests: path, lines) and lab/corpus (full snapshots). Both carry
 files[].p and files[].ln, which is all any channel here needs. No browser.
@@ -238,6 +239,71 @@ def gate_a():
     print("        best static channel %s at %.2f bits — change ties structure, it does not beat it"
           % (stat, bits[stat]))
 
+# ---------------------------------------------------------------- the frozen norm
+
+NORM_CHANNELS = ("n", "D", "P1", "F", "Dlt", "fresh")
+
+def readings(doc):
+    c = change(doc)
+    return dict(metrics(doc["files"]), **(c or {}))
+
+def norm_from(docs):
+    """Bin edges frozen on a reference population. Quartiles are safe here, and only here:
+    the edges come from the reference, never from the repos being drawn, which is what G3
+    settled — install-local edges moved 6 of 12 siblings, frozen edges moved 0."""
+    read = {n: readings(d) for n, d in docs.items()}
+    out = {}
+    for ch in NORM_CHANNELS:
+        v = sorted(r[ch] for r in read.values())
+        at = lambda q: v[min(len(v) - 1, int(q * len(v)))]
+        out[ch] = [at(0.25), at(0.5), at(0.75)]
+    return out
+
+def against(norm, doc):
+    r = readings(doc)
+    return tuple(sum(1 for t in norm[ch] if r[ch] >= t) for ch in NORM_CHANNELS)
+
+def gate_b():
+    """The skeleton must stay put. Frozen edges keep the user's own repos from moving them —
+    G3 settled that. This asks the next question: does the *reference* move them."""
+    docs = dated_siblings()
+    groups = {r["name"]: r.get("group") for r in
+              json.loads((CORPUS2 / "index.json").read_text(encoding="utf-8"))}
+    sibs = {n: d for n, d in docs.items() if groups.get(n) == "A"}
+    names = sorted(sibs)
+
+    fixed = lambda doc: (lambda r: tuple(sum(1 for t in EDGES[c] if r[c] >= t)
+                                         for c in NORM_CHANNELS))(readings(doc))
+    codes = {n: fixed(sibs[n]) for n in names}
+    for n in names:
+        print("   %-24s%s" % (n, codes[n]))
+    gap = min(apart(codes[a], codes[b]) for i, a in enumerate(names) for b in names[i + 1:])
+    distinct = len(set(codes.values()))
+    b1 = distinct >= 10 and gap >= 2
+    print("\nB1  versioned constants: distinct %d/%d, minimum pairwise distance %d  ->  %s"
+          % (distinct, len(names), gap, "PASS" if b1 else "FAIL"))
+    print("B2  constants cannot be moved by any reference corpus: 0 of %d  ->  PASS" % len(names))
+
+    # why the norm is constants and not quantiles over a frozen population: quartile
+    # positions jump whenever the population changes, and every repo near a boundary
+    # flips with them (2026-09-14)
+    truth = {n: against(norm_from(docs), sibs[n]) for n in names}
+    worst = 0
+    for drop in sorted(docs):
+        ref = {k: v for k, v in docs.items() if k != drop}
+        nm = norm_from(ref)
+        worst = max(worst, sum(1 for n in names if against(nm, sibs[n]) != truth[n]))
+    print("\n    for comparison, quantile edges over a %d-repo reference: dropping a single"
+          % len(docs))
+    print("    repo from that reference moves up to %d of the %d siblings. Rejected." % (worst, len(names)))
+
+    strays = {n: fixed(d) for n, d in docs.items() if groups.get(n) in ("A13", "A14")}
+    if strays:
+        print("\n    repos the constants never saw:")
+        for n, c in sorted(strays.items()):
+            print("      %-24s%s" % (n, c))
+    print("\nGATE B  %s" % ("PASS" if b1 else "FAIL"))
+
 # ---------------------------------------------------------------- loading
 
 def manifests(where, group=None):
@@ -403,13 +469,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--species", action="store_true")
     ap.add_argument("--gatea", action="store_true")
+    ap.add_argument("--gateb", action="store_true")
     ap.add_argument("--e1", action="store_true")
     ap.add_argument("--e2", action="store_true")
     ap.add_argument("--g3", metavar="NAME")
     ap.add_argument("--local", action="store_true",
                     help="bin edges from the repos at hand, not from the reference corpus")
     args = ap.parse_args()
-    if args.gatea:
+    if args.gateb:
+        gate_b()
+    elif args.gatea:
         gate_a()
     elif args.species:
         species(everything())

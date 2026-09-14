@@ -78,6 +78,12 @@
   "group": "A13"
  },
  {
+  "name": "django-modeltranslation",
+  "file_count": 80,
+  "total_lines": 17239,
+  "group": "A14"
+ },
+ {
   "name": "fmt",
   "file_count": 145,
   "total_lines": 86243,
