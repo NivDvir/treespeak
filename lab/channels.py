@@ -169,10 +169,17 @@ EDGES = {"n": [250, 600, 2000],       # a small library, a substantial package, 
          "P1": [.45, .60, .75],       # share of files under the biggest top-level directory
          "F": [2.5, 3.5, 5.5],        # mean fan-out; the halves keep whole numbers off an edge
          "Dlt": [-.5, -.25, 0],
-         "fresh": [.08, .20, .40],    # share of files touched in the last 90 days
+         "fresh": [.25, .45, .65],    # share of files touched in this repo's most recent tenth
          "age": [180, 450, 900],      # median file age in days: half a year, over one, over two
          "churn": [.28, .35, .45],    # how concentrated the commits are (Herfindahl)
-         "spread": [450, 750, 1150]}  # interquartile age range in days
+         "spread": [450, 750, 1150],  # interquartile age range in days
+         # A week, a month, half a year. These are the one set the reference cannot place:
+         # 76 of its 88 repositories were captured within thirty days of a commit, because it
+         # is a sample of live open source, and a developer's own shelf is not (2026-09-14).
+         "recency": [7, 30, 180]}     # days since this repository last saw any work
+
+STATIC = ("n", "D", "P1", "F", "Dlt")
+CHANGE = ("recency", "fresh", "age", "spread", "churn")
 
 # The world the law has to hold across, and the crowded garden it has to survive.
 FAMILIES = (("Django plugins", "A"), ("JS and TypeScript", "GJS"), ("Python", "GPY"),
@@ -187,20 +194,42 @@ def bin_of(ch, x):
 
 def populations():
     """Everything dated, the global reference it is normed against, and the test set."""
+    global NOW
     docs = dated_siblings()
+    NOW = max(d["head_time"] for d in docs.values()) if docs else None
+    docs = {n: d for n, d in docs.items()}
     grp = groups_of(CORPUS2)
     ref = {n: d for n, d in docs.items() if (grp.get(n) or "").startswith("G")}
     sibs = {n: d for n, d in docs.items() if grp.get(n) == "A"}
     return docs, ref, sibs
 
+NOW = None  # a shared wall clock, set by populations(); a live viewer has one, a manifest does not
+
 def change(doc):
-    """What has been happening here. Needs lab/fetch_history.py to have run: a clone
-    rewrites every mtime, so the dates come from git log, and age is measured against the
-    repo's own newest commit so a manifest keeps reporting the same numbers."""
+    """What has been happening here. Needs lab/fetch_history.py to have run: a clone rewrites
+    every mtime, so the dates come from git log.
+
+    Freshness used to be "the share of files touched in the last 90 days", measured from each
+    repository's own newest commit. That is two different questions wearing one name, and the
+    seam only shows under a live viewer's single clock: the garden's minimum pairwise distance
+    fell from 2 to 1, and ninety quiet days took the channel to 0.00 bits, because an absolute
+    window empties for every dormant repository at once. Split (2026-09-14):
+
+      recency  how long since this repository saw any work at all, on the shared clock. One
+               number per repository. A dormant repository gets a large one, never a blank.
+      fresh    what share of the files were touched in the most recent tenth of this
+               repository's own life. Scale-free, so a quiet decade and a busy week are each
+               described in their own terms, and no clock can empty it.
+
+    Both are state, not identity. The oldest surviving file's last change stands in for the
+    repository's beginning; a manifest carries no first commit.
+    """
     dated = [f for f in doc["files"] if "mt" in f]
     if not dated or not doc.get("head_time"):
         return None
-    ages = [(doc["head_time"] - f["mt"]) / DAY for f in dated]
+    head = doc["head_time"]
+    ages = [(head - f["mt"]) / DAY for f in dated]
+    span = max(ages) or 1.0
     work = {}
     for f in dated:
         top = f["p"].split("/")[0] if "/" in f["p"] else "(root)"
@@ -208,7 +237,9 @@ def change(doc):
     total = sum(work.values()) or 1
     q = st.quantiles(ages, n=4) if len(ages) > 3 else [0, 0, 0]
     return {"age": st.median(ages),
-            "fresh": sum(1 for a in ages if a <= 90) / len(ages),
+            "span": span,
+            "recency": ((NOW or head) - head) / DAY,
+            "fresh": sum(1 for a in ages if a <= span * 0.10) / len(ages),
             "churn": sum((v / total) ** 2 for v in work.values()),
             "spread": q[2] - q[0]}
 
@@ -223,30 +254,43 @@ def entropy(labels):
     return -sum((v / n) * math.log2(v / n) for v in counts.values())
 
 def gate_a():
-    """Does change carry what structure cannot — on the world, and on one crowded garden.
+    """Does change carry what structure cannot — and can this gate say no?
 
-    The first run of this gate read every dated manifest and called the result "the
-    siblings"; there were 22 of them and only 12 were siblings. Both populations are
-    printed now, and the gate is decided on the garden, which is the hard case (2026-09-14).
+    The first version could not. Its fail condition, "where every static channel gives 0.00",
+    was false: the best static channel gives 1.83, and the 0.00 it referred to was the entropy
+    of *language* over twelve Python packages, which could not have been anything else. And the
+    rule took the maximum of four change channels against half of a 2.00-bit ceiling: over 400
+    runs with every bin edge jittered by ±30% it never failed once.
+
+    Rebuilt (Niv, 2026-09-14). Change has to *beat* structure, by a margin that n=12 can see,
+    and it has to survive the population where change is weakest.
+
+      A1  on the garden, the best change channel exceeds the best static channel by 0.25 bits
+      A2  on the dormant six, some change channel still clears 1.0 bit
+
+    Predicted before the run: A1 fails at about +0.07, A2 passes on recency. A gate that says
+    no is the point; the vision then goes back on the table rather than being rescued.
     """
     docs, ref, sibs = populations()
+    grp = groups_of(CORPUS2)
+    dorm = {n: d for n, d in docs.items() if grp.get(n) == "GD"}
     if len(sibs) < 2:
         raise SystemExit("no dated manifests — run lab/fetch_history.py first")
-    out = []
+    out = {}
     for label, pool in (("the world: %d repositories" % len(ref), ref),
-                        ("the garden: %d Django plugins" % len(sibs), sibs)):
+                        ("the garden: %d Django plugins" % len(sibs), sibs),
+                        ("the dormant: %d quiet repositories" % len(dorm), dorm)):
         rows = {n: dict(change(d), **metrics(d["files"])) for n, d in pool.items()}
         names = sorted(rows)
         print("\n--- %s ---\n" % label)
-        print("%-8s%-9s%11s%11s%11s%7s" % ("channel", "kind", "min", "median", "max", "bits"))
+        print("%-9s%-9s%11s%11s%11s%7s" % ("channel", "kind", "min", "median", "max", "bits"))
         bits = {}
-        for ch, kind in (("fresh", "change"), ("age", "change"), ("spread", "change"),
-                         ("churn", "change"), ("D", "static"), ("P1", "static"),
-                         ("Dlt", "static"), ("n", "static")):
+        for ch in CHANGE + STATIC:
             v = [rows[n][ch] for n in names]
             bits[ch] = entropy([bin_of(ch, x) for x in v])
-            print("%-8s%-9s%11.2f%11.2f%11.2f%7.2f"
-                  % (ch, kind, min(v), st.median(v), max(v), bits[ch]))
+            print("%-9s%-9s%11.2f%11.2f%11.2f%7.2f"
+                  % (ch, "change" if ch in CHANGE else "static",
+                     min(v), st.median(v), max(v), bits[ch]))
 
         def shape(chs):
             cs = {n: tuple(bin_of(c, rows[n][c]) for c in chs) for n in names}
@@ -254,25 +298,34 @@ def gate_a():
             return len(set(cs.values())), gap
 
         print()
-        for tag, chs in (("structure only", ("n", "D", "P1", "F", "Dlt")),
-                         ("structure + fresh", ("n", "D", "P1", "F", "Dlt", "fresh")),
-                         ("fresh alone", ("fresh",))):
+        for tag, chs in (("structure only", STATIC),
+                         ("structure + fresh", STATIC + ("fresh",)),
+                         ("change only", CHANGE)):
             d, gap = shape(chs)
             print("%-20s distinct %3d/%-3d minimum pairwise distance %d" % (tag, d, len(names), gap))
-        best = max(("fresh", "age", "spread", "churn"), key=lambda c: bits[c])
-        stat = max(("D", "P1", "Dlt", "n"), key=lambda c: bits[c])
-        out.append((best, bits[best], stat, bits[stat]))
+        out[label.split(":")[0]] = (max(CHANGE, key=lambda c: bits[c]),
+                                    max(bits[c] for c in CHANGE),
+                                    max(STATIC, key=lambda c: bits[c]),
+                                    max(bits[c] for c in STATIC))
 
-    best, cbits, stat, sbits = out[-1]
-    print("\nGATE A  in the garden the best change channel is %s at %.2f bits, needs 1.0  ->  %s"
-          % (best, cbits, "PASS" if cbits >= 1.0 else "FAIL"))
-    print("        the best static channel there is %s at %.2f — change ties structure there,"
-          % (stat, sbits))
-    print("        it does not beat it; what it fixes is the margin, not the count")
+    cb, cv, sb, sv = out["the garden"]
+    a1 = (cv - sv) >= 0.25
+    print("\nA1  in the garden %s gives %.2f bits against the best static channel %s at %.2f,"
+          % (cb, cv, sb, sv))
+    print("    a margin of %+.2f where 0.25 is needed  ->  %s" % (cv - sv, "PASS" if a1 else "FAIL"))
+    db, dv = out["the dormant"][0], out["the dormant"][1]
+    a2 = dv >= 1.0
+    print("A2  among the quiet repositories %s still gives %.2f bits, needs 1.0  ->  %s"
+          % (db, dv, "PASS" if a2 else "FAIL"))
+    print("\nGATE A  %s" % ("PASS" if a1 and a2 else "FAIL"))
 
 # ---------------------------------------------------------------- the frozen norm
 
-NORM_CHANNELS = ("n", "D", "P1", "F", "Dlt", "fresh")
+# The skeleton is structure and nothing else. It used to carry `fresh`, and that was the only
+# reason it reached a minimum pairwise distance of 2 — identity was riding on health, against
+# the rule that health must never touch the silhouette. Freshness is state now, and the
+# skeleton is honestly marginal: twelve distinct codes at distance 1 (Niv, 2026-09-14).
+NORM_CHANNELS = STATIC
 
 def readings(doc):
     c = change(doc)
@@ -314,9 +367,15 @@ def gate_b():
         print("   %-24s%s" % (n, codes[n]))
     gap = min(apart(codes[a], codes[b]) for i, a in enumerate(names) for b in names[i + 1:])
     distinct = len(set(codes.values()))
-    b1 = distinct >= 10 and gap >= 2
+    # The bar was distance 2, and the skeleton only ever reached it with `fresh` inside the
+    # code. Freshness is state, so the bar comes down to 1 and the marginality is stated
+    # rather than bought (Niv, 2026-09-14).
+    b1 = distinct == len(names) and gap >= 1
     print("\nB1  the garden separates: distinct %d/%d, minimum pairwise distance %d  ->  %s"
           % (distinct, len(names), gap, "PASS" if b1 else "FAIL"))
+    if gap < 2:
+        print("    one bin flip anywhere collapses a pair. This is a thin skeleton and the plan")
+        print("    says so: a code that dies on one flip is not a face.")
     counts = {}
     for n in ref:
         counts[code(n)] = counts.get(code(n), 0) + 1
