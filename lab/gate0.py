@@ -14,10 +14,10 @@ So the two conditions are the list alone and the list over the tree. Same panel,
 same reading. Only the layer behind the text changes.
 
   list    the file tree, the canvas hidden. Layout untouched, so the rows sit identically.
-  behind  the same file tree, with the drawing under it at 0.38 opacity, the inset dropped so
-          the drawing is no longer pushed out of the way, and a halo behind each row. The
-          product already floats the list over the canvas with a transparent background; what
-          the lab adds is the contrast and the centring, and it adds them at run time.
+  behind  the same file tree with the drawing under it. This is the product as it ships from
+          0.5.12: the list floats over the canvas, the drawing is no longer pushed aside, it
+          sits at --wm opacity (0.38 dark, 0.45 light) and every row carries a halo. The lab
+          adds nothing to this condition — it only takes the drawing away for the control.
 
 This is also the right way to face the one documented failure of this class of tool — subjects
 slower with the richer, more natural tree, the gap widening with branching factor, while
@@ -147,14 +147,10 @@ body{padding-top:56px}#treelist-toggle,.zoomctl{display:none!important}
    files are tracked and how many were touched, the stats line repeats it, and the count cards
    spell it out. The legend card stays, because a plant without it is a different test. */
 #stamp,#treestats,aside .card:nth-child(-n+3){display:none!important}
-/* The watermark treatment. The product already floats the list over the canvas with a
-   transparent background, but it pushes the drawing out of the list's way; this leaves the
-   drawing under the text at reduced contrast. The contrast and the halo behind the rows are
-   the treatment, and they are the lab's, not the product's (2026-09-14). */
+/* The watermark is the product's own now (0.5.12): the drawing lies under the list at --wm
+   opacity and is no longer pushed aside. All the lab does is take it away for the control,
+   and it takes it away with visibility so the rows do not move (2026-09-14). */
 body.g0-list #cv{visibility:hidden!important}
-body.g0-behind #cv{opacity:.38!important}
-body.g0-behind nav#treelist{max-width:60%!important}
-body.g0-behind nav#treelist .row{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
 </style>
 <div id="g0"><span id="g0n"></span><b id="g0q"></b><span id="g0o"></span></div>
 <script>
@@ -170,17 +166,6 @@ body.g0-behind nav#treelist .row{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)
  window.__G0START=next;})();
 </script>
 """
-
-
-# The drawing is pushed out of the list's way by treelist.inset(), and fitBox then holds it
-# against the right edge whenever it is wider than the box. A watermark wants neither, so the
-# lab stubs the inset and re-centres through VIEW, which is the pan the product already owns.
-INSET0 = """() => { treelist.inset = () => 0; relayout();
-  let lo = 1e9, hi = -1e9;
-  for (const g of HITS) { const xs = g.t === 'l' ? [g.x] : [g.x1, g.x2];
-    for (const x of xs) { if (x < lo) lo = x; if (x > hi) hi = x; } }
-  VIEW.x = cv.getBoundingClientRect().width / 2 - (lo + hi) / 2 * VIEW.s;
-  paint(); }"""
 
 
 def build(snap, condition, qs, where):
@@ -224,8 +209,6 @@ def sit(headed):
             pg.goto(path.as_uri())
             pg.wait_for_timeout(600)
             pg.evaluate("() => { treelist.mount(); }")
-            if b["condition"] == "behind":
-                pg.evaluate(INSET0)
             pg.wait_for_timeout(300)
             pg.evaluate("() => window.__G0START()")
             if not headed:
