@@ -1,68 +1,70 @@
-"""Gate 0 — does the plant beat the file list already on the screen beside it.
+"""Gate 0 — does the tree complete the file list, at no cost to reading it.
 
     python3 lab/gate0.py --dry            build every page, answer correctly, check the harness
     python3 lab/gate0.py --run            sit the gate, one block at a time, headed browser
     python3 lab/gate0.py --score FILE     the table and the verdict
 
-Every gate before this one is internal: whether the code separates, whether a channel adds
-bits, whether the drawing holds still. None of them can see the failure the literature has
-already documented — Cockburn & McKenzie 2000 found subjects *slower* with the richer, more
-natural tree, the gap widening with branching factor, while reporting it felt better
-(KNOWLEDGE_BASE.md D5). This gate is the answer to that, and it runs before anything is built
-on top of the plant, because it can void everything after it.
+The first version of this gate was a competition: plant against list, one panel or the other.
+That was the wrong question, and Niv said so (2026-09-14): he never expected the tree to beat
+the list, and half expected the opposite. What he expects is that the tree **completes** what
+the list under-serves at a glance — and that its final form is a watermark, the drawing lying
+behind the ordinary file tree rather than beside it.
 
-The baseline is not a new tool. It is the file list the product already draws beside the
-canvas: same data, same page, same reader. Only the panel changes.
+So the two conditions are the list alone and the list over the tree. Same panel, same rows,
+same reading. Only the layer behind the text changes.
+
+  list    the file tree, the canvas hidden. Layout untouched, so the rows sit identically.
+  behind  the same file tree, with the drawing under it at 0.38 opacity, the inset dropped so
+          the drawing is no longer pushed out of the way, and a halo behind each row. The
+          product already floats the list over the canvas with a transparent background; what
+          the lab adds is the contrast and the centring, and it adds them at run time.
+
+This is also the right way to face the one documented failure of this class of tool — subjects
+slower with the richer, more natural tree, the gap widening with branching factor, while
+reporting it felt better (KNOWLEDGE_BASE.md D5). That failure was a *replacement*. A layer that
+costs nothing is a different bet, and this gate measures both halves of it: what it adds, and
+what it costs.
 
 Pre-registered, 2026-09-14, before any trial was run:
 
-  Population  six repositories, frozen below, none of them the owner's own work and none of
-              them famous enough to answer from memory.
-  Design      each repository seen twice, once per condition, with disjoint question sets, in
-              a seeded order that never puts a repository's two blocks together.
+  Population  six repositories, frozen below, none of them Niv's own and none famous enough to
+              answer from memory: sinatra, Slim, quartznet, mdBook, chi, gson.
+  Design      each repository seen once per condition, with disjoint question sets, in a seeded
+              order that never puts a repository's two blocks together.
   Measure     milliseconds from the question appearing to the answer being clicked, taken by
-              the machine; correctness scored against the manifest. An observer's enthusiasm
-              cannot move either number, which is what makes N=1 worth running at all.
-  Asymmetry   stated rather than pretended away, because the first version of this gate hid
-              it. The list's rows carry numbers, and which number decides who is handed the
-              answer: a folder row shows a FILE COUNT, never a line count, and the root row
-              shows the repository's file count.
+              the machine; correctness scored against the manifest.
+  Asymmetry   the list's rows carry numbers, and which number decides who is handed the answer.
+              A folder row shows a FILE COUNT, never a line count; the root row shows the
+              repository's file count.
 
                 O1 most code by lines      the list does not state it: folders must be opened
                 O2 over half by lines      the list does not state it
                 O3 most changed lately     the list does not state it, and its folders start
-                                           closed, so it is the plant's easiest question
-                O4 how many files          THE LIST STATES IT, in the root row
+                                           closed
+                O4 how many files          the list states it, in the root row
                 P1 does a file exist       neither states it
                 P2 files directly inside   the list states it, in that folder's row
 
-  PASS        the plant is at least 20% faster by median on EACH of O1, O2 and O3 — every
-              overview question that is not already conceded — and the four-question overview
-              pool is no more than 10 points below the list on correctness.
-  FAIL        anything less. O4 is conceded to the list by construction and is excluded from
-              the speed rule; its correctness still counts.
-  VOID        plant correctness below 50% — the plant is not answering these questions and
-              the speed number means nothing. Also void on a --dry file.
-  Recorded    the two precise questions are not part of the verdict. C1 says the metaphor
-              loses there and the list should win; if the plant wins those too, the questions
-              were too easy and the gate is rerun, not passed.
+  GAIN        on O1, O2 and O3 — the three the list does not answer — the watermark is at least
+              20% faster on at least two of them.
+  COST        on O4, P1 and P2 — the three the list answers in a row — the watermark is no more
+              than 10% slower than the bare list on any of them.
+  PASS        gain and cost both met, and overview correctness no more than 10 points below the
+              bare list.
+  VOID        overview correctness under 50%, or a --dry file.
   Leaks       the stamp, the stats line and the three count cards are hidden in both
-              conditions. They state the file count and the touched count in words, which is
-              O4 and half of O3, and a question answered from a caption measures nothing.
-  Blinding    there is none, and none is possible: the condition is the stimulus. The machine
+              conditions. They state the file count and the touched count in words.
+  Blinding    there is none and none is possible: the condition is the stimulus. The machine
               takes the time and the manifest scores the answer, so the observer cannot report
               a number he prefers — but he can trade speed for accuracy, and he wants one
-              result. This is the bias KNOWLEDGE_BASE.md C1 names in CodeCity, where the
-              tool's own author was one of the experimenters. n=1 with 3 trials per question
-              per panel, and no variance estimate: a pass here is a reason to run a real
-              study, never a result.
+              result. n=1, three trials per question per condition, no variance estimate: a
+              pass is a reason to run a real study, never a result.
 
-  Expected, written before any trial and revised twice — once after looking at what the list
-  shows, once after an adversarial review found the first pass rule rigged: the plant takes
-  O1, O2 and O3, the list takes O4 and both precise questions. Under the per-question rule
-  the prediction is a PASS, and that prediction is worth much less than the earlier one,
-  because the three questions the plant must win are the three the list does not answer in a
-  row. What the gate can still show is the size of the margin and whether correctness holds.
+  Expected, before any trial: a gain on O1 and O2, because canopy mass is what the list makes
+  you open folders to see, and on O3 because the state colours survive dimming better than the
+  wood does. Little or no cost, because the text layer is unchanged and the halo protects it.
+  A cost that does appear is the finding that matters most: a watermark that distracts is worse
+  than no watermark, however pretty.
 """
 
 import argparse, json, pathlib, random, statistics as st, sys, time
@@ -140,14 +142,19 @@ BAR = """
  padding:10px 14px;font:15px system-ui;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #g0 b{font-weight:600}#g0 button{font:14px system-ui;padding:6px 12px;border-radius:6px;
  border:1px solid #555;background:#2a2a31;color:#eee;cursor:pointer}#g0 button:hover{background:#3a3a44}
-body{padding-top:56px}body.g0-plant #treelist-toggle{display:none!important}
-/* both panels lose the chrome that answers the questions outright: the stamp says how many
+body{padding-top:56px}#treelist-toggle,.zoomctl{display:none!important}
+/* Both conditions lose the chrome that answers the questions outright: the stamp says how many
    files are tracked and how many were touched, the stats line repeats it, and the count cards
    spell it out. The legend card stays, because a plant without it is a different test. */
 #stamp,#treestats,aside .card:nth-child(-n+3){display:none!important}
-body.g0-list #cv,body.g0-list .zoomctl,body.g0-list #treelist-toggle{display:none!important}
-body.g0-list nav#treelist{position:static!important;width:auto!important;max-width:none!important;
- height:auto!important;max-height:none!important;inset:auto!important}
+/* The watermark treatment. The product already floats the list over the canvas with a
+   transparent background, but it pushes the drawing out of the list's way; this leaves the
+   drawing under the text at reduced contrast. The contrast and the halo behind the rows are
+   the treatment, and they are the lab's, not the product's (2026-09-14). */
+body.g0-list #cv{visibility:hidden!important}
+body.g0-behind #cv{opacity:.38!important}
+body.g0-behind nav#treelist{max-width:60%!important}
+body.g0-behind nav#treelist .row{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
 </style>
 <div id="g0"><span id="g0n"></span><b id="g0q"></b><span id="g0o"></span></div>
 <script>
@@ -163,6 +170,17 @@ body.g0-list nav#treelist{position:static!important;width:auto!important;max-wid
  window.__G0START=next;})();
 </script>
 """
+
+
+# The drawing is pushed out of the list's way by treelist.inset(), and fitBox then holds it
+# against the right edge whenever it is wider than the box. A watermark wants neither, so the
+# lab stubs the inset and re-centres through VIEW, which is the pan the product already owns.
+INSET0 = """() => { treelist.inset = () => 0; relayout();
+  let lo = 1e9, hi = -1e9;
+  for (const g of HITS) { const xs = g.t === 'l' ? [g.x] : [g.x1, g.x2];
+    for (const x of xs) { if (x < lo) lo = x; if (x > hi) hi = x; } }
+  VIEW.x = cv.getBoundingClientRect().width / 2 - (lo + hi) / 2 * VIEW.s;
+  paint(); }"""
 
 
 def build(snap, condition, qs, where):
@@ -184,8 +202,8 @@ def blocks():
         qs = questions(snap, random.Random(SEED + i))
         # the set has to follow the condition, not the block order, or every question is asked
         # of one panel only and there is nothing to compare (2026-09-14)
-        for cond in (("plant", "list") if i % 2 == 0 else ("list", "plant")):
-            which = SETS[(i + (0 if cond == "plant" else 1)) % 2]
+        for cond in (("behind", "list") if i % 2 == 0 else ("list", "behind")):
+            which = SETS[(i + (0 if cond == "behind" else 1)) % 2]
             plan.append({"repo": name, "condition": cond, "snap": snap,
                          "questions": [qs[k] for k in which]})
     rng.shuffle(plan)
@@ -205,8 +223,10 @@ def sit(headed):
             pg = br.new_page(viewport={"width": 1280, "height": 900}, color_scheme="dark")
             pg.goto(path.as_uri())
             pg.wait_for_timeout(600)
-            pg.evaluate("() => { treelist.%s(); }" % ("mount" if b["condition"] == "list" else "unmount"))
-            pg.wait_for_timeout(200)
+            pg.evaluate("() => { treelist.mount(); }")
+            if b["condition"] == "behind":
+                pg.evaluate(INSET0)
+            pg.wait_for_timeout(300)
             pg.evaluate("() => window.__G0START()")
             if not headed:
                 for q in b["questions"]:
@@ -233,7 +253,7 @@ def score(path):
     print("%-10s%-8s%6s%10s%9s" % ("questions", "panel", "n", "median ms", "correct"))
     stat = {}
     for kind in ("overview", "precise"):
-        for cond in ("plant", "list"):
+        for cond in ("behind", "list"):
             g = cut(kind, cond)
             if not g:
                 continue
@@ -241,22 +261,28 @@ def score(path):
             acc = sum(1 for r in g if r["right"]) / len(g)
             stat[(kind, cond)] = (med, acc, len(g))
             print("%-10s%-8s%6d%10.0f%8.0f%%" % (kind, cond, len(g), med, 100 * acc))
-    if ("overview", "plant") not in stat or ("overview", "list") not in stat:
+    if ("overview", "behind") not in stat or ("overview", "list") not in stat:
         raise SystemExit("both panels are needed for a verdict")
-    print("\n%-4s%10s%10s%10s%9s" % ("", "plant ms", "list ms", "faster", "counts"))
-    decided = True
+    print("\n%-4s%12s%10s%10s%22s" % ("", "watermark", "list", "faster", "what it decides"))
+    gains, costs = [], []
     for qid in ("O1", "O2", "O3", "O4", "P1", "P2"):
-        a, b = per(qid, "plant"), per(qid, "list")
+        a, b = per(qid, "behind"), per(qid, "list")
         if not a or not b:
             continue
         pm, lm = st.median(r["ms"] for r in a), st.median(r["ms"] for r in b)
-        gain = 100 * (1 - pm / lm)
-        counts = qid in ("O1", "O2", "O3")
-        if counts and gain < 20:
-            decided = False
-        print("%-4s%10.0f%10.0f%9.0f%%%9s" % (qid, pm, lm, gain, "yes" if counts else "-"))
-    pa, la = stat[("overview", "plant")][1], stat[("overview", "list")][1]
-    print("\n    overview correctness: plant %.0f%%, list %.0f%% (%+.0f points)"
+        faster = 100 * (1 - pm / lm)
+        adds = qid in ("O1", "O2", "O3")
+        (gains if adds else costs).append(faster)
+        print("%-4s%12.0f%10.0f%9.0f%%%22s"
+              % (qid, pm, lm, faster, "the gain" if adds else "the cost"))
+    gain_ok = sum(1 for g in gains if g >= 20) >= 2
+    cost_ok = all(c >= -10 for c in costs)
+    print("\n    gain: %d of %d questions the list does not answer are 20%% faster, needs 2"
+          % (sum(1 for g in gains if g >= 20), len(gains)))
+    print("    cost: worst slowdown on the ones it does answer is %.0f%%, ceiling 10%%"
+          % max(0.0, -min(costs) if costs else 0.0))
+    pa, la = stat[("overview", "behind")][1], stat[("overview", "list")][1]
+    print("\n    overview correctness: watermark %.0f%%, list %.0f%% (%+.0f points)"
           % (100 * pa, 100 * la, 100 * (pa - la)))
     if dry:
         print("\nGATE 0  VOID — this is a --dry file: the harness answered itself, correctly"
@@ -265,9 +291,9 @@ def score(path):
     if pa < 0.5:
         print("\nGATE 0  VOID — the plant answered %.0f%% of the overview questions" % (100 * pa))
         return
-    ok = decided and (pa - la) >= -0.10
-    print("\nGATE 0  %s — pass needs 20%% faster on each of O1, O2 and O3, and overview"
-          " correctness no more than 10 points below the list" % ("PASS" if ok else "FAIL"))
+    ok = gain_ok and cost_ok and (pa - la) >= -0.10
+    print("\nGATE 0  %s — the tree has to add something the list does not give, and cost"
+          " nothing where the list already answers" % ("PASS" if ok else "FAIL"))
 
 
 def main():
