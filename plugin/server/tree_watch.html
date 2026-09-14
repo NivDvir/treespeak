@@ -189,7 +189,10 @@ function hilite(){if(!HOVER)return;const rp=FOCUS||'',tp=HOVER.t==='l'?dirOf(HOV
   for(const g of HITS)if(g.t==='b'&&(g.p===rp||tp===g.p||tp.startsWith(g.p+'/'))){const x1=g.x1*VIEW.s+VIEW.x,y1=g.y1*VIEW.s+VIEW.y,x2=g.x2*VIEW.s+VIEW.x,y2=g.y2*VIEW.s+VIEW.y;X.beginPath();X.moveTo(x1,y1);X.lineTo(x2,y2);X.globalAlpha=0.3;X.lineWidth=(g.w+6)*VIEW.s;X.stroke();X.globalAlpha=1;X.lineWidth=Math.min(2.2,g.w*0.5+0.6)*VIEW.s;X.stroke();}
   X.lineWidth=1.6*VIEW.s;X.beginPath();const hx=HOVER.t==='l'?HOVER.x:HOVER.x2,hy=HOVER.t==='l'?HOVER.y:HOVER.y2;X.arc(hx*VIEW.s+VIEW.x,hy*VIEW.s+VIEW.y,(HOVER.t==='l'?HOVER.r*2.4:5)*VIEW.s,0,TAU);X.stroke();}
 function paint(){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,DPR,0,0);X.clearRect(0,0,r.width,r.height);if(BASE){X.setTransform(DPR*VIEW.s,0,0,DPR*VIEW.s,DPR*VIEW.x,DPR*VIEW.y);X.drawImage(BASE,0,0,r.width,r.height);X.setTransform(DPR,0,0,DPR,0,0);}halos();hilite();}
-function relayout(){if(!DATA)return;const r=cv.getBoundingClientRect();W=Math.max(240,r.width);H=Math.max(240,r.height);DPR=devicePixelRatio||1;
+// stagger's factors are scratch for one layout, and reflow already threw them away; a direct
+// relayout did not, so it resumed a relaxation the cap had left unfinished and the same snapshot
+// drew differently every pass (2026-09-14)
+function relayout(){if(!DATA)return;LENF=new Map();const r=cv.getBoundingClientRect();W=Math.max(240,r.width);H=Math.max(240,r.height);DPR=devicePixelRatio||1;
   cv.width=W*DPR;cv.height=H*DPR;CC={wood:cssv('wood'),accent:cssv('orange')};for(const k in KEY)CC[k]=cssv(KEY[k]);
   TREE=build(DATA.files);let root=sub(TREE,FOCUS);if(!root){FOCUS=null;root=TREE;}
   LSTAT={hit:0,total:0};let s=SCALE_SEED,out=[];
@@ -227,7 +230,7 @@ function aside(){const s=stats(DATA.files);let h='';for(const k of ORDER)if(k in
   document.getElementById('since').innerHTML='<span>added</span><b>'+(s.A||0)+'</b><span>modified</span><b>'+(s.M||0)+'</b><span>deleted</span><b>'+(s.D||0)+'</b><span>tree</span><b>'+DATA.tracked+' files, was '+DATA.start_tracked+'</b>';
   document.getElementById('recent').innerHTML=DATA.files.filter(f=>age(f)<60).sort((a,b)=>b.mt-a.mt).slice(0,12).map(f=>'<li><button data-p="'+esc(dirOf(f.p))+'" title="'+esc(f.p)+'">'+esc(f.p.split('/').pop())+'</button><span class="age">'+ago(age(f))+'</span></li>').join('');
   document.getElementById('stamp').textContent='snapshot '+fmt(DATA.generated)+' · '+DATA.tracked+' tracked · '+DATA.changed+' touched since '+fmt(DATA.start);}
-function setFocus(p){FOCUS=p||null;TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();LENF=new Map();relayout();}
+function setFocus(p){FOCUS=p||null;TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();relayout();}
 const ZOOM_MIN=0.5,ZOOM_MAX=8,ZOOM_STEP=1.25;
 function zoomTo(ns,sx,sy){ns=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,ns));const s0=VIEW.s;VIEW.x=sx-(sx-VIEW.x)/s0*ns;VIEW.y=sy-(sy-VIEW.y)/s0*ns;VIEW.s=ns;paint();}
 function zoomBy(f,sx,sy){zoomTo(VIEW.s*f,sx,sy);}
@@ -253,7 +256,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('nav.crumb [data-
 addEventListener('keydown',e=>{if(e.key==='Escape'){setFocus(FOCUS?dirOf(FOCUS):null);}
   else if(e.key==='Tab'){const bs=HITS.filter(g=>g.t==='b'||g.t==='g');if(!bs.length)return;e.preventDefault();TABI=(TABI+(e.shiftKey?-1:1)+bs.length)%bs.length;const a=anchorOf(bs[TABI]);hover(bs[TABI],a.x,a.y);}
   else if(document.activeElement===cv&&(e.key==='+'||e.key==='=')){zoomBy(ZOOM_STEP,W/2,H/2);}else if(document.activeElement===cv&&e.key==='-'){zoomBy(1/ZOOM_STEP,W/2,H/2);}else if(document.activeElement===cv&&e.key==='0'){resetView();}});
-function reflow(){LCACHE=new Map();LENF=new Map();relayout();}
+function reflow(){LCACHE=new Map();relayout();}
 addEventListener('resize',reflow);
 function indexHits(){HIT_AT=new Map();TWIG_OF=new Map();FILE_AT=new Map(DATA.files.map(f=>[f.p,f]));
   for(const g of HITS){if(g.t==='g')for(const f of g.files)TWIG_OF.set(f.p,g);else HIT_AT.set(g.p,g);}}

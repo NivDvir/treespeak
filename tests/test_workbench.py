@@ -87,11 +87,9 @@ def bitmap(pg):
 def box(pg):
     return pg.evaluate("() => {const b=cv.getBoundingClientRect();return [b.x,b.y,b.width,b.height,cv.width,cv.height];}")
 
-# The product's own defect, found while widening the corpus: relayout feeds its own input.
-# Each pass rescales leaf lengths that were already clamped, so twelve passes over one snapshot
-# give twelve different canvases and never settle. It shows up here because the workbench used
-# to spend one pass the product had not. Waiting on Niv, since the file is his (2026-09-14).
-@pytest.mark.xfail(strict=True, reason="relayout is not a fixed point on a dense tree")
+# relayout used to feed its own input: stagger's factors survived the call, so a second pass
+# resumed a relaxation that never converges and the same snapshot drew differently every time
+# (2026-09-14)
 def test_a_second_relayout_draws_the_same_thing(browser, tmp_path):
     product = built(tmp_path)[0]
     pg, errs = opened(browser, product)
@@ -145,9 +143,6 @@ def test_an_argument_changes_the_drawing(browser, tmp_path):
     pg.close()
     assert not errs1 and not errs, (errs1, errs)
 
-# the argument goes back, and the recipe goes back; only the pixels cannot, because every
-# intervening pass moved them. Same defect as above, same owner (2026-09-14)
-@pytest.mark.xfail(strict=True, reason="relayout is not a fixed point on a dense tree")
 def test_reset_puts_the_drawing_back(browser, tmp_path):
     product, bench = built(tmp_path)
     one, errs1 = opened(browser, product)
