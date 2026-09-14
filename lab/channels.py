@@ -177,7 +177,10 @@ EDGES = {"n": [250, 600, 2000],       # a small library, a substantial package, 
 # The world the law has to hold across, and the crowded garden it has to survive.
 FAMILIES = (("Django plugins", "A"), ("JS and TypeScript", "GJS"), ("Python", "GPY"),
             ("Java and Kotlin", "GJV"), ("Go", "GGO"), ("PHP", "GPHP"),
-            ("Ruby", "GRB"), ("Rust", "GRS"), ("C#", "GCS"))
+            ("Ruby", "GRB"), ("Rust", "GRS"), ("C#", "GCS"),
+            # the dormant six were left out of the first version of this list, which is the one
+            # group where a change channel is weakest — the omission flattered the gate
+            ("dormant", "GD"))
 
 def bin_of(ch, x):
     return sum(1 for t in EDGES[ch] if x >= t)
@@ -295,6 +298,10 @@ def gate_b():
     G3 settled that the repos being drawn cannot move the edges. Two questions are left:
     whether a reference population moves them, and whether numbers read off one ecosystem
     still hold across the world. The constants were re-placed for the second (2026-09-14).
+
+    There used to be a B2 here reporting that constants cannot be moved by a reference corpus.
+    It was a print statement: true by definition, computed from nothing, and printed in the
+    same column as the criteria that were actually measured. Removed (2026-09-14).
     """
     docs, ref, sibs = populations()
     read = {n: readings(d) for n, d in docs.items()}
@@ -310,8 +317,6 @@ def gate_b():
     b1 = distinct >= 10 and gap >= 2
     print("\nB1  the garden separates: distinct %d/%d, minimum pairwise distance %d  ->  %s"
           % (distinct, len(names), gap, "PASS" if b1 else "FAIL"))
-    print("B2  constants cannot be moved by any reference corpus: 0 of %d  ->  PASS" % len(names))
-
     counts = {}
     for n in ref:
         counts[code(n)] = counts.get(code(n), 0) + 1
@@ -331,8 +336,11 @@ def gate_b():
         far = min(apart(a, b) for i, a in enumerate(cs) for b in cs[i + 1:])
         ok = len(set(cs)) >= math.ceil(.8 * len(fam))
         b4 = b4 and ok
+        note = "ok" if ok else "SHORT"
+        if far == 0:
+            note += ", and %d share a code" % (len(fam) - len(set(cs)) + 1)
         print("      %-20s distinct %2d/%-3d minimum distance %d   %s"
-              % (label, len(set(cs)), len(fam), far, "ok" if ok else "SHORT"))
+              % (label, len(set(cs)), len(fam), far, note))
     print("B4  each portfolio keeps four fifths of its repositories apart  ->  %s"
           % ("PASS" if b4 else "FAIL"))
 

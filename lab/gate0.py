@@ -23,23 +23,46 @@ Pre-registered, 2026-09-14, before any trial was run:
   Measure     milliseconds from the question appearing to the answer being clicked, taken by
               the machine; correctness scored against the manifest. An observer's enthusiasm
               cannot move either number, which is what makes N=1 worth running at all.
-  PASS        on the four overview questions pooled: the plant is at least 20% faster by
-              median, and its correctness is no more than 10 points below the list's.
-  FAIL        the plant is slower, or more than 10 points worse.
+  Asymmetry   stated rather than pretended away, because the first version of this gate hid
+              it. The list's rows carry numbers, and which number decides who is handed the
+              answer: a folder row shows a FILE COUNT, never a line count, and the root row
+              shows the repository's file count.
+
+                O1 most code by lines      the list does not state it: folders must be opened
+                O2 over half by lines      the list does not state it
+                O3 most changed lately     the list does not state it, and its folders start
+                                           closed, so it is the plant's easiest question
+                O4 how many files          THE LIST STATES IT, in the root row
+                P1 does a file exist       neither states it
+                P2 files directly inside   the list states it, in that folder's row
+
+  PASS        the plant is at least 20% faster by median on EACH of O1, O2 and O3 — every
+              overview question that is not already conceded — and the four-question overview
+              pool is no more than 10 points below the list on correctness.
+  FAIL        anything less. O4 is conceded to the list by construction and is excluded from
+              the speed rule; its correctness still counts.
   VOID        plant correctness below 50% — the plant is not answering these questions and
-              the speed number means nothing.
+              the speed number means nothing. Also void on a --dry file.
   Recorded    the two precise questions are not part of the verdict. C1 says the metaphor
               loses there and the list should win; if the plant wins those too, the questions
               were too easy and the gate is rerun, not passed.
   Leaks       the stamp, the stats line and the three count cards are hidden in both
               conditions. They state the file count and the touched count in words, which is
               O4 and half of O3, and a question answered from a caption measures nothing.
+  Blinding    there is none, and none is possible: the condition is the stimulus. The machine
+              takes the time and the manifest scores the answer, so the observer cannot report
+              a number he prefers — but he can trade speed for accuracy, and he wants one
+              result. This is the bias KNOWLEDGE_BASE.md C1 names in CodeCity, where the
+              tool's own author was one of the experimenters. n=1 with 3 trials per question
+              per panel, and no variance estimate: a pass here is a reason to run a real
+              study, never a result.
 
-  Expected, written before the run and revised once, before any trial, after looking at what
-  the list actually shows: plant clearly faster on O1 and O2, level on O3, and BEATEN on O4,
-  because the list's root row states the file count while the plant can only be estimated.
-  Both precise questions to the list. Pooled overview near +10%, which is a predicted FAIL
-  against the 20% bar. The bar stays: "at a glance" is not earned at ten percent.
+  Expected, written before any trial and revised twice — once after looking at what the list
+  shows, once after an adversarial review found the first pass rule rigged: the plant takes
+  O1, O2 and O3, the list takes O4 and both precise questions. Under the per-question rule
+  the prediction is a PASS, and that prediction is worth much less than the earlier one,
+  because the three questions the plant must win are the three the list does not answer in a
+  row. What the gate can still show is the size of the margin and whether correctness holds.
 """
 
 import argparse, json, pathlib, random, statistics as st, sys, time
@@ -194,15 +217,19 @@ def sit(headed):
             pg.close()
     where.mkdir(parents=True, exist_ok=True)
     out = where / "answers.json"
-    out.write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    out.write_text(json.dumps({"dry": not headed, "answers": rows}, indent=1), encoding="utf-8")
     print("%d answers in %s" % (len(rows), out))
     return out
 
 
 def score(path):
-    rows = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    doc = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    dry = isinstance(doc, dict) and doc.get("dry")
+    rows = doc["answers"] if isinstance(doc, dict) else doc
     def cut(kind, cond):
         return [r for r in rows if r["kind"] == kind and r["condition"] == cond]
+    def per(qid, cond):
+        return [r for r in rows if r["id"] == qid and r["condition"] == cond]
     print("%-10s%-8s%6s%10s%9s" % ("questions", "panel", "n", "median ms", "correct"))
     stat = {}
     for kind in ("overview", "precise"):
@@ -216,16 +243,31 @@ def score(path):
             print("%-10s%-8s%6d%10.0f%8.0f%%" % (kind, cond, len(g), med, 100 * acc))
     if ("overview", "plant") not in stat or ("overview", "list") not in stat:
         raise SystemExit("both panels are needed for a verdict")
-    pm, pa, _ = stat[("overview", "plant")]
-    lm, la, _ = stat[("overview", "list")]
-    faster = 100 * (1 - pm / lm)
-    print("\n    overview: the plant is %.0f%% %s, correctness %+.0f points"
-          % (abs(faster), "faster" if faster > 0 else "SLOWER", 100 * (pa - la)))
+    print("\n%-4s%10s%10s%10s%9s" % ("", "plant ms", "list ms", "faster", "counts"))
+    decided = True
+    for qid in ("O1", "O2", "O3", "O4", "P1", "P2"):
+        a, b = per(qid, "plant"), per(qid, "list")
+        if not a or not b:
+            continue
+        pm, lm = st.median(r["ms"] for r in a), st.median(r["ms"] for r in b)
+        gain = 100 * (1 - pm / lm)
+        counts = qid in ("O1", "O2", "O3")
+        if counts and gain < 20:
+            decided = False
+        print("%-4s%10.0f%10.0f%9.0f%%%9s" % (qid, pm, lm, gain, "yes" if counts else "-"))
+    pa, la = stat[("overview", "plant")][1], stat[("overview", "list")][1]
+    print("\n    overview correctness: plant %.0f%%, list %.0f%% (%+.0f points)"
+          % (100 * pa, 100 * la, 100 * (pa - la)))
+    if dry:
+        print("\nGATE 0  VOID — this is a --dry file: the harness answered itself, correctly"
+              " and instantly")
+        return
     if pa < 0.5:
         print("\nGATE 0  VOID — the plant answered %.0f%% of the overview questions" % (100 * pa))
         return
-    ok = faster >= 20 and (pa - la) >= -0.10
-    print("\nGATE 0  %s — pass needs 20%% faster and no more than 10 points worse" % ("PASS" if ok else "FAIL"))
+    ok = decided and (pa - la) >= -0.10
+    print("\nGATE 0  %s — pass needs 20%% faster on each of O1, O2 and O3, and overview"
+          " correctness no more than 10 points below the list" % ("PASS" if ok else "FAIL"))
 
 
 def main():
