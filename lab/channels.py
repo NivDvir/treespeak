@@ -4,6 +4,7 @@
     python3 lab/channels.py --e1            do twelve sibling repos get twelve codes
     python3 lab/channels.py --e2            does the declared-pairing channel survive
     python3 lab/channels.py --g3 <name>     does a thirteenth sibling move the other twelve
+    python3 lab/channels.py --gatea         does change carry what structure cannot
 
 Reads lab/corpus2 (manifests: path, lines) and lab/corpus (full snapshots). Both carry
 files[].p and files[].ln, which is all any channel here needs. No browser.
@@ -101,13 +102,11 @@ BINS = (("absent", 0.05), ("present", 0.30), ("pervasive", 1.01))
 
 # ---------------------------------------------------------------- transparency
 
-# five hues, not seven: that is the ceiling measured at dE2000 >= 20 under normal vision,
-# deuteranopia and protanopia at once. Every value checked against the technology's own
-# brand page; the asserted #2B2B2B for Rust was invented, it is orange (2026-09-13)
-HUES = {"Python": "#FFD43B", "JS/TS": "#3178C6", "Java/Kotlin": "#E76F00",
-        "Go": "#00ADD8", "Rust": "#D34516"}
-ACHROMATIC = "#6B7280"          # anything outside the five
-
+# No hue here. Five language brand colours were mapped to five languages after the audit
+# reported "5 hues survive" — but that clique was chosen by distance, not by meaning, and the
+# five languages do not separate: Java against Rust is dE2000 9.2 under deuteranopia against
+# a floor of 20. Restricted to language brand colours only four separate at all, and JS/TS
+# and Java are not among them. Language is going to form instead (2026-09-14)
 LANGS = {".py": "Python", ".pyi": "Python",
          ".js": "JS/TS", ".jsx": "JS/TS", ".mjs": "JS/TS", ".cjs": "JS/TS",
          ".ts": "JS/TS", ".tsx": "JS/TS", ".vue": "JS/TS",
@@ -134,12 +133,11 @@ def language(files):
             mass[lang] = mass.get(lang, 0) + (f.get("ln") or 0)
     total = sum(mass.values())
     if not total:
-        return {"lang": None, "share": 0.0, "purity": 0.0, "hue": ACHROMATIC, "mix": {}}
+        return {"lang": None, "share": 0.0, "purity": 0.0, "mix": {}}
     top = max(mass, key=mass.get)
     # Herfindahl: 1.0 is a single language, and it falls as the mass spreads
     purity = sum((v / total) ** 2 for v in mass.values())
     return {"lang": top, "share": mass[top] / total, "purity": purity,
-            "hue": HUES.get(top, ACHROMATIC),
             "mix": {k: round(v / total, 3) for k, v in sorted(mass.items(), key=lambda kv: -kv[1])[:4]}}
 
 def stack(files):
@@ -154,6 +152,91 @@ def stack(files):
 
 def pair_bin(frac):
     return next(name for name, top in BINS if frac < top)
+
+# ---------------------------------------------------------------- change
+
+DAY = 86400.0
+
+# Fixed edges, chosen for meaning. Quantile edges over twelve repos return about 2 bits
+# whatever the data, so they would have manufactured a pass (2026-09-14).
+EDGES = {"n": [200, 330, 500], "D": [-.7, -.3, .1], "P1": [.45, .55, .65],
+         "F": [2.5, 3.5, 5], "Dlt": [-.3, -.15, 0],
+         "fresh": [.10, .30, .60], "age": [30, 180, 730], "churn": [.30, .50, .70],
+         "spread": [90, 400, 1200]}
+
+def change(doc):
+    """What has been happening here. Needs lab/fetch_history.py to have run: a clone
+    rewrites every mtime, so the dates come from git log, and age is measured against the
+    repo's own newest commit so a manifest keeps reporting the same numbers."""
+    dated = [f for f in doc["files"] if "mt" in f]
+    if not dated or not doc.get("head_time"):
+        return None
+    ages = [(doc["head_time"] - f["mt"]) / DAY for f in dated]
+    work = {}
+    for f in dated:
+        top = f["p"].split("/")[0] if "/" in f["p"] else "(root)"
+        work[top] = work.get(top, 0) + f.get("ch", 0)
+    total = sum(work.values()) or 1
+    q = st.quantiles(ages, n=4) if len(ages) > 3 else [0, 0, 0]
+    return {"age": st.median(ages),
+            "fresh": sum(1 for a in ages if a <= 90) / len(ages),
+            "churn": sum((v / total) ** 2 for v in work.values()),
+            "spread": q[2] - q[0]}
+
+def dated_siblings():
+    out = {}
+    for path in sorted(CORPUS2.glob("*.json")):
+        if path.stem == "index":
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if change(doc):
+            out[doc.get("name") or path.stem] = doc
+    return out
+
+def entropy(labels):
+    n = len(labels)
+    counts = {}
+    for x in labels:
+        counts[x] = counts.get(x, 0) + 1
+    return -sum((v / n) * math.log2(v / n) for v in counts.values())
+
+def gate_a():
+    docs = dated_siblings()
+    if len(docs) < 2:
+        raise SystemExit("no dated manifests — run lab/fetch_history.py --group A first")
+    rows = {n: dict(change(d), **metrics(d["files"])) for n, d in docs.items()}
+    names = sorted(rows)
+    fixed = lambda c, x: sum(1 for t in EDGES[c] if x >= t)
+
+    print("%-8s%-9s%11s%11s%11s%7s" % ("channel", "kind", "min", "median", "max", "bits"))
+    bits = {}
+    for ch, kind in (("fresh", "change"), ("age", "change"), ("spread", "change"),
+                     ("churn", "change"), ("D", "static"), ("P1", "static"),
+                     ("Dlt", "static"), ("n", "static")):
+        v = [rows[n][ch] for n in names]
+        bits[ch] = entropy([fixed(ch, x) for x in v])
+        print("%-8s%-9s%11.2f%11.2f%11.2f%7.2f"
+              % (ch, kind, min(v), st.median(v), max(v), bits[ch]))
+
+    code = lambda n, chs: tuple(fixed(c, rows[n][c]) for c in chs)
+    def shape(chs):
+        cs = {n: code(n, chs) for n in names}
+        gap = min(apart(cs[a], cs[b]) for i, a in enumerate(names) for b in names[i + 1:])
+        return len(set(cs.values())), gap
+
+    print()
+    for label, chs in (("structure only", ("n", "D", "P1", "F", "Dlt")),
+                       ("structure + fresh", ("n", "D", "P1", "F", "Dlt", "fresh")),
+                       ("fresh alone", ("fresh",))):
+        d, gap = shape(chs)
+        print("%-20s distinct %2d/%d   minimum pairwise distance %d" % (label, d, len(names), gap))
+
+    best = max(("fresh", "age", "spread", "churn"), key=lambda c: bits[c])
+    stat = max(("D", "P1", "Dlt", "n"), key=lambda c: bits[c])
+    print("\nGATE A  best change channel %s at %.2f bits, needs 1.0  ->  %s"
+          % (best, bits[best], "PASS" if bits[best] >= 1.0 else "FAIL"))
+    print("        best static channel %s at %.2f bits — change ties structure, it does not beat it"
+          % (stat, bits[stat]))
 
 # ---------------------------------------------------------------- loading
 
@@ -218,11 +301,11 @@ def table(pool):
 
 def species(pool):
     """What the first glance is meant to deliver: what this repo is made of."""
-    print("%-24s%-13s%7s%8s  %-9s %s" % ("repo", "language", "share", "purity", "hue", "stack"))
+    print("%-24s%-13s%7s%8s  %s" % ("repo", "language", "share", "purity", "stack"))
     for name in sorted(pool):
         g = language(pool[name])
-        print("%-24s%-13s%6.0f%%%8.2f  %-9s %s"
-              % (name, g["lang"] or "-", 100 * g["share"], g["purity"], g["hue"],
+        print("%-24s%-13s%6.0f%%%8.2f  %s"
+              % (name, g["lang"] or "-", 100 * g["share"], g["purity"],
                  ", ".join(stack(pool[name])) or "-"))
 
 def e1(extra=None, quiet=False, local=False):
@@ -319,13 +402,16 @@ def g3(name, local=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--species", action="store_true")
+    ap.add_argument("--gatea", action="store_true")
     ap.add_argument("--e1", action="store_true")
     ap.add_argument("--e2", action="store_true")
     ap.add_argument("--g3", metavar="NAME")
     ap.add_argument("--local", action="store_true",
                     help="bin edges from the repos at hand, not from the reference corpus")
     args = ap.parse_args()
-    if args.species:
+    if args.gatea:
+        gate_a()
+    elif args.species:
         species(everything())
     elif args.g3:
         g3(args.g3, args.local)
