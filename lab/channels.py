@@ -6,6 +6,7 @@
     python3 lab/channels.py --g3 <name>     does a thirteenth sibling move the other twelve
     python3 lab/channels.py --gatea         does change carry what structure cannot
     python3 lab/channels.py --gateb         does a frozen reference norm hold
+    python3 lab/channels.py --gatec         does the state bin say anything the skeleton does not
 
 Reads lab/corpus2 (manifests: path, lines) and lab/corpus (full snapshots). Both carry
 files[].p and files[].ln, which is all any channel here needs. No browser.
@@ -419,6 +420,74 @@ def gate_b():
 
     print("\nGATE B  %s" % ("PASS" if b1 and b3 and b4 else "FAIL"))
 
+# ---------------------------------------------------------------- colour as state
+
+def cond_entropy(pairs):
+    """H(Y | X) in bits, by plug-in over the (x, y) pairs given: each x's share times the
+    entropy of the y's seen under it. With n points and k distinct x, at most n - k bits of
+    structure can show, so the figure is only as honest as the count of x's with company."""
+    by = {}
+    for x, y in pairs:
+        by.setdefault(x, []).append(y)
+    n = len(pairs) or 1
+    return sum(len(ys) / n * entropy(ys) for ys in by.values())
+
+STAGE_C_CANDIDATE = "recency"
+
+def gate_c():
+    """Does the state channel colour would carry say anything the skeleton does not?
+
+    The first Redundancy Bar conditioned on the file name, a unique key, and so was identically
+    zero for everything. Rebuilt (Niv, 2026-09-14): H(colour bin | shape code) >= 0.5 bits over
+    the 110-repo corpus, the shape code being the quantised structural tuple (n, D, P1, F, Dlt)
+    the skeleton already draws, the colour bin the quantised state channel, both read against the
+    frozen EDGES, and the estimate a plug-in conditional entropy with the counts printed beside it.
+
+    The candidate is `recency`: Gate A left it standing on A2, the dormant six, where every
+    other change channel gave 0.00. The other four are reported beside it, and the verdict is
+    ruled on the candidate alone, because a bar that takes the best of five is the bar Gate A
+    had to be rebuilt to remove.
+
+    Predicted before the run (2026-10-07): the plug-in estimate is degenerate. 92 of the 110
+    shape codes are singletons, so a code is nearly a unique key again, and H(C | code) lands
+    under 0.3 bits for every channel. The bar then fails for a reason that has nothing to do
+    with colour. Conditioned on one structural channel at a time, where every bin has company,
+    each state channel keeps over 1.0 of its bits.
+    """
+    docs, ref, sibs = populations()
+    if len(docs) < 20:
+        raise SystemExit("no dated manifests — run lab/fetch_history.py first")
+    read = {n: readings(d) for n, d in docs.items()}
+    names = sorted(read)
+    code = {n: tuple(bin_of(c, read[n][c]) for c in STATIC) for n in names}
+    counts = {}
+    for n in names:
+        counts[code[n]] = counts.get(code[n], 0) + 1
+    alone = sum(1 for v in counts.values() if v == 1)
+    print("%d repositories, %d distinct shape codes, %d of them singletons; at most %d bits of"
+          % (len(names), len(counts), alone, len(names) - len(counts)))
+    print("conditional structure can show through a code this fine.\n")
+    print("%-9s%8s%12s%8s   %s" % ("channel", "H(C)", "H(C|code)", "bar", "H(C|one channel): "
+                                    + "  ".join("%4s" % c for c in STATIC)))
+    verdict = {}
+    for ch in CHANGE:
+        bins = {n: bin_of(ch, read[n][ch]) for n in names}
+        h = entropy(list(bins.values()))
+        hc = cond_entropy([(code[n], bins[n]) for n in names])
+        each = [cond_entropy([(code[n][i], bins[n]) for n in names]) for i in range(len(STATIC))]
+        verdict[ch] = hc >= 0.5
+        print("%-9s%8.2f%12.2f%8s   %s%s"
+              % (ch, h, hc, "PASS" if verdict[ch] else "FAIL",
+                 "  ".join("%4.2f" % v for v in each),
+                 "   <- candidate" if ch == STAGE_C_CANDIDATE else ""))
+    print("\n    the bar is met by a code with company, not by colour: a channel whose bins are")
+    print("    spread evenly scores the same here as one that repeats the skeleton, because %d"
+          % alone)
+    print("    singleton codes carry no conditional entropy whichever colour sits on them.")
+    print("\nGATE C  %s on %s — H(%s | shape code) %s 0.5 bits"
+          % ("PASS" if verdict[STAGE_C_CANDIDATE] else "FAIL", STAGE_C_CANDIDATE,
+             STAGE_C_CANDIDATE, ">=" if verdict[STAGE_C_CANDIDATE] else "<"))
+
 # ---------------------------------------------------------------- loading
 
 def docs_in(where):
@@ -599,6 +668,7 @@ def main():
     ap.add_argument("--species", action="store_true")
     ap.add_argument("--gatea", action="store_true")
     ap.add_argument("--gateb", action="store_true")
+    ap.add_argument("--gatec", action="store_true")
     ap.add_argument("--e1", action="store_true")
     ap.add_argument("--e2", action="store_true")
     ap.add_argument("--g3", metavar="NAME")
@@ -607,6 +677,8 @@ def main():
     args = ap.parse_args()
     if args.gateb:
         gate_b()
+    elif args.gatec:
+        gate_c()
     elif args.gatea:
         gate_a()
     elif args.species:
