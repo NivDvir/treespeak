@@ -1,7 +1,7 @@
 <!-- The live plan. KNOWLEDGE_BASE.md holds the external evidence this project draws on;
      this holds the project's own measurements, its gates, and the decisions taken on them.
      Every gate verdict here was run in lab/, and a claim without a measurement behind it does
-     not belong in the settled table. Started 2026-09-14, current as of 2026-09-15. -->
+     not belong in the settled table. Started 2026-09-14, current as of 2026-10-07. -->
 
 # the-growing-tree — strategy and staged plan (2026-09-14)
 
@@ -146,6 +146,12 @@ Everything below is measured, not asserted.
 | `relayout` was not a fixed point | fixed in 0.5.11: stagger's factors are cleared per layout; all 18 first frames unchanged |
 | The drawing is lawful under a day's work | one file added to the busiest directory moved 3% of sinatra's leaves and 0% of chi's by >2px, median 0.2 and 0.9 px, against a predicted 50% |
 | Gate 0 as built is void | the control scored 17%, below a four-way guess; three design errors, all recorded |
+| Gate C as rebuilt cannot be passed by anything | 92 of 110 shape codes are singletons: H(state bin \| code) is 0.05–0.11 bits for all five channels; one structural channel at a time, `recency` keeps 1.20–1.38 of its 1.41 |
+| The chroma ladder holds with four steps | lightness fixed at the `frozen` token's, hue the `added` green's; neighbours light 19.8 / 9.7 / 7.0, dark 12.8 / 7.6 / 5.8 dE2000, floor 3.0 |
+| Gate D passes | over 110 manifests: gone quiet 5, no CI 2, no tests 0, none with two; predicted one or two failures in the quiet group |
+| The canopy scale is the clamp floor | every corpus repository's median leaf length after `fitBox` is 8.0 px at 1280×900, q3 at most 13.7 |
+| Gate E fails at that scale, and at every scale to 34 px | closest pair 0.03 apart at 8 px; 0.15–0.18 from 20 to 34 px, against a bar of 0.25 |
+| Gate F′ is built and dry-checked, not sat | 12 pairs, substance crosses a directory in 73–100% of files; `--dry` returns VOID as pre-registered |
 
 ---
 
@@ -329,6 +335,37 @@ counts printed beside it — no continuous density, no identifier. The garden cl
 twelve points cannot support a conditional entropy estimate, and pretending otherwise is how
 the first bar got written.
 
+**Ran 2026-10-07 (`lab/channels.py --gatec`): Gate C FAILS on `recency`, and the bar as rebuilt
+cannot be passed by anything either.** Predicted before the run: the plug-in estimate is
+degenerate, because 92 of the 110 shape codes are singletons, so H(C | code) lands under 0.3
+bits for every channel; conditioned on one structural channel at a time, every state channel
+keeps over 1.0 of its bits. Measured:
+
+| channel | H(C) | H(C \| shape code) | H(C \| n), (D), (P1), (F), (Δ) |
+|---|---|---|---|
+| `recency`, the candidate | 1.41 | **0.05** | 1.20, 1.36, 1.35, 1.38, 1.37 |
+| `fresh` | 1.98 | 0.09 | 1.88, 1.92, 1.91, 1.93, 1.89 |
+| `age` | 1.99 | 0.09 | 1.86, 1.87, 1.96, 1.94, 1.92 |
+| `spread` | 2.00 | 0.09 | 1.93, 1.92, 1.93, 1.94, 1.95 |
+| `churn` | 1.99 | 0.11 | 1.92, 1.91, 1.52, 1.94, 1.94 |
+
+A five-channel code over 110 points is nearly a unique key again — 101 distinct codes, 92 of
+them alone — so conditioning on it is the first bar's defect in a finer coat: at most 9 bits of
+conditional structure can show through it, whichever colour sits on the code. Conditioned on
+one structural channel at a time, where every bin has company, `recency` keeps 1.20 to 1.38 of
+its 1.41 bits, and `churn` against `P1` is the one real overlap in the table (1.52 of 1.99).
+This needs a ruling, not a rescue: the bar has to be restated on a conditioning variable with
+company — one structural channel at a time, or the pair that overlaps most — and the candidate's
+figures are on the table above for whichever is chosen. Nothing is decided here.
+
+The ladder itself is built and measured (`lab/ladder.py`): one hue, the product's `added`
+green at OKLCH hue 154–155°; lightness fixed at the `frozen` token's, OKLab L 0.841 light and
+0.420 dark; four chroma steps from grey to the gamut's edge. Predicted neighbours five to nine
+dE2000 apart in both themes; measured light 19.8 / 9.7 / 7.0 and dark 12.8 / 7.6 / 5.8. The
+first step out of grey is far larger than the rest, and every neighbour clears 3.0. `--write`
+turns the four steps into `lab/strategies/state_chroma_<k>/` for the recorder; none of it
+touches the product.
+
 ### Stage D — what needs you (two days, lab then product)
 
 Three absence markers, no more: no tests, no CI, a subtree gone quiet. Drawn as **absence**
@@ -344,6 +381,19 @@ no path matching the repo's own test convention; no CI = no CI configuration fil
 `recency` in the top bin). A marker that needs a human to adjudicate whether it is fair is not
 a marker. One false alarm per session discredits the channel within a week.
 
+**Ran 2026-10-07 (`lab/gate_d.py`): Gate D PASSES, against a prediction that it would fail.**
+The rules were written before the run and sit in the file's docstring. Predicted: five
+repositories in the top recency bin, at least one of them also without a CI file, so one or
+two repositories with two markers, all in the quiet group. Measured over 110: gone quiet on 5
+(bower, docopt, gulp, httpx, leveldb); no CI on 2 (symfony's `console`, a read-only split, and
+`kotlinx.coroutines`, whose CI is not kept in the repository); no tests on 0; and **no
+repository with two**. The prediction was wrong about the Travis era: bower and gulp have moved
+to GitHub workflows and docopt still carries its `.travis.yml`. Three of the "dormant six"
+(moment, Modernizr, underscore) are not quiet on the shared clock at all — each saw a commit
+within the month of capture — which is why the quiet group is five and not six. Stage D's lab
+half is done. The drawing half — a bare limb, a gap, off the silhouette — is a product change
+and waits on Niv's word.
+
 ### Stage E — language, resolved as form (three days, lab only)
 
 Language leaves colour entirely and becomes organ outline. Form has no palette ceiling: an
@@ -351,6 +401,23 @@ outline can hold far more than the four categories colour could.
 
 **Gate E:** eight outlines distinguishable at the canopy scale the corpus actually produces,
 tested by rendering and pixel comparison, not by assertion.
+
+**Ran 2026-10-07 (`lab/gate_e.py`): Gate E FAILS, and the scale is the finding.** Eight blades
+are drawn in the lab (`lab/workbench/apply.js`: lens, ellipse, needle, drop, oak, heart, maple,
+serrate; a `blade by: language` switch in the workbench maps extensions onto them for a look).
+Pre-registered: PASS when all 28 pairs are at least 0.25 apart by the Jaccard distance of their
+inked pixels, at the canopy scale the corpus produces — the median leaf length after `fitBox`.
+Predicted: django and react at the 8 px floor and failing there; the four smaller repositories
+at 15 px and more; the corpus median between 12 and 25 px and passing. Measured: **every one of
+the six repositories has a median leaf length of 8.0 px** — the clamp floor — at 1280×900, with
+q3 between 9.1 and 13.7 px. At 8 px the closest pair is drop against heart at 0.03 and 8 of
+28 pairs fall under the bar. Scanning 8 to 34 px, no scale clears the bar for all 28; the
+closest pair stays drop/heart or oak/serrate at 0.15–0.18. Two things follow. The product draws
+its canopy at the floor of its own clamp for every corpus repository, so at the scale that
+exists, form cannot carry a category: Stage E as stated is dead unless the canopy scale
+changes, and that is a drawing change. And four of the eight are the lab's own first attempt,
+two pairs of them near-twins even at 34 px; eight that separate at 20 px can probably be
+drawn, but that would not rescue the stage at 8.
 
 ### Stage F′ — the scrambled control (five minutes, after real exposure)
 
@@ -380,6 +447,19 @@ whole plan:
 
 **And the honest limit:** n = 1, and he is the owner. A pass licenses a real study, never
 concludes one.
+
+**Built 2026-10-07 (`lab/gate_f.py`), dry-checked, not sat.** `--build DIR` writes the sitting:
+twelve pairs, six of this repository live from git and six of an unfamiliar one (`serilog`,
+away from the six Gate 0 showed), each pair the true tree beside a twin scrambled under its own
+seed, the true one on a seeded side. The scramble keeps every path and moves every file's
+substance — lines, lines at start, state, kind, times, commit count, subject — by a derangement
+that sends it to another directory wherever one is available: 73% to 100% of files cross a
+directory per pair here, and directory counts, the multiset of states and the total mass are
+unchanged by construction. The page records the time to the click and the correctness, and
+`index.html` hands the run back as JSON for `--score`. The verdict is pre-registered in the
+file: PASS needs own at least 5 of 6, unfamiliar at most 4 of 6, and own faster by the median;
+a `--dry` file or fewer than six answers in a set is VOID. `--dry` ran: twelve answers, VOID by
+design. The exposure it waits on is weeks, and `index.html` says so.
 
 ## What we will not do, and why
 
@@ -415,13 +495,17 @@ when the output is identical to the pixel (his ruling, 2026-09-13).
 
 ## Verification
 
-- `pytest -q` at the root — baseline 59 passed, 6 skipped; it must not drop.
+- `pytest -q` at the root — baseline 104 passed, 6 skipped; it must not drop.
 - `git diff --stat plugin/` on every lab or docs commit — must come back empty.
 - `lab/pixeldiff.py` — zero differing pixels over 6 repos × 3 ratios for any product change.
 - `lab/bench.py --repo django` — before and after; predicted versus measured recorded here.
 - `lab/channels.py --e1 --e2 --g3 <name>` — after any channel change.
 - `tests/test_workbench.py` — product and workbench must match each other.
 - `python3 lab/gate0.py --dry` — the harness itself, before any human sits it.
+- `lab/channels.py --gatec`, `lab/ladder.py`, `lab/gate_d.py` — no browser; after any channel,
+  token or rule change.
+- `lab/gate_e.py`, and `--scan` — the blades against the corpus's canopy scale.
+- `python3 lab/gate_f.py --dry` — the scrambled control's harness, before any human sits it.
 - Gates 0 and A through F above, in order. Any change under `plugin/` also needs a version bump in
   `plugin/.claude-plugin/plugin.json`.
 

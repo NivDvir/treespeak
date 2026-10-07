@@ -42,7 +42,7 @@ toolbar renders itself from it.
 
 | Realm | Toolbar slot | Arguments |
 |---|---|---|
-| Leaf | left | blade (lens, ellipse, needle, drop), length min, length max, width ratio, petiole, gap, jitter base °, jitter spread ° |
+| Leaf | left | blade (lens, ellipse, needle, drop, oak, heart, maple, serrate), blade by (one, language), length min, length max, width ratio, petiole, gap, jitter base °, jitter spread ° |
 | Wood | left | trunk width, branch angle °, tip angle °, tip zone, strand lo, strand hi, strand passes, leaf zone start, leaf zone cap, scale seed |
 | Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |
 | Palette | right | theme (system, light, dark) and one colour per token: wood, added, mod, ren, del, flight, frozen, orange, bg, surface, ink, muted, line |
@@ -109,6 +109,28 @@ with `title`, `hypothesis` and a `"recipe": {...}` key, and run `python3 lab/tri
 recorder): it renders baseline and every strategy side by side into
 `lab/outcomes/<UTC stamp>/index.html` (self-contained; outcomes are gitignored). The older
 strategy keys (`constants`, `colors`, `override`) still work.
+
+## The gates
+
+`PLAN.md` holds the stages and their gates; these are the instruments. None of them needs a
+browser unless it says so, and none of them touches the product.
+
+| Tool | What it answers |
+|---|---|
+| `lab/channels.py` | the structural and change channels over the manifests; `--e1`, `--e2`, `--g3 NAME`, `--gatea`, `--gateb`, `--gatec` |
+| `lab/ladder.py` | the Stage C ladder: one hue, fixed lightness, chroma steps measured in dE2000; `--recipes`, `--write` |
+| `lab/gate_d.py` | the three absence markers by rules written before the run, over the 110 manifests |
+| `lab/gate_e.py` | the eight blades rendered and compared at the corpus's canopy scale; `--scale PX`, `--scan` (browser) |
+| `lab/gate_f.py` | the scrambled control: `--build DIR` for a sitting, `--dry` to check the harness, `--score FILE` (browser for `--dry`) |
+| `lab/gate0.py`, `lab/gate0_web.py` | Gate 0, retired in the form it was sat; kept with its record in `lab/runs/` |
+| `lab/bench.py` | what `relayout` costs, phase by phase (browser) |
+| `lab/pixeldiff.py` | proof that a page change left the drawing alone, every corpus canvas at three ratios (browser) |
+| `lab/browser.py` | what the browser tools share: the corpus, the static page, the launch |
+| `lab/fetch_corpus2.py`, `lab/fetch_history.py`, `lab/global_corpus.txt` | the 110 gzipped manifests under `lab/corpus2/` and the dates behind them |
+
+Every gate carries its prediction in its docstring, written before the first run, and the
+measured figure goes beside it in `PLAN.md`. Pages and answers land under `lab/outcomes/`,
+which git ignores; a sitting worth keeping is saved by hand under `lab/runs/`.
 
 ## Graduation
 
