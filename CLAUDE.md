@@ -14,6 +14,9 @@ The live repo-as-plant viewer, packaged as a Claude Code plugin (skill + MCP ser
 - The launcher recipe in README points at this source tree, not the versioned cache.
 - This head owns its `[SELF]` row in `~/.claude/PROJECT_REGISTRY.md` (written 2026-09-11).
 - Ruling (Niv, 2026-09-11): a repository that installs this plugin is a user of a tool, like any third-party MCP server or skill. It is not a peer, no registry relation or convergence is recorded with it, and nothing about it changes whether the tool is home-made or external.
+- Ruling (Niv, 2026-09-13): the drawing rule holds even when the output is identical to the pixel.
+- Ruling (Niv, 2026-09-14): the drawing lies *under* the file list, not beside it. `treelist.inset()` is gone; the canvas sits at `--wm` opacity when the list is mounted and every row carries a halo. Shipped in 0.5.12.
+- Ruling (Niv, 2026-09-15): the effect this project is betting on is **chunking, not datum extraction** — a lawful drawing that can be learned until a break in it is felt, per `KNOWLEDGE_BASE.md` section G. A gate that measures how fast a reader extracts a value is measuring the wrong thing. It follows that **`relayout` must stay a fixed point and the layout must stay stable under a day's work**: chunks cannot form against a drawing that moves. Measured 2026-09-15 — one new file moves 3% of leaves by more than two pixels. Nothing may be added that breaks this.
 
 ## Two zones
 
@@ -21,6 +24,13 @@ The live repo-as-plant viewer, packaged as a Claude Code plugin (skill + MCP ser
 - `lab/` is the laboratory: the workbench (`lab/workbench.py`) wraps the viewer's box in toolbars of orthogonal arguments, one realm per toolbar, redrawing live; `lab/trial.py` records recipes side by side. Never shipped, never imported by the product; free to depend on playwright and pytest.
 - The lab never edits `plugin/server/tree_watch.html`; it builds its pages from it at run time, and at default values the workbench canvas is byte-identical to the product's. A setting enters the product only on Niv's word, as an ordinary product change with a version bump.
 - `lab/outcomes/` is generated and ignored by git.
+
+## Plan
+
+`PLAN.md` is the live plan: the vision, what is settled and by what measurement, and the gates
+in order. It is the project's own evidence; `KNOWLEDGE_BASE.md` is the outside world's. A row in
+the settled table needs a measurement behind it, and a gate that cannot fail is not a gate — two
+of them were found and rebuilt on 2026-09-14.
 
 ## Knowledge base
 

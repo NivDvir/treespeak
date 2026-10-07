@@ -1,8 +1,8 @@
 <!doctype html><meta charset="utf-8"><title>the tree, growing</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#fff;--surface:#f7f7f9;--ink:#1d1d1f;--muted:#6b7280;--line:#e5e7eb;--wood:#8a6a4a;--orange:#f07a1d;--frozen:#c7cbd1;--added:#2f9e5f;--mod:#d98b13;--ren:#4b78c9;--del:#c0392b;--flight:#f07a1d;--tipbg:rgba(247,247,249,.9)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121214;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}}
-:root[data-theme="dark"]{--bg:#121214;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}
+:root{--bg:#fff;--wm:.45;--surface:#f7f7f9;--ink:#1d1d1f;--muted:#6b7280;--line:#e5e7eb;--wood:#8a6a4a;--orange:#f07a1d;--frozen:#c7cbd1;--added:#2f9e5f;--mod:#d98b13;--ren:#4b78c9;--del:#c0392b;--flight:#f07a1d;--tipbg:rgba(247,247,249,.9)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121214;--wm:.38;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}}
+:root[data-theme="dark"]{--bg:#121214;--wm:.38;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}
 *{box-sizing:border-box} body{background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums} .wrap{max-width:1320px;margin:0 auto;padding:20px 22px 40px} header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 24px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px} h1{font-size:19px;font-weight:600;margin:0} .sub{color:var(--muted);font-size:13px}
 nav.crumb{margin:0 0 8px;font-size:13px;color:var(--muted)} nav.crumb button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;padding:2px 5px;border-radius:4px} nav.crumb button:hover{background:var(--surface)}
 .treestats{margin:0 0 8px;font-size:12px;color:var(--muted)}
@@ -10,7 +10,8 @@ nav.crumb{margin:0 0 8px;font-size:13px;color:var(--muted)} nav.crumb button{fon
 .connlost{margin:0 0 8px;font-size:12px;color:var(--muted)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px} @media (max-width:900px){.layout{grid-template-columns:1fr}} #cv{width:100%;height:78vh;display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;touch-action:none;transition:opacity .2s;cursor:grab} #cv.dim{opacity:.6} #cv:focus{outline:none} #cv:focus-visible{outline:2px solid var(--orange);outline-offset:2px} .cvwrap{position:relative} .zoomctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px} .zoomctl button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:15px/1 sans-serif;padding:0;line-height:1}
 .tip{position:fixed;z-index:9;display:none;width:300px;box-sizing:border-box;background:var(--tipbg);backdrop-filter:blur(7px);border:1px solid var(--line);border-radius:8px;padding:10px 12px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.16);text-align:left} .tip .name{font-size:13px;font-weight:700;overflow-wrap:anywhere} .tip .path{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;overflow-wrap:anywhere;margin-top:2px} .tip .state{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px} .tip .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px} .tip .when{color:var(--muted)} .tip .subject{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px} .tip .files{font-size:12px;margin-top:5px} .tip .tally{font-size:12px;margin-top:5px} .tip .tally span{margin-right:8px}
-.crumbrow{display:flex;align-items:center;gap:10px;margin:0 0 8px} .crumbrow nav.crumb{margin:0;flex:1} #treelist-toggle{margin-left:auto;opacity:1} #treelist-toggle[aria-pressed="true"]{border-color:var(--orange);color:var(--orange)} #treelist{position:absolute;top:10px;left:10px;bottom:10px;width:max-content;max-width:45%;overflow:auto;padding:4px 8px 4px 2px;font-size:12.5px;line-height:1.5;z-index:2;pointer-events:none} #treelist .row{display:flex;align-items:center;gap:4px;padding:1px 6px 1px calc(6px + var(--depth)*14px);border-radius:6px;white-space:nowrap;pointer-events:auto} #treelist .row.f{padding-left:calc(6px + var(--depth)*14px + 4px)} #treelist .disc{width:14px;height:14px;flex:none;border:none;background:none;padding:0;cursor:pointer;color:var(--muted);position:relative} #treelist .disc::before{content:"";position:absolute;left:4px;top:3px;border:4px solid transparent;border-left:6px solid currentColor;transition:transform .12s} #treelist .disc[aria-expanded="true"]::before{transform:rotate(90deg)} #treelist .disc.root{cursor:default} #treelist .disc.root::before{display:none} #treelist .dot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 2px 0 4px} #treelist .name{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;padding:0 3px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left} #treelist .name:hover{text-decoration:underline} #treelist .name:focus-visible{outline:2px solid var(--orange);outline-offset:1px} #treelist .fig{margin-left:auto;color:var(--muted);font-size:11px;padding-left:8px} #treelist .name,#treelist .fig{text-shadow:0 0 2px var(--surface),0 0 2px var(--surface),0 0 4px var(--surface),0 0 4px var(--surface)} #treelist .row.hl{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--orange)} #treelist .row.focus>.name{font-weight:700;color:var(--wood)} #treelist .row.off{opacity:.45} #treelist .row.dim>.name{color:var(--muted)} #treelist .row.hollow>.dot{background:transparent!important;border:1px solid var(--muted)} @media (prefers-reduced-motion: reduce){#treelist .disc::before{transition:none}}
+.crumbrow{display:flex;align-items:center;gap:10px;margin:0 0 8px} .crumbrow nav.crumb{margin:0;flex:1} #treelist-toggle{margin-left:auto;opacity:1} #treelist-toggle[aria-pressed="true"]{border-color:var(--orange);color:var(--orange)} .cvwrap.listing #cv{opacity:var(--wm)} #treelist .row{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
+#treelist{position:absolute;top:10px;left:10px;bottom:10px;width:max-content;max-width:45%;overflow:auto;padding:4px 8px 4px 2px;font-size:12.5px;line-height:1.5;z-index:2;pointer-events:none} #treelist .row{display:flex;align-items:center;gap:4px;padding:1px 6px 1px calc(6px + var(--depth)*14px);border-radius:6px;white-space:nowrap;pointer-events:auto} #treelist .row.f{padding-left:calc(6px + var(--depth)*14px + 4px)} #treelist .disc{width:14px;height:14px;flex:none;border:none;background:none;padding:0;cursor:pointer;color:var(--muted);position:relative} #treelist .disc::before{content:"";position:absolute;left:4px;top:3px;border:4px solid transparent;border-left:6px solid currentColor;transition:transform .12s} #treelist .disc[aria-expanded="true"]::before{transform:rotate(90deg)} #treelist .disc.root{cursor:default} #treelist .disc.root::before{display:none} #treelist .dot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 2px 0 4px} #treelist .name{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;padding:0 3px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left} #treelist .name:hover{text-decoration:underline} #treelist .name:focus-visible{outline:2px solid var(--orange);outline-offset:1px} #treelist .fig{margin-left:auto;color:var(--muted);font-size:11px;padding-left:8px} #treelist .name,#treelist .fig{text-shadow:0 0 2px var(--surface),0 0 2px var(--surface),0 0 4px var(--surface),0 0 4px var(--surface)} #treelist .row.hl{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--orange)} #treelist .row.focus>.name{font-weight:700;color:var(--wood)} #treelist .row.off{opacity:.45} #treelist .row.dim>.name{color:var(--muted)} #treelist .row.hollow>.dot{background:transparent!important;border:1px solid var(--muted)} @media (prefers-reduced-motion: reduce){#treelist .disc::before{transition:none}}
 aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:12px} .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px} .card h2{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600} .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px} .kv b{font-weight:600}
 .recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px} .recent li{display:flex;gap:6px;align-items:baseline;font-size:12px} .recent button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0;flex:1} .recent button:hover{text-decoration:underline} .recent .age{color:var(--muted);font-size:11px;flex:none}
 .ctl{display:flex;flex-wrap:wrap;gap:6px} button.pill{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px} button.pill[aria-pressed="false"]{opacity:.45} .sw{width:9px;height:9px;border-radius:50%;display:inline-block} .foot{color:var(--muted);font-size:11.5px;margin-top:16px}
@@ -108,13 +109,20 @@ function foliage(out){const m=new Map();
   for(const d of m.values())if(d.n){d.cx/=d.n;d.cy/=d.n;}
   for(const g of out)if(g.t==='l'){const d=m.get(g.o);if(d&&d.n&&alongT(d,g)>=TIP_ZONE)d.r=Math.max(d.r,Math.hypot(g.x-d.cx,g.y-d.cy)+g.r);}
   return [...m.values()].filter(d=>d.n>0);}
-function nearPairs(list){const out=[];
-  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j];
-    if(related(a.g.k,b.g.k))continue;
-    const aa=Math.atan2(a.g.y2-a.g.y1,a.g.x2-a.g.x1),ab=Math.atan2(b.g.y2-b.g.y1,b.g.x2-b.g.x1);
-    let dd=Math.abs(aa-ab)%TAU;if(dd>Math.PI)dd=TAU-dd;if(dd>TIP_ANG)continue;
-    const gap=a.r+b.r-Math.hypot(a.cx-b.cx,a.cy-b.cy);if(gap<=0)continue;
-    out.push({a,b,aa,ab,gap});}
+// a pair only survives when the two circles overlap, so sweeping by left edge finds every one
+// of them; the full pairwise scan was 56% of relayout on a 7,000-file repo (2026-09-13)
+function nearPairs(list){const n=list.length,out=[],ang=new Array(n),order=new Array(n),live=[];
+  for(let i=0;i<n;i++){const g=list[i].g;ang[i]=Math.atan2(g.y2-g.y1,g.x2-g.x1);order[i]=i;}
+  order.sort((p,q)=>(list[p].cx-list[p].r)-(list[q].cx-list[q].r));
+  for(const j of order){const lo=list[j].cx-list[j].r;let w=0;
+    for(let k=0;k<live.length;k++){const i=live[k];if(list[i].cx+list[i].r>=lo)live[w++]=i;}
+    live.length=w;
+    for(let k=0;k<w;k++){const i=live[k],ai=i<j?i:j,bi=i<j?j:i,a=list[ai],b=list[bi];
+      if(related(a.g.k,b.g.k))continue;
+      let dd=Math.abs(ang[ai]-ang[bi])%TAU;if(dd>Math.PI)dd=TAU-dd;if(dd>TIP_ANG)continue;
+      const gap=a.r+b.r-Math.hypot(a.cx-b.cx,a.cy-b.cy);if(gap<=0)continue;
+      out.push({a,b,aa:ang[ai],ab:ang[bi],gap});}
+    live.push(j);}
   return out.sort((p,q)=>q.gap-p.gap||(p.a.g.k<q.a.g.k?-1:p.a.g.k>q.a.g.k?1:p.b.g.k<q.b.g.k?-1:1));}
 function stagger(out){const seen=new Set();let changed=false;
   for(const P of nearPairs(foliage(out))){const aLight=P.a.g.lb<P.b.g.lb||(P.a.g.lb===P.b.g.lb&&P.a.g.k>P.b.g.k);
@@ -128,7 +136,9 @@ function stagger(out){const seen=new Set();let changed=false;
     seen.add(lt.g.k);
     if(Math.abs(f-f0)>1e-3){LENF.set(lt.g.k,f);changed=true;}}
   return changed;}
-function tally(){const leaves=HITS.filter(g=>g.t==='l');let lh=0;
+// a pairwise scan of every leaf, for two counters the page never draws: 38% of relayout on a
+// 7,000-file repo, so the lab asks for it by setting window.__tally (2026-09-13)
+function tally(){if(!window.__tally)return;const leaves=HITS.filter(g=>g.t==='l');let lh=0;
   const rad=(g,phi)=>{const a=Math.max(0.5,g.len/2),b=Math.max(0.5,g.wid/2),c=Math.cos(phi-g.ang),s=Math.sin(phi-g.ang);return a*b/Math.sqrt(Math.pow(b*c,2)+Math.pow(a*s,2));};
   for(let i=0;i<leaves.length;i++)for(let j=i+1;j<leaves.length;j++){const A=leaves[i],B=leaves[j];if(A.o===B.o)continue;
     const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy);if(d>A.len+B.len)continue;const phi=Math.atan2(dy,dx);
@@ -138,7 +148,7 @@ function bboxOf(out){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const g of out)for(const q of (g.t==='l'?[[g.x,g.y]]:[[g.x1,g.y1],[g.x2,g.y2]])){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
   return{x0,y0,x1,y1};}
 function scaleFor(box,W,H){const pad=22;return Math.min(2.5,(W-2*pad)/Math.max(1,box.x1-box.x0),(H-2*pad)/Math.max(1,box.y1-box.y0));}
-function fitBox(out,W,H){const box=bboxOf(out),inset=treelist.inset(),s=scaleFor(box,W-inset,H),pad=22,bw=(box.x1-box.x0)*s,ox=Math.max(inset+(W-inset-bw)/2,W-pad-bw)-box.x0*s,oy=H-pad-box.y1*s;
+function fitBox(out,W,H){const box=bboxOf(out),s=scaleFor(box,W,H),pad=22,bw=(box.x1-box.x0)*s,ox=Math.max((W-bw)/2,W-pad-bw)-box.x0*s,oy=H-pad-box.y1*s;
   let trunk=0;for(const g of out)if(g.t!=='l')trunk=Math.max(trunk,g.lb||0);const cw=(TRUNK_W-1)/Math.sqrt(Math.max(1,trunk));
   for(const g of out){if(g.t==='l'){g.ax=g.ax*s+ox;g.ay=g.ay*s+oy;g.px=g.px*s+ox;g.py=g.py*s+oy;
     g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*LEAF_WID_RATIO;g.r=Math.max(g.len,g.wid)/2;
@@ -180,7 +190,10 @@ function hilite(){if(!HOVER)return;const rp=FOCUS||'',tp=HOVER.t==='l'?dirOf(HOV
   for(const g of HITS)if(g.t==='b'&&(g.p===rp||tp===g.p||tp.startsWith(g.p+'/'))){const x1=g.x1*VIEW.s+VIEW.x,y1=g.y1*VIEW.s+VIEW.y,x2=g.x2*VIEW.s+VIEW.x,y2=g.y2*VIEW.s+VIEW.y;X.beginPath();X.moveTo(x1,y1);X.lineTo(x2,y2);X.globalAlpha=0.3;X.lineWidth=(g.w+6)*VIEW.s;X.stroke();X.globalAlpha=1;X.lineWidth=Math.min(2.2,g.w*0.5+0.6)*VIEW.s;X.stroke();}
   X.lineWidth=1.6*VIEW.s;X.beginPath();const hx=HOVER.t==='l'?HOVER.x:HOVER.x2,hy=HOVER.t==='l'?HOVER.y:HOVER.y2;X.arc(hx*VIEW.s+VIEW.x,hy*VIEW.s+VIEW.y,(HOVER.t==='l'?HOVER.r*2.4:5)*VIEW.s,0,TAU);X.stroke();}
 function paint(){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,DPR,0,0);X.clearRect(0,0,r.width,r.height);if(BASE){X.setTransform(DPR*VIEW.s,0,0,DPR*VIEW.s,DPR*VIEW.x,DPR*VIEW.y);X.drawImage(BASE,0,0,r.width,r.height);X.setTransform(DPR,0,0,DPR,0,0);}halos();hilite();}
-function relayout(){if(!DATA)return;const r=cv.getBoundingClientRect();W=Math.max(240,r.width);H=Math.max(240,r.height);DPR=devicePixelRatio||1;
+// stagger's factors are scratch for one layout, and reflow already threw them away; a direct
+// relayout did not, so it resumed a relaxation the cap had left unfinished and the same snapshot
+// drew differently every pass (2026-09-14)
+function relayout(){if(!DATA)return;LENF=new Map();const r=cv.getBoundingClientRect();W=Math.max(240,r.width);H=Math.max(240,r.height);DPR=devicePixelRatio||1;
   cv.width=W*DPR;cv.height=H*DPR;CC={wood:cssv('wood'),accent:cssv('orange')};for(const k in KEY)CC[k]=cssv(KEY[k]);
   TREE=build(DATA.files);let root=sub(TREE,FOCUS);if(!root){FOCUS=null;root=TREE;}
   LSTAT={hit:0,total:0};let s=SCALE_SEED,out=[];
@@ -218,7 +231,7 @@ function aside(){const s=stats(DATA.files);let h='';for(const k of ORDER)if(k in
   document.getElementById('since').innerHTML='<span>added</span><b>'+(s.A||0)+'</b><span>modified</span><b>'+(s.M||0)+'</b><span>deleted</span><b>'+(s.D||0)+'</b><span>tree</span><b>'+DATA.tracked+' files, was '+DATA.start_tracked+'</b>';
   document.getElementById('recent').innerHTML=DATA.files.filter(f=>age(f)<60).sort((a,b)=>b.mt-a.mt).slice(0,12).map(f=>'<li><button data-p="'+esc(dirOf(f.p))+'" title="'+esc(f.p)+'">'+esc(f.p.split('/').pop())+'</button><span class="age">'+ago(age(f))+'</span></li>').join('');
   document.getElementById('stamp').textContent='snapshot '+fmt(DATA.generated)+' · '+DATA.tracked+' tracked · '+DATA.changed+' touched since '+fmt(DATA.start);}
-function setFocus(p){FOCUS=p||null;TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();LENF=new Map();relayout();}
+function setFocus(p){FOCUS=p||null;TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();relayout();}
 const ZOOM_MIN=0.5,ZOOM_MAX=8,ZOOM_STEP=1.25;
 function zoomTo(ns,sx,sy){ns=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,ns));const s0=VIEW.s;VIEW.x=sx-(sx-VIEW.x)/s0*ns;VIEW.y=sy-(sy-VIEW.y)/s0*ns;VIEW.s=ns;paint();}
 function zoomBy(f,sx,sy){zoomTo(VIEW.s*f,sx,sy);}
@@ -244,7 +257,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('nav.crumb [data-
 addEventListener('keydown',e=>{if(e.key==='Escape'){setFocus(FOCUS?dirOf(FOCUS):null);}
   else if(e.key==='Tab'){const bs=HITS.filter(g=>g.t==='b'||g.t==='g');if(!bs.length)return;e.preventDefault();TABI=(TABI+(e.shiftKey?-1:1)+bs.length)%bs.length;const a=anchorOf(bs[TABI]);hover(bs[TABI],a.x,a.y);}
   else if(document.activeElement===cv&&(e.key==='+'||e.key==='=')){zoomBy(ZOOM_STEP,W/2,H/2);}else if(document.activeElement===cv&&e.key==='-'){zoomBy(1/ZOOM_STEP,W/2,H/2);}else if(document.activeElement===cv&&e.key==='0'){resetView();}});
-function reflow(){LCACHE=new Map();LENF=new Map();relayout();}
+function reflow(){LCACHE=new Map();relayout();}
 addEventListener('resize',reflow);
 function indexHits(){HIT_AT=new Map();TWIG_OF=new Map();FILE_AT=new Map(DATA.files.map(f=>[f.p,f]));
   for(const g of HITS){if(g.t==='g')for(const f of g.files)TWIG_OF.set(f.p,g);else HIT_AT.set(g.p,g);}}
@@ -257,9 +270,8 @@ function hover(g,px,py){if(g===null&&COARSE&&!TAPOWN)return;HOVER=g;showTip(g,px
 const treelist={el:null,mounted:false,expanded:new Set(['']),last:null,
   init(){document.getElementById('treelist-toggle').addEventListener('click',()=>this.toggle(!this.mounted));let on=false;try{on=localStorage.getItem('gt.treelist')==='1';}catch(e){}if(on)this.toggle(true);},
   toggle(on){if(on)this.mount();else this.unmount();document.getElementById('treelist-toggle').setAttribute('aria-pressed',String(this.mounted));try{localStorage.setItem('gt.treelist',this.mounted?'1':'0');}catch(e){}},
-  mount(){if(this.mounted)return;const wrap=document.querySelector('.cvwrap');this.el=document.createElement('nav');this.el.id='treelist';this.el.setAttribute('aria-label','file tree');this.bind();wrap.insertBefore(this.el,wrap.firstChild);this.mounted=true;this.render();relayout();},
-  unmount(){if(!this.mounted)return;this.el.remove();this.el=null;this.last=null;this.mounted=false;relayout();},
-  inset(){return this.mounted?this.el.offsetWidth+18:0;},
+  mount(){if(this.mounted)return;const wrap=document.querySelector('.cvwrap');this.el=document.createElement('nav');this.el.id='treelist';this.el.setAttribute('aria-label','file tree');this.bind();wrap.insertBefore(this.el,wrap.firstChild);wrap.classList.add('listing');this.mounted=true;this.render();relayout();},
+  unmount(){if(!this.mounted)return;this.el.closest('.cvwrap').classList.remove('listing');this.el.remove();this.el=null;this.last=null;this.mounted=false;relayout();},
   inside(p){return !FOCUS||p===FOCUS||p.startsWith(FOCUS+'/');},
   onPath(p){return !!FOCUS&&(p===''||FOCUS.startsWith(p+'/'));},
   rows(node,depth,out){const p=node.p,open=this.expanded.has(p),cls=(FOCUS&&p===FOCUS?' focus':'')+(!this.inside(p)&&!this.onPath(p)?' off':'');

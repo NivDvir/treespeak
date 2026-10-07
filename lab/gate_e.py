@@ -1,0 +1,159 @@
+"""Gate E — eight leaf outlines, told apart by rendering, not by assertion.
+
+    python3 lab/gate_e.py                 each corpus repository's canopy scale, the matrix at the corpus median
+    python3 lab/gate_e.py --scale 20      one scale in CSS pixels, the full pairwise table
+    python3 lab/gate_e.py --scan          8 to 34 px in steps of 2: the smallest scale where all 28 pairs clear the bar
+    python3 lab/gate_e.py --dpr 2
+
+Stage E moves language out of colour and into form: an outline has no palette ceiling, and
+the lab now draws eight (lab/workbench/apply.js, WB.paths): lens, ellipse, needle, drop, oak,
+heart, maple, serrate. Gate E (PLAN.md): eight outlines distinguishable at the canopy scale the
+corpus actually produces, tested by rendering and pixel comparison.
+
+Each blade is drawn as WB.frame draws it — the fill and the one-pixel stroke, the petiole left
+out — at a given length with the product's width ratio, on a canvas of its own, and the inked
+pixels (alpha above zero) are read back. Two outlines are compared by the Jaccard distance of
+their ink: the pixels in one and not the other, over the pixels in either. 0 is the same
+picture; 1 shares nothing.
+
+The canopy scale is measured, not chosen: the product draws each corpus repository at 1280×900
+and the median leaf length after fitBox, in CSS pixels, is that repository's scale. The gate's
+scale is the median of the six.
+
+Pre-registered (2026-10-07): PASS at a scale when every one of the 28 pairs is at least 0.25
+apart. Predicted: django and react clamp at the 8 px floor, where the closest pairs (lens
+against ellipse, lens against serrate) fall under 0.15 and the gate fails; the four smaller
+repositories draw leaves of 15 px and more; the corpus median lands between 12 and 25 px, and
+the gate passes there with its closest pair near 0.3.
+"""
+
+import argparse, itertools, pathlib, statistics as st, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from browser import OUTCOMES, launched, opened, page_file, snapshots
+import workbench
+import tree_watch
+
+BLADES = ("lens", "ellipse", "needle", "drop", "oak", "heart", "maple", "serrate")
+BAR = 0.25
+EMPTY = {"generated": 0, "start": 0, "tracked": 0, "start_tracked": 0, "changed": 0,
+         "files": [], "name": "gate-e", "cfg": {"leaf_cap": 24, "warn_lines": 400}}
+
+LENGTHS = "() => HITS.filter(g => g.t === 'l').map(g => g.len)"
+
+# one canvas per blade, the same transform the product applies to a leaf, the ink read back as a mask
+INK = """(spec) => {
+  const [names, len, ratio, dpr] = spec, out = {};
+  const W = Math.ceil(len + 12), H = Math.ceil(Math.max(12, len * ratio * 1.6 + 12));
+  for (const name of names) {
+    const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
+    const b = c.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.translate(6, H / 2);
+    b.fillStyle = '#000'; b.strokeStyle = '#000'; b.lineWidth = 1;
+    WB.paths[name](b, len, len * ratio / 2, 0, 0); b.fill(); b.stroke();
+    const d = b.getImageData(0, 0, c.width, c.height).data, m = [];
+    for (let i = 3; i < d.length; i += 4) m.push(d[i] > 0 ? 1 : 0);
+    out[name] = m;
+  }
+  const pairs = {};
+  for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+    const a = out[names[i]], c2 = out[names[j]]; let either = 0, one = 0;
+    for (let k = 0; k < a.length; k++) { if (a[k] || c2[k]) either++; if (a[k] !== c2[k]) one++; }
+    pairs[names[i] + '|' + names[j]] = either ? one / either : 0;
+  }
+  return {pairs, ink: Object.fromEntries(names.map(n => [n, out[n].reduce((s, v) => s + v, 0)]))};
+}"""
+
+
+def scales(browser):
+    out = {}
+    for name, snap in snapshots():
+        path = page_file(snap, OUTCOMES / "gate_e", name)
+        pg, errs = opened(browser, path)
+        pg.evaluate("() => relayout()")
+        lens = pg.evaluate(LENGTHS)
+        pg.close()
+        if errs:
+            raise SystemExit("%s: %s" % (name, errs[0]))
+        q = st.quantiles(lens, n=4) if len(lens) > 3 else [lens[0]] * 3
+        out[name] = {"n": len(lens), "q1": q[0], "median": st.median(lens), "q3": q[2]}
+    return out
+
+
+def matrix(browser, scale, dpr, ratio):
+    page = workbench.build_page(tree_watch.static_page(EMPTY), True)
+    where = OUTCOMES / "gate_e"
+    where.mkdir(parents=True, exist_ok=True)
+    path = where / "blades.html"
+    path.write_text(page, encoding="utf-8")
+    pg, errs = opened(browser, path, dpr)
+    got = pg.evaluate(INK, [list(BLADES), scale, ratio, dpr])
+    pg.close()
+    if errs:
+        raise SystemExit("blades: %s" % errs[0])
+    return got
+
+
+def report(scale, got, verdict=True):
+    pairs = got["pairs"]
+    print("\nscale %.1f px  ink per blade: %s" % (scale, "  ".join("%s %d" % kv for kv in got["ink"].items())))
+    print("%-9s" % "" + "".join("%9s" % b for b in BLADES))
+    for a in BLADES:
+        row = []
+        for b in BLADES:
+            if a == b:
+                row.append("%9s" % "-")
+            else:
+                k = a + "|" + b if BLADES.index(a) < BLADES.index(b) else b + "|" + a
+                row.append("%9.2f" % pairs[k])
+        print("%-9s%s" % (a, "".join(row)))
+    low = min(pairs.items(), key=lambda kv: kv[1])
+    short = sorted((k for k, v in pairs.items() if v < BAR), key=lambda k: pairs[k])
+    print("closest pair %s at %.2f; %d of %d pairs under %.2f%s"
+          % (low[0].replace("|", " / "), low[1], len(short), len(pairs), BAR,
+             (": " + ", ".join(k.replace("|", "/") for k in short[:6])) if short else ""))
+    if verdict:
+        print("GATE E at %.1f px  %s" % (scale, "PASS" if not short else "FAIL"))
+    return not short
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scale", type=float)
+    ap.add_argument("--scan", action="store_true")
+    ap.add_argument("--dpr", type=int, default=1)
+    args = ap.parse_args()
+    ratio = float(workbench.re.search(r"LEAF_WID_RATIO=([0-9.]+)",
+                                      pathlib.Path(tree_watch.PAGE_PATH).read_text(encoding="utf-8")).group(1))
+    with launched() as browser:
+        if args.scale:
+            report(args.scale, matrix(browser, args.scale, args.dpr, ratio))
+            return
+        if args.scan:
+            print("%-7s%9s%8s   %s" % ("px", "closest", "short", "the pair"))
+            first = None
+            for scale in range(8, 36, 2):
+                pairs = matrix(browser, scale, args.dpr, ratio)["pairs"]
+                low = min(pairs.items(), key=lambda kv: kv[1])
+                short = sum(1 for v in pairs.values() if v < BAR)
+                if first is None and not short:
+                    first = scale
+                print("%-7d%9.2f%8d   %s" % (scale, low[1], short, low[0].replace("|", " / ")))
+            print("\nall 28 pairs clear %.2f from %s px%s" % (BAR, first if first else "no scale up to 34",
+                  "; the product clamps leaves between 8 and 34 px" if first else ""))
+            return
+        sc = scales(browser)
+        print("%-10s%7s%8s%9s%8s" % ("repo", "leaves", "q1 px", "median", "q3 px"))
+        for name in sorted(sc, key=lambda n: sc[n]["median"]):
+            s = sc[name]
+            print("%-10s%7d%8.1f%9.1f%8.1f" % (name, s["n"], s["q1"], s["median"], s["q3"]))
+        gate = st.median(s["median"] for s in sc.values())
+        print("\nthe corpus median of the per-repository medians is %.1f px" % gate)
+        for name in sorted(sc, key=lambda n: sc[n]["median"]):
+            report(sc[name]["median"], matrix(browser, sc[name]["median"], args.dpr, ratio), verdict=False)
+        ok = report(gate, matrix(browser, gate, args.dpr, ratio), verdict=False)
+        print("\nGATE E  %s — every pair at least %.2f apart at the corpus's own canopy scale, %.1f px"
+              % ("PASS" if ok else "FAIL", BAR, gate))
+
+
+if __name__ == "__main__":
+    main()

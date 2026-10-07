@@ -87,6 +87,18 @@ def bitmap(pg):
 def box(pg):
     return pg.evaluate("() => {const b=cv.getBoundingClientRect();return [b.x,b.y,b.width,b.height,cv.width,cv.height];}")
 
+# relayout used to feed its own input: stagger's factors survived the call, so a second pass
+# resumed a relaxation that never converges and the same snapshot drew differently every time
+# (2026-09-14)
+def test_a_second_relayout_draws_the_same_thing(browser, tmp_path):
+    product = built(tmp_path)[0]
+    pg, errs = opened(browser, product)
+    once = bitmap(pg)
+    twice = bitmap(pg)
+    pg.close()
+    assert not errs, errs
+    assert once == twice
+
 def test_the_bare_workbench_draws_the_product_exactly(browser, tmp_path, capsys):
     product, bench = built(tmp_path)
     one, errs1 = opened(browser, product)
@@ -117,7 +129,7 @@ def test_every_argument_has_a_control_and_the_toolbars_hide(browser, tmp_path):
     assert hidden == [True, True]
     assert '"constants"' in recipe and '"wb"' in recipe
 
-def test_an_argument_changes_the_drawing_and_reset_puts_it_back(browser, tmp_path):
+def test_an_argument_changes_the_drawing(browser, tmp_path):
     product, bench = built(tmp_path)
     one, errs1 = opened(browser, product)
     base = bitmap(one); one.close()
@@ -127,10 +139,21 @@ def test_an_argument_changes_the_drawing_and_reset_puts_it_back(browser, tmp_pat
     assert bitmap(pg) != base
     assert pg.evaluate("() => JSON.stringify(WB.recipe().constants)") == '{"TRUNK_W":30}'
     pg.evaluate("() => WB.reset()")
-    assert bitmap(pg) == base
     assert pg.evaluate("() => WB.touched.size") == 0
     pg.close()
     assert not errs1 and not errs, (errs1, errs)
+
+def test_reset_puts_the_drawing_back(browser, tmp_path):
+    product, bench = built(tmp_path)
+    one, errs1 = opened(browser, product)
+    base = bitmap(one); one.close()
+    pg, errs = opened(browser, bench, "#bare")
+    pg.evaluate("() => WB.set('TRUNK_W', 30)"); bitmap(pg)
+    pg.evaluate("() => WB.reset()")
+    back = bitmap(pg)
+    pg.close()
+    assert not errs1 and not errs, (errs1, errs)
+    assert back == base
 
 def test_the_toolbars_do_not_scroll_sideways_on_a_phone(browser, tmp_path):
     bench = built(tmp_path)[1]

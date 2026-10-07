@@ -30,9 +30,14 @@ const note=document.createElement('p');note.className='wb-note';
 function shape(){const e=WB.index[WB.state.corpus];
   note.textContent=e?[e.note,e.files+' files',e.dirs+' dirs',e.depth+' deep',e.limbs+' limbs',
     'fan-out '+e.fanout,'top limb '+Math.round(e.concentration*100)+'% of lines','@'+e.commit].join(' · '):'';}
+// A redraw the bench does not need is a redraw the product never did: relayout is not a fixed
+// point on a dense tree, so one spare pass makes the two canvases differ. The backing store says
+// what the last pass actually drew at, so ask it rather than the box (2026-09-14).
+const drawnAt=()=>{const b=cv.getBoundingClientRect(),r=devicePixelRatio||1;
+  return Math.abs(cv.width/r-b.width)<0.5&&Math.abs(cv.height/r-b.height)<0.5;};
 function bare(on){wb.classList.toggle('bare',on);document.body.classList.toggle('wb-bare',on);
   for(const b of wb.querySelectorAll('[data-act="bare"]'))b.setAttribute('aria-pressed',String(on));
-  WB.queue();}
+  if(!drawnAt())WB.queue();}
 if(location.hash==='#bare')bare(true);
 WB.onchange=()=>{const n=WB.touched.size;badge.textContent=n?n+(n===1?' change':' changes'):'nothing changed';};
 WB.onsync=()=>{for(const el of wb.querySelectorAll('[data-id]')){const a=WB.args[el.dataset.id],v=WB.state[el.dataset.id];

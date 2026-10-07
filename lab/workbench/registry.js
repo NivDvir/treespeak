@@ -5,7 +5,8 @@ const WB_REALMS = [
    options:['live'].concat(WB_ENTRIES.map(e=>e.name)),
    text:WB_ENTRIES.reduce((m,e)=>(m[e.name]=e.title+' · '+e.archetype,m),{live:'this repo, live'})}]},
  {id:'leaf', title:'Leaf', slot:'left', args:[
-  {id:'blade', label:'blade', kind:'fn', options:['lens','ellipse','needle','drop'], def:'lens'},
+  {id:'blade', label:'blade', kind:'fn', options:['lens','ellipse','needle','drop','oak','heart','maple','serrate'], def:'lens'},
+  {id:'bladeBy', label:'blade by', kind:'wb', options:['one','language'], def:'one'},
   {id:'LEAF_LEN_MIN', label:'length min', kind:'global', min:4, max:20, step:1, def:8},
   {id:'LEAF_LEN_MAX', label:'length max', kind:'global', min:10, max:60, step:1, def:34},
   {id:'LEAF_WID_RATIO', label:'width ratio', kind:'global', min:0.15, max:1, step:0.01, def:0.42},

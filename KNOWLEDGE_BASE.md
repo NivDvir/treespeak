@@ -295,3 +295,93 @@ literally the paper that should have tested it and didn't), and where the neares
 5. **Empirical validation is rare in this field, not exhausted** (C4) — the absence of prior
    negative results for a specific design choice is not evidence it works; most designs in this
    space were simply never checked.
+6. **A-E measure reading a value; section G measures holding a configuration** — and the second
+   is what this project is betting on. Whatever A1 says about comparing quantities, it says
+   nothing about whether a whole shape can be learned until a break in it is felt. Any test
+   built here has to say which of the two it is testing, because a design can win one and lose
+   the other.
+
+---
+
+## G. Expertise, chunking, and the felt anomaly — what sections A-D never tested
+
+Added 2026-09-14 on Niv's argument. Sections A-D ask one question: does a display help someone
+*read a value or answer a task*. There is a second, older literature asking a different one:
+does a display let a trained eye hold a whole configuration, and feel it when the configuration
+is wrong. The two are not the same effect and the second is the one this project is betting on.
+
+### G1. The chess result — expertise is chunking, and it collapses on random boards
+**Claim:** Chess masters reconstruct a briefly shown position far better than beginners, and
+that advantage very nearly disappears when the pieces are placed at random instead of taken
+from a real game. The masters are not remembering pieces; they are remembering a small number
+of meaningful configurations.
+**Evidence:** EXPERIMENT.
+**Source:** Chase, W.G. & Simon, H.A., "Perception in Chess," *Cognitive Psychology* 4(1),
+1973, 55-81; building on de Groot, A.D., *Thought and Choice in Chess* (1946/1965).
+https://pubmed.ncbi.nlm.nih.gov/9709441/ (Gobet & Simon's review, which restates the original
+finding and the chunk estimate of roughly 50,000)
+
+### G2. The qualification — the advantage on random boards is small, not zero
+**Claim:** With enough trials the skill effect on *random* positions is reliably present, just
+much smaller. Chase and Simon's "vanishes" is too strong; chunks generalise a little.
+**Evidence:** EXPERIMENT.
+**Source:** Gobet, F. & Simon, H.A., "Recall of rapidly presented random chess positions is a
+function of skill," *Psychonomic Bulletin & Review* 3(2), 1996, 159-163.
+https://link.springer.com/article/10.3758/BF03212414
+**Why it matters here:** the mechanism is real but it is not magic, and the honest version of
+the claim is "much better on lawful material, a little better on anything".
+
+### G3. The same result, on programmers, with programs instead of boards
+**Claim:** Experienced programmers recall a normal program far better than a scrambled one,
+and the skill advantage goes with the scrambling. For the most experienced group the reported
+difference is about three to one — 18 lines recalled from a normal program against 6 from a
+scrambled one.
+**Evidence:** EXPERIMENT. The three-to-one figure is quoted from a later paper's account of the
+study; the primary was not opened for this entry.
+**Source:** McKeithen, K.B., Reitman, J.S., Rueter, H.H. & Hirtle, S.C., "Knowledge
+organization and skill differences in computer programmers," *Cognitive Psychology* 13(3),
+1981, 307-325.
+https://www.sciencedirect.com/science/article/abs/pii/0010028581900128
+**Why it matters here:** this is the chess experiment run on this project's own material. The
+effect is not a chess curiosity; it is documented for code.
+
+### G4. Experts are disrupted by violations of convention, not only by errors
+**Claim:** Expert programmers carry "programming plans" (stereotyped fragments) and "rules of
+discourse" (conventions about how plans compose). A program that computes the right answer but
+breaks a convention costs experts more than it costs novices — the expert advantage shrinks on
+unidiomatic code, because the expectation the expert brings is what is being violated.
+**Evidence:** EXPERIMENT, reported secondhand. The primary is a scanned PDF that could not be
+read for this entry, so the direction is recorded and the effect sizes are not.
+**Source:** Soloway, E. & Ehrlich, K., "Empirical Studies of Programming Knowledge," *IEEE
+Transactions on Software Engineering* SE-10(5), 1984, 595-609.
+https://dl.acm.org/doi/10.1109/TSE.1984.5010283
+**Why it matters here:** this is the "feeling the slap" half. Expertise shows up not only as
+better recall of the lawful case but as discomfort in the unlawful one.
+
+### G5. What G1-G4 add up to, and what they do not say
+
+They establish that on lawful material, a trained reader holds far more of a configuration than
+an untrained one, that the effect collapses when the lawfulness is removed, and that it has been
+shown for code. They say nothing about whether a *drawing* of a repository can become such
+material. No study found here has tried it. That is this project's own gap, and it is a
+different gap from D7's: D7 asked whether a botanical layout is easier to read, and the answer
+was never tested. This asks whether a botanical layout can be learned until a break in it is
+felt, which nobody has asked at all.
+
+Three things follow for the design, and they are sharper than anything in A-D:
+
+1. **Lawfulness is a hard precondition, not a preference.** Chunks can only form against a
+   mapping that holds still: the same structure must draw the same way, today and tomorrow.
+   Measured in this repository 2026-09-14 — adding one file to the busiest directory moved 3%
+   of sinatra's leaves and 0% of chi's more than two pixels, median movement 0.2 and 0.9 pixels.
+   The precondition holds. The predicted figure before the run was over 50%, so this was a
+   pleasant surprise and it is what `LCACHE`'s order stability and the 0.5.11 fixed-point fix
+   are worth.
+2. **The right experiment is the scrambled control, and it cannot be run on a naive observer.**
+   Chase and Simon's design needs an expert. The equivalent here is: after real exposure, show
+   the reader their own repository's tree and a scrambled version with identical parts, and see
+   whether the difference is felt. A first-glance quiz on unfamiliar repositories, which is what
+   Gate 0 was, measures the one thing this literature says the effect is *not* about.
+3. **What the drawing must carry is the configuration, not the datum.** A1's ranking still
+   governs any quantity a reader must *compare*. It says nothing about whether a whole shape can
+   be held in mind, which is the claim here.

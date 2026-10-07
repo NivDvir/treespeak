@@ -22,7 +22,26 @@ WB.paths={
  lens:(b,len,hw,px,py)=>{b.beginPath();b.moveTo(-px,0);b.quadraticCurveTo(len*0.4,hw+py,len+px,0);b.quadraticCurveTo(len*0.4,-hw-py,-px,0);b.closePath();},
  ellipse:(b,len,hw,px,py)=>{b.beginPath();b.ellipse(len/2,0,len/2+px,hw+py,0,0,TAU);},
  needle:(b,len,hw,px,py)=>{const w=hw*0.5;b.beginPath();b.moveTo(-px,0);b.quadraticCurveTo(len*0.5,w+py,len+px,0);b.quadraticCurveTo(len*0.5,-w-py,-px,0);b.closePath();},
- drop:(b,len,hw,px,py)=>{const w=hw+py,L=len+px;b.beginPath();b.moveTo(L,0);b.bezierCurveTo(len*0.45,w,-px,w*0.86,-px,0);b.bezierCurveTo(-px,-w*0.86,len*0.45,-w,L,0);b.closePath();}};
+ drop:(b,len,hw,px,py)=>{const w=hw+py,L=len+px;b.beginPath();b.moveTo(L,0);b.bezierCurveTo(len*0.45,w,-px,w*0.86,-px,0);b.bezierCurveTo(-px,-w*0.86,len*0.45,-w,L,0);b.closePath();},
+ oak:(b,len,hw,px,py)=>{const w=hw+py,L=len+px,S=L+px;b.beginPath();b.moveTo(-px,0);
+  for(let i=0;i<3;i++){const x0=-px+S*i/3,x1=-px+S*(i+1)/3;b.quadraticCurveTo((x0+x1)/2,w*1.2,x1,i===2?0:w*0.4);}
+  for(let i=2;i>=0;i--){const x0=-px+S*i/3,x1=-px+S*(i+1)/3;b.quadraticCurveTo((x0+x1)/2,-w*1.2,x0,i===0?0:-w*0.4);}b.closePath();},
+ heart:(b,len,hw,px,py)=>{const w=hw+py,L=len+px;b.beginPath();b.moveTo(L,0);
+  b.bezierCurveTo(L*0.6,w*0.9,L*0.15,w*1.1,-px+L*0.02,w*0.55);b.quadraticCurveTo(-px,w*0.1,L*0.18,0);
+  b.quadraticCurveTo(-px,-w*0.1,-px+L*0.02,-w*0.55);b.bezierCurveTo(L*0.15,-w*1.1,L*0.6,-w*0.9,L,0);b.closePath();},
+ maple:(b,len,hw,px,py)=>{const w=hw+py,L=len+px;b.beginPath();b.moveTo(-px,0);
+  b.quadraticCurveTo(L*0.15,w*0.7,L*0.45,w*1.3);b.quadraticCurveTo(L*0.5,w*0.6,L*0.58,w*0.45);b.quadraticCurveTo(L*0.85,w*0.35,L,0);
+  b.quadraticCurveTo(L*0.85,-w*0.35,L*0.58,-w*0.45);b.quadraticCurveTo(L*0.5,-w*0.6,L*0.45,-w*1.3);b.quadraticCurveTo(L*0.15,-w*0.7,-px,0);b.closePath();},
+ serrate:(b,len,hw,px,py)=>{const w=hw+py,L=len+px,N=12,tooth=w*0.35,P=(t,s)=>{const u=1-t;return [u*u*(-px)+2*u*t*len*0.4+t*t*L,s*2*u*t*w];};
+  b.beginPath();b.moveTo(-px,0);for(let i=1;i<N;i++){const [x,y]=P(i/N,1);b.lineTo(x,y+(i%2?tooth:0));}b.lineTo(L,0);
+  for(let i=N-1;i>=1;i--){const [x,y]=P(i/N,-1);b.lineTo(x,y-(i%2?tooth:0));}b.closePath();}};
+// Stage E in the lab: language as outline. The mapping is a working hypothesis like any strategy's;
+// the eight are judged by lab/gate_e.py, not by this table (2026-10-07)
+WB.LANG_BLADE={py:'lens',pyi:'lens',js:'drop',jsx:'drop',mjs:'drop',cjs:'drop',ts:'drop',tsx:'drop',vue:'drop',
+ java:'oak',kt:'oak',kts:'oak',go:'needle',rs:'maple',c:'serrate',h:'serrate',cc:'serrate',cpp:'serrate',hpp:'serrate',
+ cs:'heart',rb:'ellipse'};
+WB.pathFor=(g,k)=>{if(WB.state.bladeBy!=='language')return WB.paths[k];const p=g.f.p,i=p.lastIndexOf('.');
+ return WB.paths[WB.LANG_BLADE[i>0?p.slice(i+1).toLowerCase():'']]||WB.paths[k];};
 WB.frame=function(b,g,path){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored';
   const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=darken(base,0.58);
   const dim=leafDim(f),w1=!authored?1:(s==='F'?0.8:1.2);
@@ -37,7 +56,7 @@ WB.frame=function(b,g,path){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f
   if(authored&&(f.ln||0)>WARN_LINES){path(b,len,halfW,0,0);b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}
   if(g.hotspot&&WB.state.hotspotDashes){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;path(b,len,halfW,2,3);b.stroke();b.setLineDash([]);}
   b.restore();};
-WB.blades={};for(const k in WB.paths)WB.blades[k]=(b,g)=>WB.frame(b,g,WB.paths[k]);
+WB.blades={};for(const k in WB.paths)WB.blades[k]=(b,g)=>WB.frame(b,g,WB.pathFor(g,k));
 for(const r of WB_REALMS)for(const a of r.args){WB.args[a.id]=a;WB.def[a.id]=a.kind==='css'?WB.hex(''):a.def;WB.state[a.id]=WB.def[a.id];}
 WB.set=function(id,v){const a=WB.args[id];if(!a)return;
   if(a.step!==undefined)v=+v;
@@ -67,9 +86,9 @@ WB.applyRecipe=function(o){o=o||{};const wb=o.wb||{};
   for(const k in wb)WB.set(k,wb[k]);
   if(WB.onsync)WB.onsync();};
 leafJitter=f=>(WB.state.jitterBase+hash(f.p)*WB.state.jitterSpread)*Math.PI/180;
-fitBox=function(out,W,H){const box=bboxOf(out),inset=treelist.inset(),s=scaleFor(box,W-inset,H),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
-  const mid=inset+(W-inset-bw)/2,fit=WB.state.fit;
-  const ox=(fit==='centre'?mid:fit==='left'?inset+pad:Math.max(mid,W-pad-bw))-box.x0*s,oy=H-pad-box.y1*s;
+fitBox=function(out,W,H){const box=bboxOf(out),s=scaleFor(box,W,H),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
+  const mid=(W-bw)/2,fit=WB.state.fit;
+  const ox=(fit==='centre'?mid:fit==='left'?pad:Math.max(mid,W-pad-bw))-box.x0*s,oy=H-pad-box.y1*s;
   let trunk=0;for(const g of out)if(g.t!=='l')trunk=Math.max(trunk,g.lb||0);const cw=(TRUNK_W-1)/Math.sqrt(Math.max(1,trunk));
   for(const g of out){if(g.t==='l'){g.ax=g.ax*s+ox;g.ay=g.ay*s+oy;g.px=g.px*s+ox;g.py=g.py*s+oy;
     g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*LEAF_WID_RATIO;g.r=Math.max(g.len,g.wid)/2;

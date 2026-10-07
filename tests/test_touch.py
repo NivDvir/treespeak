@@ -10,7 +10,13 @@ from tests.test_workbench import browser  # noqa: F401
 
 NOW = "({h:HOVER?(HOVER.t==='l'?HOVER.f.p:HOVER.p):null,f:FOCUS})"
 TARGETS = """(()=>{cv.scrollIntoView({block:'center'});const r=cv.getBoundingClientRect();
- const l=HITS.find(g=>g.t==='l'),b=HITS.find(g=>g.t==='b'&&g.p),on=(x,y)=>[r.left+x*VIEW.s+VIEW.x,r.top+y*VIEW.s+VIEW.y];
+ const at=(x,y)=>[x*VIEW.s+VIEW.x,y*VIEW.s+VIEW.y],on=(x,y)=>{const p=at(x,y);return [r.left+p[0],r.top+p[1]];};
+ // the first branch in HITS is not always the one a finger there would find: a denser tree
+ // puts a leaf over its midpoint, so ask the product's own hit test first (2026-09-13)
+ const lands=(g,x,y)=>{const p=at(x,y);return hitTest(p[0],p[1],TAP_REACH)===g;};
+ const l=HITS.find(g=>g.t==='l'&&lands(g,g.x,g.y));
+ const b=HITS.find(g=>g.t==='b'&&g.p&&lands(g,(g.x1+g.x2)/2,(g.y1+g.y2)/2));
+ if(!l||!b)throw new Error('no leaf or branch a tap can reach');
  const ls=HITS.filter(g=>g.t==='l').sort((p,q)=>p.x-q.x);
  return {leaf:on(l.x,l.y),leafName:l.f.p,br:on((b.x1+b.x2)/2,(b.y1+b.y2)/2),brName:b.p,empty:[r.left+12,r.top+12],
          west:on(ls[0].x,ls[0].y),east:on(ls[ls.length-1].x,ls[ls.length-1].y)};})()"""
