@@ -9,7 +9,11 @@ Each leaf sits on its twig the way its technology does, so a branch reads as wha
 before any name is read: needles for C, C++, Rust and Go; opposite pairs for Java, Kotlin, C# and
 Swift; fronds for JavaScript, TypeScript, HTML and CSS; scales hugging the twig for JSON, YAML and
 other config; drooping leaves for Markdown and prose; broad leaves for Python, Ruby, PHP and the
-rest. Length still carries lines in every habit. Hover a leaf and the tip names its technology.
+rest. Length still carries lines in every habit. A limb takes the bark tint and the spread of its
+main technology, so a C++ subtree is a red-brown conifer limb before any leaf is read, and within a
+technology a file's role shows on the blade: a header or a declaration is flat-sided, a test is
+toothed. Hover a leaf and the tip names its technology and role; hover a limb and it says what the
+limb is mostly made of.
 
 On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with

@@ -152,8 +152,10 @@ Everything below is measured, not asserted.
 | The canopy scale is the clamp floor | every corpus repository's median leaf length after `fitBox` is 8.0 px at 1280×900, q3 at most 13.7 |
 | Gate E fails at that scale, and at every scale to 34 px | closest pair 0.03 apart at 8 px; 0.15–0.18 from 20 to 34 px, against a bar of 0.25 |
 | Gate F′ is built and dry-checked, not sat | 12 pairs, substance crosses a directory in 73–100% of files; `--dry` returns VOID as pre-registered |
-| Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.60 at 16 px), bar 0.25; predicted closest broad against paired near 0.35 |
-| The habit moved every corpus canvas, and a broad-only grove by a half step | 0.5.12 against 0.5.13: a broad-only grove differs in 13% of its inked pixels, requests 106%, gin 179%, the twigs re-spacing rather than the leaves alone |
+| Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.59 at 16 px), bar 0.25; predicted closest broad against paired near 0.35 |
+| Six bark tints read as different woods | closest pair 10.5 dE2000 light (wood against needle) and 10.8 dark (wood against scale), bar 8.0; predicted scale against wood near 10 |
+| A file's role is told on the blade at focus scale, not at the tree's | at 34 px every role pair in every habit is at least 0.27 apart; at 16 px the needle header against source is 0.15; first run failed at both scales and the needle was widened from 0.16 to 0.22 |
+| The habit, the bark and the roles moved every corpus canvas, and a broad-only grove by a half step and its teeth | 0.5.12 against 0.5.13: a broad-only grove differs in 16% of its inked pixels, requests 107%, gin 202%, the twigs re-spacing rather than the leaves alone |
 
 ---
 
@@ -444,7 +446,36 @@ and `drawLeaf` at 8 px, all 15 pairs at least 0.25 apart by the Jaccard distance
 Predicted: every pair clears it, the closest broad against paired near 0.35. Measured: every
 pair clears it, the closest **needle against scale at 0.65** (0.60 at 16 px; 0.61 before the
 zigzag), broad against paired at 0.77 — the prediction had the margin wrong by a factor of two
-and the pair wrong, because a row's rhythm changes a twig's ink more than a leaf's angle does. The habit is a function of
+and the pair wrong, because a row's rhythm changes a twig's ink more than a leaf's angle does.
+
+**Niv's review of the first cut, the same day: not legible.** From the whole tree he could not
+tell which limb was the C++ project, and a header and its source looked the same. Both are
+right: at 8 px a leaf's habit is a texture, not a sign, and the limbs carried nothing. Three
+additions, each a function of file names alone:
+
+- **The limb shows its main technology.** Every node tallies authored lines per technology; the
+  one with most lines gives the limb its bark tint (six tokens per theme, the product's wood
+  among them: pine red-brown for needles, grey for pairs, olive for fronds, dark brown for
+  scales, grey-green for drooping) and its form (a conifer limb fans at 0.65 of the span, a
+  frond limb at 1.2 with a slight outward tilt, a willow limb lets its branches fall by 0.35
+  rad). `lab/ladder.py --bark`, pre-registered at 8.0 dE2000 between every pair: measured
+  closest 10.5 light and 10.8 dark, the predicted pair (scale against wood) right in the dark
+  theme.
+- **The role shows on the blade.** A header or a declaration (.h, .hpp, .pyi, .d.ts, .proto
+  and kin) is a flat-sided leaf; a test (a test directory, or a test name in the language's own
+  convention) is a toothed one; a source file is the habit's whole leaf. Gate E″,
+  pre-registered at 0.25 between every role pair at 34 px, the focus scale: the first run
+  failed at both 16 and 34 px (needle header against source 0.08 at 16, needle test against
+  source 0.20 at 34, droop test 0.24 at 16); the needle ratio went from 0.16 to 0.22 and a
+  tooth got a 1.6 px floor; the second run passes at 34 px (needle pairs 0.29 and 0.27) and
+  still fails the needle header at 16 px (0.15), which the pre-registration had predicted.
+- **The tips say it in words.** A leaf's tip names its technology and role ("C/C++ header",
+  "Python test"); a limb's tip says what it is mostly made of ("mostly C++"); the legend names
+  the bark rule and the two blade marks.
+
+One stability note: a limb's dominant technology can flip when a mixed directory's balance
+tips, and the limb's fan with it. That is a reshuffle the lawfulness measurement did not cover;
+it is rare, it is deterministic, and it is recorded here rather than hidden. The habit is a function of
 the file's name, so the lawfulness precondition stands: the same file sits the same way today
 and tomorrow.
 
