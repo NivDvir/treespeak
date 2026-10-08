@@ -58,7 +58,7 @@ def test_the_habit_sets_width_angle_and_pairing_but_never_length(browser, tmp_pa
     assert {k: len(v) for k, v in by.items()} == {"py": 4, "rs": 4, "java": 4, "md": 4}
     lengths = {round(l["len"], 6) for l in leaves}
     assert len(lengths) == 1, "the same lines give the same length in every habit"
-    assert {k: v[0]["wr"] for k, v in by.items()} == {"py": 1, "rs": 1, "java": 1, "md": 1}, "an icon is as wide as it is long"
+    assert {k: v[0]["wr"] for k, v in by.items()} == {"py": 0.42, "rs": 0.42, "java": 0.42, "md": 0.42}, "a branded leaf keeps its habit's width, floored so a glyph fits"
     assert all(l["along"] > 0.5 for l in by["rs"]), "needles hug the twig"
     assert all(l["along"] < 0 for l in by["md"]), "drooping leaves sweep back along the twig"
     assert all(0 < l["along"] < 0.9 for l in by["py"])
@@ -81,7 +81,7 @@ def test_the_tip_and_the_legend_name_the_technology(browser, tmp_path):  # noqa:
     assert not errs, errs
     assert "needles = C, C++, Rust, Go" in legend and "pairs = Java, Kotlin, C#, Swift" in legend
     assert "fronds = JavaScript, TypeScript, React, HTML" in legend and "broad = Python, Ruby, PHP, Shell and the rest" in legend
-    assert "a leaf is its technology's own icon" in legend
+    assert "a leaf wears its technology's brand" in legend
     assert hovered == "src/a.py" and "Python" in tip
 
 
@@ -187,21 +187,21 @@ def test_angular_and_react_are_found_by_name(browser, tmp_path, path, name):  # 
     assert got == name
 
 
-def test_a_leaf_is_its_technologys_icon(browser, tmp_path):  # noqa: F811
+def test_a_leaf_wears_its_technologys_brand(browser, tmp_path):  # noqa: F811
     pg, errs = opened(browser, tmp_path, grove([("a.py", 100)]))
     got = pg.evaluate("""() => {
       const near = (d, hex) => { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; let c = 0;
         for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - r) < 24 && Math.abs(d[i + 1] - g) < 24 && Math.abs(d[i + 2] - b) < 24) c++; return c; };
       const draw = (tech) => { const c = document.createElement('canvas'); c.width = 48; c.height = 48; const x = c.getContext('2d');
-        x.setTransform(1, 0, 0, 1, 24, 24); drawBadge(x, BADGE[tech], 30, false); return x.getImageData(0, 0, 48, 48).data; };
+        x.setTransform(1, 0, 0, 1, 4, 24); brandBlade(x, BADGE[tech], {f: {p: "a"}}, 40, 8, false, 0); return x.getImageData(0, 0, 48, 48).data; };
       const py = draw('Python'), ng = draw('Angular'), ts = draw('TypeScript');
       return {pyBlue: near(py, '#3776ab'), pyYellow: near(py, '#ffd43b'), ngRed: near(ng, '#dd0031'), ngWhite: near(ng, '#ffffff'), tsBlue: near(ts, '#3178c6'), tsWhite: near(ts, '#ffffff'),
-              names: Object.keys(BADGE).length, every: Object.keys(BADGE).every(k => BADGE[k].shape && /^#[0-9a-f]{6}$/i.test(BADGE[k].bg))}; }""")
+              names: Object.keys(BADGE).length, every: Object.keys(BADGE).every(k => (BADGE[k].text || BADGE[k].mark) && /^#[0-9a-f]{6}$/i.test(BADGE[k].bg))}; }""")
     pg.close()
     assert not errs, errs
     assert got["pyBlue"] > 100 and got["pyYellow"] > 100, got
-    assert got["ngRed"] > 200 and got["ngWhite"] > 20, got
-    assert got["tsBlue"] > 300 and got["tsWhite"] > 20, got
+    assert got["ngRed"] > 100 and got["ngWhite"] > 10, got
+    assert got["tsBlue"] > 200 and got["tsWhite"] > 10, got
     assert got["names"] >= 60 and got["every"]
 
 
