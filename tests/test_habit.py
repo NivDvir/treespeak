@@ -36,7 +36,7 @@ def test_a_name_tells_the_technology_and_the_habit(browser, tmp_path):  # noqa: 
     assert got == [["src/a.py", "Python", "broad leaves"], ["x/y.RS", "Rust", "needles"],
                    ["Makefile", "Make", "scales"], ["deep/CMakeLists.txt", "CMake", "scales"],
                    ["notes.md", "Markdown", "drooping leaves"], ["lib/App.swift", "Swift", "paired leaves"],
-                   ["web/app.tsx", "TypeScript", "fronds"], ["conf/app.yml", "YAML", "scales"],
+                   ["web/app.tsx", "React", "fronds"], ["conf/app.yml", "YAML", "scales"],
                    ["odd.zzz", None, "broad leaves"], ["noext", None, "broad leaves"]]
 
 
@@ -58,7 +58,7 @@ def test_the_habit_sets_width_angle_and_pairing_but_never_length(browser, tmp_pa
     assert {k: len(v) for k, v in by.items()} == {"py": 4, "rs": 4, "java": 4, "md": 4}
     lengths = {round(l["len"], 6) for l in leaves}
     assert len(lengths) == 1, "the same lines give the same length in every habit"
-    assert {k: v[0]["wr"] for k, v in by.items()} == {"py": 0.42, "rs": 0.22, "java": 0.42, "md": 0.36}
+    assert {k: v[0]["wr"] for k, v in by.items()} == {"py": 1, "rs": 1, "java": 1, "md": 1}, "an icon is as wide as it is long"
     assert all(l["along"] > 0.5 for l in by["rs"]), "needles hug the twig"
     assert all(l["along"] < 0 for l in by["md"]), "drooping leaves sweep back along the twig"
     assert all(0 < l["along"] < 0.9 for l in by["py"])
@@ -80,7 +80,8 @@ def test_the_tip_and_the_legend_name_the_technology(browser, tmp_path):  # noqa:
     pg.close()
     assert not errs, errs
     assert "needles = C, C++, Rust, Go" in legend and "pairs = Java, Kotlin, C#, Swift" in legend
-    assert "fronds = JavaScript, TypeScript, HTML, CSS" in legend and "broad = Python, Ruby, PHP, Shell and the rest" in legend
+    assert "fronds = JavaScript, TypeScript, React, HTML" in legend and "broad = Python, Ruby, PHP, Shell and the rest" in legend
+    assert "a leaf is its technology's own icon" in legend
     assert hovered == "src/a.py" and "Python" in tip
 
 
@@ -123,7 +124,7 @@ def test_a_limb_takes_its_main_technology_and_the_tips_name_it(browser, tmp_path
     limbs = pg.evaluate("() => Object.fromEntries(HITS.filter(g => g.t === 'b').map(g => [g.p, [g.tech, g.hb]]))")
     assert limbs == {"": ["C++", "needle"], "src": ["C++", "needle"], "docs": ["Markdown", "droop"], "tools": ["Python", "broad"]}
     at = pg.evaluate("""() => { const r = cv.getBoundingClientRect(), g = HITS.find(h => h.t === 'b' && h.p === 'src');
-        return [r.left + (g.x1 + g.x2) / 2 * VIEW.s + VIEW.x, r.top + (g.y1 + g.y2) / 2 * VIEW.s + VIEW.y]; }""")
+        return [r.left + (g.x1 * 0.8 + g.x2 * 0.2) * VIEW.s + VIEW.x, r.top + (g.y1 * 0.8 + g.y2 * 0.2) * VIEW.s + VIEW.y]; }""")
     pg.mouse.move(*at)
     pg.wait_for_timeout(300)
     limb_tip = pg.evaluate("() => [HOVER && HOVER.p, tip.textContent]")
@@ -160,10 +161,10 @@ def test_the_brand_is_the_colour_github_shows_clamped_to_the_theme(browser, tmp_
     dark = pg.evaluate("() => { CC.dark = true; for (const k in BRAND_AT) delete BRAND_AT[k]; return [brandOf('Python'), brandOf('JavaScript'), brandOf('Ruby'), hexHsl(brandOf('Ruby'))[2]]; }")
     pg.close()
     assert not errs, errs
-    # GitHub's Python blue has lightness 0.43: it stands on white as it is, and is lifted on the dark theme
-    assert light[0] == "#3572a5" and light[1] != "#f1e05a" and light[3] <= 0.57, light
-    assert dark[0] != "#3572a5" and dark[2] != "#701516" and dark[3] >= 0.51, dark
-    assert light[2] == "#701516" and dark[1] == "#f1e05a"
+    # the icon's own blue has lightness 0.44: it stands on white as it is, and is lifted on the dark theme
+    assert light[0] == "#3776ab" and light[3] <= 0.57, light
+    assert dark[0] != "#3776ab" and dark[2] != "#cc342d" and dark[3] >= 0.51, dark
+    assert light[2] == "#cc342d" and dark[1] == "#f7df1e"
 
 
 def test_a_leaf_outline_is_its_files_colour_and_the_fill_stays_with_state(browser, tmp_path):  # noqa: F811
@@ -172,3 +173,41 @@ def test_a_leaf_outline_is_its_files_colour_and_the_fill_stays_with_state(browse
     pg.close()
     assert not errs, errs
     assert got[0] == got[2] and got[1] == got[3]
+
+
+@pytest.mark.parametrize("path,name", [
+    ("src/app/app.component.ts", "Angular"), ("src/app/core.module.ts", "Angular"), ("src/app/user.service.spec.ts", "Angular"),
+    ("angular.json", "Angular"), ("src/App.tsx", "React"), ("src/App.jsx", "React"), ("src/util.ts", "TypeScript"),
+])
+def test_angular_and_react_are_found_by_name(browser, tmp_path, path, name):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("a.py", 100)]))
+    got = pg.evaluate("(p) => techOf({p}).name", path)
+    pg.close()
+    assert not errs, errs
+    assert got == name
+
+
+def test_a_leaf_is_its_technologys_icon(browser, tmp_path):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("a.py", 100)]))
+    got = pg.evaluate("""() => {
+      const near = (d, hex) => { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; let c = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - r) < 24 && Math.abs(d[i + 1] - g) < 24 && Math.abs(d[i + 2] - b) < 24) c++; return c; };
+      const draw = (tech) => { const c = document.createElement('canvas'); c.width = 48; c.height = 48; const x = c.getContext('2d');
+        x.setTransform(1, 0, 0, 1, 24, 24); drawBadge(x, BADGE[tech], 30, false); return x.getImageData(0, 0, 48, 48).data; };
+      const py = draw('Python'), ng = draw('Angular'), ts = draw('TypeScript');
+      return {pyBlue: near(py, '#3776ab'), pyYellow: near(py, '#ffd43b'), ngRed: near(ng, '#dd0031'), ngWhite: near(ng, '#ffffff'), tsBlue: near(ts, '#3178c6'), tsWhite: near(ts, '#ffffff'),
+              names: Object.keys(BADGE).length, every: Object.keys(BADGE).every(k => BADGE[k].shape && /^#[0-9a-f]{6}$/i.test(BADGE[k].bg))}; }""")
+    pg.close()
+    assert not errs, errs
+    assert got["pyBlue"] > 100 and got["pyYellow"] > 100, got
+    assert got["ngRed"] > 200 and got["ngWhite"] > 20, got
+    assert got["tsBlue"] > 300 and got["tsWhite"] > 20, got
+    assert got["names"] >= 60 and got["every"]
+
+
+def test_the_wood_takes_the_icons_colour(browser, tmp_path):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("a.py", 100)]))
+    got = pg.evaluate("() => { CC.dark = false; for (const k in BRAND_AT) delete BRAND_AT[k]; return [brandOf('Python'), brandOf('C++'), brandOf('Angular')]; }")
+    pg.close()
+    assert not errs, errs
+    assert got == ["#3776ab", "#00599c", "#dd0031"], got
