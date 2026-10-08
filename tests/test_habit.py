@@ -205,6 +205,20 @@ def test_a_leaf_wears_its_technologys_brand(browser, tmp_path):  # noqa: F811
     assert got["names"] >= 60 and got["every"]
 
 
+def test_a_brand_with_a_leaf_like_shape_of_its_own_keeps_it(browser, tmp_path):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("src/app/a.component.ts", 100), ("b.vue", 100), ("c.rb", 100), ("d.py", 100), ("e.ts", 100)]))
+    got = pg.evaluate("""() => {
+      const wr = Object.fromEntries(HITS.filter(g => g.t === 'l').map(g => [g.f.p, g.wr]));
+      // a blade drawn from its petiole along +x: a shield has a flat base the full width at x=0, a lens comes to a point there
+      const base = (p) => { const c = document.createElement('canvas'); c.width = 48; c.height = 48; const x = c.getContext('2d');
+        x.setTransform(1, 0, 0, 1, 4, 24); const f = {p}; bladePath(x, badgeOf(f), {f}, 40, 8, 0, 0); return [x.isPointInPath(5, 24 - 6), x.isPointInPath(5, 24 + 6), x.isPointInPath(43, 24)]; };
+      return {wr, shield: base('src/app/a.component.ts'), lens: base('e.ts')}; }""")
+    pg.close()
+    assert not errs, errs
+    assert got["wr"] == {"src/app/a.component.ts": 0.85, "b.vue": 0.9, "c.rb": 0.8, "d.py": 0.42, "e.ts": 0.42}, got["wr"]
+    assert got["shield"] == [True, True, True] and got["lens"] == [False, False, True], got
+
+
 def test_the_wood_takes_the_icons_colour(browser, tmp_path):  # noqa: F811
     pg, errs = opened(browser, tmp_path, grove([("a.py", 100)]))
     got = pg.evaluate("() => { CC.dark = false; for (const k in BRAND_AT) delete BRAND_AT[k]; return [brandOf('Python'), brandOf('C++'), brandOf('Angular')]; }")
