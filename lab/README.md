@@ -27,11 +27,12 @@ It never edits that file. Three changes turn the product page into the workbench
   replacements.
 
 At default values the workbench canvas is byte-identical to the product's. `tests/test_workbench.py`
-enforces it. Since 0.5.13 the product places each leaf by its technology's habit, so the jitter
+enforces it. Since 0.5.13 the product places each leaf by its technology's habit (and since 0.5.14 draws it as its branded blade), so the jitter
 knobs are deltas on the habit's own angle and spread, and `width ratio` reaches only the broad
-habit of a technology without an icon. The `lens` blade is the product's own `drawLeaf`, which
-draws a known technology as its icon and the rest as the lens; the other seven blades are lab
-shapes drawn for every leaf, roles and icons aside.
+habit of a technology without a brand. The `lens` blade is the product's own `drawLeaf`, which
+draws a known technology as its branded blade (the lens at twice the half-width, in the brand's
+colours, with its mark) and the rest as the lens; the other seven blades are lab shapes drawn
+for every leaf, roles and brands aside.
 
 Two organising layers sit on top of that:
 

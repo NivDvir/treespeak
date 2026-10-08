@@ -152,11 +152,12 @@ Everything below is measured, not asserted.
 | The canopy scale is the clamp floor | every corpus repository's median leaf length after `fitBox` is 8.0 px at 1280×900, q3 at most 13.7 |
 | Gate E fails at that scale, and at every scale to 34 px | closest pair 0.03 apart at 8 px; 0.15–0.18 from 20 to 34 px, against a bar of 0.25 |
 | Gate F′ is built and dry-checked, not sat | 12 pairs, substance crosses a directory in 73–100% of files; `--dry` returns VOID as pre-registered |
-| Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.59 at 16 px) with lens leaves, 0.42 (0.38) once the leaves are icons, bar 0.25; predicted closest broad against paired near 0.35 |
+| Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.59 at 16 px) with lens leaves, 0.42 (0.38) once the leaves are icons, 0.63 (0.52) once they are branded blades, bar 0.25; predicted closest broad against paired near 0.35 |
 | Six botanical bark tints read as different woods, and as nothing | closest pair 10.5 dE2000; Niv could not link any of them to any technology, and they are gone |
 | The brand colours are given, and one pair sits close | GitHub's colours for the twelve major technologies: 1 of 66 pairs under 8.0 dE2000, Python against TypeScript at 4.5; predicted at least three, with that pair the closest |
-| A file's role is told on the blade at focus scale, not at the tree's | at 34 px every role pair in every habit is at least 0.27 apart; at 16 px the needle header against source is 0.15; first run failed at both scales and the needle was widened from 0.16 to 0.22 |
+| A file's role is told on the blade at focus scale, not at the tree's | at 34 px every role pair in every habit is at least 0.27 apart; at 16 px the needle header against source is 0.15; first run failed at both scales and the needle was widened from 0.16 to 0.22. The branded blade, at twice the half-width, clears every pair at both scales: needle header against source 0.26 at 16 px, closest at 34 px 0.36 |
 | The icons moved every canvas | 0.5.12 against 0.5.13: a broad-only grove differs in 101% of its inked pixels (every leaf is a Python icon now), requests 123%, gin 156%, the twigs re-spacing for icons as wide as they are long |
+| The lens drew at half its nominal width | the quadratic's peak is half its control offset, so a leaf of `wid` was inked `wid/2` wide while the layout spaced it and the hit test caught it at `wid`; found 2026-10-08 when a brand test counted half the pixels it expected; the branded blade is drawn at the nominal width, the lens leaf of an unknown technology is left as measured |
 
 ---
 
@@ -542,7 +543,36 @@ where the dark icons of JSON, Markdown and Shell would otherwise vanish) and a s
 crisp where they are read. With it: the two-tone shields the brands actually draw (Angular,
 HTML5, CSS3), wood tinted by the technology at 30% toward the neutral wood rather than painted
 solid, a darker edge on every limb, the warn ring thinner and closer, and the icon in the
-hover tip. The habit is a function of
+hover tip.
+
+**Niv's fifth word, the same day: "Can't you give these icons a more delicate shape, like
+leaves in nature, and turn them so they join the tree at the right angle?"** The fifth cut keeps
+everything the icon carried and gives it back to the leaf. A known technology's leaf is the
+product's own lens blade — a natural leaf on its petiole, turned at its habit's angle, the one
+every unknown file always had — painted in the brand's colours: a two-tone brand splits along
+the midrib (Angular's two reds, Python's blue and yellow, HTML5's and CSS3's two tones), a thin
+midrib in the mark's colour runs base to tip, and the brand's mark sits on the blade: its
+letters along the blade, flipped when the blade points left so they never read upside down, or
+its pictorial mark (Rust's gear, React's atom, Java's cup, Ruby's gem, Vue's V, Python's two
+eyes) upright at the blade's centre. Git state is the blade's outline rather than a ring; the
+warn rim and the hotspot dashes follow the blade; a header's blade is the half leaf and a test's
+the toothed one, the two shapes Gate E″ already measured, so the gap the fourth cut recorded
+closes. The brand shapes (shield, hexagon, square, gear outline) are gone from the table; it
+keeps colours, letters and marks. The twig habits keep their angles, spread, pairing and gaps,
+and the branded blade keeps its habit's width floored at the broad ratio so a glyph fits; its
+footprint is the leaf's own again, so twigs re-space back toward 0.5.12. The Made-of card and the
+tip draw the same leaf. In the whole tree the letters are below the 5.5 px threshold and the
+brand reads as colour and leaf; on focus and zoom the letters come in.
+
+Found on the way, and recorded in the settled table: the lens leaf had always been inked at
+half its nominal width. The branded blade is drawn at the nominal width, which is what the
+layout spaced and the hit test caught all along.
+
+Predicted before running: Gate E′ passes with the closest pair between 0.42 and 0.65, since the
+blades are wider than the lens and narrower than an icon; Gate E″ passes at both scales for the
+branded blade, the needle header at 16 px included. Measured: Gate E′ closest pair needle against
+scale 0.63 at 8 px, 0.52 at 16; Gate E″ on the branded blade 0.26 for the needle header at 16 px,
+0.36 the closest pair at 34 px, every pair clear. The habit and the blade are a function of
 the file's name, so the lawfulness precondition stands: the same file sits the same way today
 and tomorrow.
 
