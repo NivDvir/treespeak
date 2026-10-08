@@ -12,7 +12,7 @@ nav.crumb{margin:0 0 8px;font-size:13px;color:var(--muted)} nav.crumb button{fon
 .tip{position:fixed;z-index:9;display:none;width:300px;box-sizing:border-box;background:var(--tipbg);backdrop-filter:blur(7px);border:1px solid var(--line);border-radius:8px;padding:10px 12px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.16);text-align:left} .tip .name{font-size:13px;font-weight:700;overflow-wrap:anywhere} .tip canvas.tipicon{float:left;width:22px;height:22px;margin:1px 8px 4px 0} .tip .path{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;overflow-wrap:anywhere;margin-top:2px} .tip .state{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px} .tip .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px} .tip .when{color:var(--muted)} .tip .subject{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px} .tip .files{font-size:12px;margin-top:5px} .tip .tally{font-size:12px;margin-top:5px} .tip .tally span{margin-right:8px}
 .crumbrow{display:flex;align-items:center;gap:10px;margin:0 0 8px} .crumbrow nav.crumb{margin:0;flex:1} #treelist-toggle{margin-left:auto;opacity:1} #treelist-toggle[aria-pressed="true"]{border-color:var(--orange);color:var(--orange)} .cvwrap.listing #cv{opacity:var(--wm)} #treelist .row{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
 #treelist{position:absolute;top:10px;left:10px;bottom:10px;width:max-content;max-width:45%;overflow:auto;padding:4px 8px 4px 2px;font-size:12.5px;line-height:1.5;z-index:2;pointer-events:none} #treelist .row{display:flex;align-items:center;gap:4px;padding:1px 6px 1px calc(6px + var(--depth)*14px);border-radius:6px;white-space:nowrap;pointer-events:auto} #treelist .row.f{padding-left:calc(6px + var(--depth)*14px + 4px)} #treelist .disc{width:14px;height:14px;flex:none;border:none;background:none;padding:0;cursor:pointer;color:var(--muted);position:relative} #treelist .disc::before{content:"";position:absolute;left:4px;top:3px;border:4px solid transparent;border-left:6px solid currentColor;transition:transform .12s} #treelist .disc[aria-expanded="true"]::before{transform:rotate(90deg)} #treelist .disc.root{cursor:default} #treelist .disc.root::before{display:none} #treelist .dot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 2px 0 4px} #treelist .name{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;padding:0 3px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left} #treelist .name:hover{text-decoration:underline} #treelist .name:focus-visible{outline:2px solid var(--orange);outline-offset:1px} #treelist .fig{margin-left:auto;color:var(--muted);font-size:11px;padding-left:8px} #treelist .name,#treelist .fig{text-shadow:0 0 2px var(--surface),0 0 2px var(--surface),0 0 4px var(--surface),0 0 4px var(--surface)} #treelist .row.hl{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--orange)} #treelist .row.focus>.name{font-weight:700;color:var(--wood)} #treelist .row.off{opacity:.45} #treelist .row.dim>.name{color:var(--muted)} #treelist .row.hollow>.dot{background:transparent!important;border:1px solid var(--muted)} @media (prefers-reduced-motion: reduce){#treelist .disc::before{transition:none}}
-aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:12px} .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px} .card h2{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600} .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px} .kv canvas.mini{width:16px;height:16px;vertical-align:-3px;margin-right:6px} .kv b{font-weight:600}
+aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:12px} .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px} .card h2{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600} .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px} .kv canvas.mini{width:20px;height:20px;vertical-align:-5px;margin-right:4px} .kv b{font-weight:600}
 .recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px} .recent li{display:flex;gap:6px;align-items:baseline;font-size:12px} .recent button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0;flex:1} .recent button:hover{text-decoration:underline} .recent .age{color:var(--muted);font-size:11px;flex:none}
 .ctl{display:flex;flex-wrap:wrap;gap:6px} button.pill{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px} button.pill[aria-pressed="false"]{opacity:.45} .sw{width:9px;height:9px;border-radius:50%;display:inline-block} .foot{color:var(--muted);font-size:11.5px;margin-top:16px}
 </style>
@@ -85,51 +85,48 @@ const BRAND={Python:'#3572A5',Ruby:'#701516',PHP:'#4F5D95',Shell:'#89e051',Perl:
 // A leaf is the technology's own icon, the way its brand draws it: Angular's red shield with the A, TypeScript's blue TS
 // square, JavaScript's yellow JS, Python's blue and yellow pair, the C family's hexagons, Rust's gear, Java's cup, Ruby's
 // gem, React's atom, Vue's V. The icon's colour is also the wood of a limb mostly made of it (Niv, 2026-10-08)
-const BADGE={Python:{shape:'snakes',bg:'#3776ab',bg2:'#ffd43b',fg:'#fff'},
-  JavaScript:{shape:'square',bg:'#f7df1e',fg:'#000',text:'JS'},TypeScript:{shape:'square',bg:'#3178c6',fg:'#fff',text:'TS'},
-  Angular:{shape:'shield',bg:'#dd0031',bg2:'#c3002f',fg:'#fff',text:'A'},React:{shape:'atom',bg:'#20232a',fg:'#61dafb'},Vue:{shape:'chevron',bg:'#41b883',bg2:'#35495e'},
-  Svelte:{shape:'round',bg:'#ff3e00',fg:'#fff',text:'S'},Astro:{shape:'round',bg:'#ff5a03',fg:'#fff',text:'A'},
-  HTML:{shape:'shield',bg:'#e44d26',bg2:'#f16529',fg:'#fff',text:'5'},CSS:{shape:'shield',bg:'#1572b6',bg2:'#33a9dc',fg:'#fff',text:'3'},Sass:{shape:'circle',bg:'#cc6699',fg:'#fff',text:'S'},Less:{shape:'round',bg:'#1d365d',fg:'#fff',text:'L'},
-  C:{shape:'hex',bg:'#659ad2',fg:'#fff',text:'C'},'C/C++':{shape:'hex',bg:'#659ad2',fg:'#fff',text:'.h'},'C++':{shape:'hex',bg:'#00599c',fg:'#fff',text:'C++'},'C#':{shape:'hex',bg:'#512bd4',fg:'#fff',text:'C#'},
-  Rust:{shape:'gear',bg:'#b7410e',fg:'#fff',text:'R'},Go:{shape:'round',bg:'#00add8',fg:'#fff',text:'Go'},Zig:{shape:'round',bg:'#f7a41d',fg:'#000',text:'Z'},
-  'Objective-C':{shape:'hex',bg:'#438eff',fg:'#fff',text:'[C]'},Assembly:{shape:'square',bg:'#6e4c13',fg:'#fff',text:'asm'},Fortran:{shape:'round',bg:'#734f96',fg:'#fff',text:'F'},CUDA:{shape:'round',bg:'#76b900',fg:'#fff',text:'CU'},
-  Java:{shape:'cup',bg:'#5382a1',bg2:'#f8981d',fg:'#fff'},Kotlin:{shape:'square',bg:'#7f52ff',fg:'#fff',text:'K'},Swift:{shape:'round',bg:'#f05138',fg:'#fff',text:'S'},
-  Scala:{shape:'round',bg:'#dc322f',fg:'#fff',text:'Sc'},Groovy:{shape:'round',bg:'#4298b8',fg:'#fff',text:'G'},'F#':{shape:'square',bg:'#378bba',fg:'#fff',text:'F#'},Dart:{shape:'round',bg:'#0175c2',fg:'#fff',text:'D'},
-  Ruby:{shape:'gem',bg:'#cc342d',fg:'#fff'},PHP:{shape:'ellipse',bg:'#777bb4',fg:'#fff',text:'php'},Shell:{shape:'round',bg:'#1e1e1e',fg:'#4eaa25',text:'$_'},
-  Perl:{shape:'round',bg:'#39457e',fg:'#fff',text:'P'},Lua:{shape:'circle',bg:'#000080',fg:'#fff',text:'L'},R:{shape:'circle',bg:'#276dc3',fg:'#fff',text:'R'},Julia:{shape:'circle',bg:'#9558b2',fg:'#fff',text:'jl'},
-  Elixir:{shape:'round',bg:'#6e4a7e',fg:'#fff',text:'Ex'},Erlang:{shape:'round',bg:'#a90533',fg:'#fff',text:'Erl'},PowerShell:{shape:'round',bg:'#012456',fg:'#fff',text:'>_'},SQL:{shape:'round',bg:'#e38c00',fg:'#fff',text:'SQL'},
-  JSON:{shape:'round',bg:'#292929',fg:'#fff',text:'{ }'},YAML:{shape:'round',bg:'#cb171e',fg:'#fff',text:'Y'},TOML:{shape:'round',bg:'#9c4221',fg:'#fff',text:'T'},XML:{shape:'round',bg:'#0060ac',fg:'#fff',text:'<>'},
-  Config:{shape:'round',bg:'#6d8086',fg:'#fff',text:'cfg'},Lockfile:{shape:'round',bg:'#6d8086',fg:'#fff',text:'lock'},Gradle:{shape:'round',bg:'#02303a',fg:'#fff',text:'G'},CMake:{shape:'round',bg:'#da3434',fg:'#fff',text:'CM'},
-  Protobuf:{shape:'round',bg:'#4a6f8a',fg:'#fff',text:'pb'},GraphQL:{shape:'hex',bg:'#e10098',fg:'#fff',text:'Q'},Data:{shape:'round',bg:'#237346',fg:'#fff',text:'csv'},
-  Markdown:{shape:'round',bg:'#24292e',fg:'#fff',text:'M\u2193'},reStructuredText:{shape:'round',bg:'#141414',fg:'#fff',text:'rst'},Text:{shape:'round',bg:'#6d8086',fg:'#fff',text:'\u2261'},
-  AsciiDoc:{shape:'round',bg:'#73a0c5',fg:'#fff',text:'AD'},LaTeX:{shape:'round',bg:'#3d6117',fg:'#fff',text:'TeX'},Org:{shape:'round',bg:'#77aa99',fg:'#fff',text:'org'},
-  Make:{shape:'round',bg:'#427819',fg:'#fff',text:'Mk'},Docker:{shape:'round',bg:'#2496ed',fg:'#fff',text:'D'},Bundler:{shape:'round',bg:'#cc342d',fg:'#fff',text:'B'},
-  CocoaPods:{shape:'round',bg:'#ee3322',fg:'#fff',text:'CP'},Just:{shape:'round',bg:'#6d8086',fg:'#fff',text:'J'},Vagrant:{shape:'round',bg:'#1563ff',fg:'#fff',text:'V'}};
-function badgePath(b,shape,s){const h=s/2;b.beginPath();
-  if(shape==='square')b.rect(-h,-h,s,s);
-  else if(shape==='hex'||shape==='gem'){for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3,x=h*Math.cos(a),y=h*Math.sin(a);if(i)b.lineTo(x,y);else b.moveTo(x,y);}b.closePath();}
-  else if(shape==='shield'){b.moveTo(-h,-h);b.lineTo(h,-h);b.lineTo(h*0.9,h*0.35);b.lineTo(0,h);b.lineTo(-h*0.9,h*0.35);b.closePath();}
-  else if(shape==='circle'||shape==='atom'||shape==='gear')b.arc(0,0,h,0,TAU);
-  else if(shape==='ellipse')b.ellipse(0,0,h,h*0.6,0,0,TAU);
-  else if(shape==='chevron'){b.moveTo(-h,-h);b.lineTo(-h*0.5,-h);b.lineTo(0,h*0.05);b.lineTo(h*0.5,-h);b.lineTo(h,-h);b.lineTo(0,h);b.closePath();}
-  else{const r=s*0.2;b.moveTo(-h+r,-h);b.arcTo(h,-h,h,h,r);b.arcTo(h,h,-h,h,r);b.arcTo(-h,h,-h,-h,r);b.arcTo(-h,-h,h,-h,r);b.closePath();}}
+const BADGE={Python:{mark:'snakes',bg:'#3776ab',half:'#ffd43b',fg:'#fff'},
+  JavaScript:{bg:'#f7df1e',fg:'#000',text:'JS'},TypeScript:{bg:'#3178c6',fg:'#fff',text:'TS'},
+  Angular:{bg:'#dd0031',half:'#c3002f',fg:'#fff',text:'A'},React:{mark:'atom',bg:'#20232a',fg:'#61dafb'},Vue:{mark:'chevron',bg:'#41b883',bg2:'#35495e'},
+  Svelte:{bg:'#ff3e00',fg:'#fff',text:'S'},Astro:{bg:'#ff5a03',fg:'#fff',text:'A'},
+  HTML:{bg:'#e44d26',half:'#f16529',fg:'#fff',text:'5'},CSS:{bg:'#1572b6',half:'#33a9dc',fg:'#fff',text:'3'},Sass:{bg:'#cc6699',fg:'#fff',text:'S'},Less:{bg:'#1d365d',fg:'#fff',text:'L'},
+  C:{bg:'#659ad2',fg:'#fff',text:'C'},'C/C++':{bg:'#659ad2',fg:'#fff',text:'.h'},'C++':{bg:'#00599c',fg:'#fff',text:'C++'},'C#':{bg:'#512bd4',fg:'#fff',text:'C#'},
+  Rust:{mark:'gear',bg:'#b7410e',fg:'#fff',text:'R'},Go:{bg:'#00add8',fg:'#fff',text:'Go'},Zig:{bg:'#f7a41d',fg:'#000',text:'Z'},
+  'Objective-C':{bg:'#438eff',fg:'#fff',text:'[C]'},Assembly:{bg:'#6e4c13',fg:'#fff',text:'asm'},Fortran:{bg:'#734f96',fg:'#fff',text:'F'},CUDA:{bg:'#76b900',fg:'#fff',text:'CU'},
+  Java:{mark:'cup',bg:'#5382a1',bg2:'#f8981d',fg:'#fff'},Kotlin:{bg:'#7f52ff',fg:'#fff',text:'K'},Swift:{bg:'#f05138',fg:'#fff',text:'S'},
+  Scala:{bg:'#dc322f',fg:'#fff',text:'Sc'},Groovy:{bg:'#4298b8',fg:'#fff',text:'G'},'F#':{bg:'#378bba',fg:'#fff',text:'F#'},Dart:{bg:'#0175c2',fg:'#fff',text:'D'},
+  Ruby:{mark:'gem',bg:'#cc342d',fg:'#fff'},PHP:{bg:'#777bb4',fg:'#fff',text:'php'},Shell:{bg:'#1e1e1e',fg:'#4eaa25',text:'$_'},
+  Perl:{bg:'#39457e',fg:'#fff',text:'P'},Lua:{bg:'#000080',fg:'#fff',text:'L'},R:{bg:'#276dc3',fg:'#fff',text:'R'},Julia:{bg:'#9558b2',fg:'#fff',text:'jl'},
+  Elixir:{bg:'#6e4a7e',fg:'#fff',text:'Ex'},Erlang:{bg:'#a90533',fg:'#fff',text:'Erl'},PowerShell:{bg:'#012456',fg:'#fff',text:'>_'},SQL:{bg:'#e38c00',fg:'#fff',text:'SQL'},
+  JSON:{bg:'#292929',fg:'#fff',text:'{ }'},YAML:{bg:'#cb171e',fg:'#fff',text:'Y'},TOML:{bg:'#9c4221',fg:'#fff',text:'T'},XML:{bg:'#0060ac',fg:'#fff',text:'<>'},
+  Config:{bg:'#6d8086',fg:'#fff',text:'cfg'},Lockfile:{bg:'#6d8086',fg:'#fff',text:'lock'},Gradle:{bg:'#02303a',fg:'#fff',text:'G'},CMake:{bg:'#da3434',fg:'#fff',text:'CM'},
+  Protobuf:{bg:'#4a6f8a',fg:'#fff',text:'pb'},GraphQL:{bg:'#e10098',fg:'#fff',text:'Q'},Data:{bg:'#237346',fg:'#fff',text:'csv'},
+  Markdown:{bg:'#24292e',fg:'#fff',text:'M\u2193'},reStructuredText:{bg:'#141414',fg:'#fff',text:'rst'},Text:{bg:'#6d8086',fg:'#fff',text:'\u2261'},
+  AsciiDoc:{bg:'#73a0c5',fg:'#fff',text:'AD'},LaTeX:{bg:'#3d6117',fg:'#fff',text:'TeX'},Org:{bg:'#77aa99',fg:'#fff',text:'org'},
+  Make:{bg:'#427819',fg:'#fff',text:'Mk'},Docker:{bg:'#2496ed',fg:'#fff',text:'D'},Bundler:{bg:'#cc342d',fg:'#fff',text:'B'},
+  CocoaPods:{bg:'#ee3322',fg:'#fff',text:'CP'},Just:{bg:'#6d8086',fg:'#fff',text:'J'},Vagrant:{bg:'#1563ff',fg:'#fff',text:'V'}};
 let DRAW_ZOOM=1;
-function drawBadge(b,badge,s,hollow){const h=s/2;badgePath(b,badge.shape,s);
+function alpha(hex,a){const m=/^#?([0-9a-f]{6})$/i.exec(String(hex).trim());if(!m)return hex;const n=parseInt(m[1],16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+function drawMark(b,badge,s){const h=s/2,mk=badge.mark;b.fillStyle=badge.fg;b.strokeStyle=badge.fg;
+  if(mk==='gear'){for(let i=0;i<8;i++){b.save();b.rotate(i*Math.PI/4);b.fillRect(h*0.5,-s*0.08,s*0.32,s*0.16);b.restore();}b.beginPath();b.arc(0,0,h*0.58,0,TAU);b.fill();b.fillStyle=badge.bg;b.beginPath();b.arc(0,0,h*0.22,0,TAU);b.fill();}
+  else if(mk==='atom'){b.lineWidth=Math.max(0.6,s*0.07);for(let i=0;i<3;i++){b.beginPath();b.ellipse(0,0,h,h*0.36,i*Math.PI/3,0,TAU);b.stroke();}b.beginPath();b.arc(0,0,s*0.1,0,TAU);b.fill();}
+  else if(mk==='chevron'){b.fillStyle=badge.bg2;b.beginPath();b.moveTo(-h,-h);b.lineTo(-h*0.5,-h);b.lineTo(0,h*0.05);b.lineTo(h*0.5,-h);b.lineTo(h,-h);b.lineTo(0,h);b.closePath();b.fill();b.fillStyle='#fff';b.beginPath();b.moveTo(-h*0.5,-h);b.lineTo(-h*0.2,-h);b.lineTo(0,-h*0.45);b.lineTo(h*0.2,-h);b.lineTo(h*0.5,-h);b.lineTo(0,h*0.05);b.closePath();b.fill();}
+  else if(mk==='cup'){b.strokeStyle=badge.bg2;b.lineWidth=Math.max(0.8,s*0.09);b.beginPath();b.moveTo(-h*0.2,-h);b.quadraticCurveTo(h*0.2,-h*0.6,-h*0.2,-h*0.2);b.moveTo(h*0.25,-h);b.quadraticCurveTo(h*0.65,-h*0.6,h*0.25,-h*0.2);b.stroke();
+    b.fillStyle=badge.fg;b.fillRect(-h*0.7,0,s*0.7,h*0.7);b.strokeStyle=badge.fg;b.lineWidth=Math.max(0.8,s*0.08);b.beginPath();b.arc(h*0.05,h*0.35,h*0.32,-Math.PI/2,Math.PI/2);b.stroke();}
+  else if(mk==='gem'){b.strokeStyle='rgba(255,255,255,.85)';b.lineWidth=Math.max(0.6,s*0.06);b.beginPath();b.moveTo(-h*0.5,-h);b.lineTo(h*0.5,-h);b.lineTo(h,-h*0.4);b.lineTo(0,h);b.lineTo(-h,-h*0.4);b.closePath();b.moveTo(-h,-h*0.4);b.lineTo(h,-h*0.4);b.moveTo(-h*0.5,-h);b.lineTo(0,h);b.moveTo(h*0.5,-h);b.lineTo(0,h);b.stroke();}}
+function bladePath(b,g,len,halfW,px,py){leafPath(b,g,len,halfW*2,px,py);}
+function brandBlade(b,badge,g,len,halfW,hollow,ang){bladePath(b,g,len,halfW,0,0);
   if(hollow){b.lineWidth=1;b.strokeStyle=badge.bg;b.stroke();return;}
-  b.fillStyle=badge.bg;b.fill();
-  if(badge.shape==='shield'&&badge.bg2){b.save();badgePath(b,'shield',s);b.clip();b.fillStyle=badge.bg2;b.fillRect(0,-h,h,s);b.restore();}
-  if(badge.shape==='snakes'){b.save();badgePath(b,'round',s);b.clip();b.fillStyle=badge.bg2;b.beginPath();b.moveTo(h,-h*0.2);b.lineTo(h,h);b.lineTo(-h,h);b.lineTo(-h,h*0.2);b.quadraticCurveTo(0,h*0.2,0,0);b.quadraticCurveTo(h*0.2,-h*0.2,h,-h*0.2);b.closePath();b.fill();b.restore();
-    b.fillStyle='#fff';b.beginPath();b.arc(-h*0.42,-h*0.55,s*0.06,0,TAU);b.fill();b.fillStyle=badge.bg;b.beginPath();b.arc(h*0.42,h*0.55,s*0.06,0,TAU);b.fill();}
-  else if(badge.shape==='gear'){for(let i=0;i<8;i++){b.save();b.rotate(i*Math.PI/4);b.fillRect(h*0.8,-s*0.09,s*0.2,s*0.18);b.restore();}}
-  else if(badge.shape==='atom'){b.strokeStyle=badge.fg;b.lineWidth=Math.max(0.8,s*0.06);for(let i=0;i<3;i++){b.beginPath();b.ellipse(0,0,h*0.8,h*0.3,i*Math.PI/3,0,TAU);b.stroke();}b.fillStyle=badge.fg;b.beginPath();b.arc(0,0,s*0.08,0,TAU);b.fill();}
-  else if(badge.shape==='chevron'){b.fillStyle=badge.bg2;b.beginPath();b.moveTo(-h*0.5,-h);b.lineTo(-h*0.2,-h);b.lineTo(0,-h*0.45);b.lineTo(h*0.2,-h);b.lineTo(h*0.5,-h);b.lineTo(0,h*0.05);b.closePath();b.fill();}
-  else if(badge.shape==='cup'){b.strokeStyle=badge.bg2;b.lineWidth=Math.max(0.8,s*0.07);b.beginPath();b.moveTo(-h*0.2,-h*0.8);b.quadraticCurveTo(h*0.15,-h*0.5,-h*0.2,-h*0.2);b.moveTo(h*0.2,-h*0.8);b.quadraticCurveTo(h*0.55,-h*0.5,h*0.2,-h*0.2);b.stroke();
-    b.fillStyle=badge.fg;b.fillRect(-h*0.6,0,s*0.6,h*0.6);b.strokeStyle=badge.fg;b.lineWidth=Math.max(0.8,s*0.06);b.beginPath();b.arc(h*0.05,h*0.3,h*0.28,-Math.PI/2,Math.PI/2);b.stroke();}
-  else if(badge.shape==='gem'){b.strokeStyle='rgba(255,255,255,.65)';b.lineWidth=Math.max(0.6,s*0.04);b.beginPath();b.moveTo(-h*0.87,-h*0.5);b.lineTo(h*0.87,-h*0.5);b.moveTo(-h*0.87,-h*0.5);b.lineTo(0,h);b.moveTo(h*0.87,-h*0.5);b.lineTo(0,h);b.moveTo(0,-h);b.lineTo(0,h);b.stroke();}
-  if(badge.text){const n=badge.text.length,px=Math.min(s*0.7,s*0.62/Math.max(1,n*0.55));
-    if(px*DRAW_ZOOM>=5.5){b.fillStyle=badge.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(badge.text,0,badge.shape==='shield'?-s*0.08:s*0.02);}}}
-function stickerEdge(b,badge,s){badgePath(b,badge.shape,s);b.lineWidth=Math.max(0.8,s*0.05);b.strokeStyle=CC.edge;b.stroke();}
-function drawSticker(b,badge,s){DRAW_ZOOM=2;drawBadge(b,badge,s,false);DRAW_ZOOM=1;stickerEdge(b,badge,s);}
+  const iface=roleOf(g.f).role==='interface';b.fillStyle=badge.bg;b.fill();
+  if(badge.half&&!iface){b.save();b.clip();b.fillStyle=badge.half;b.fillRect(0,0,len,len);b.restore();}
+  b.strokeStyle=alpha(badge.fg,0.35);b.lineWidth=Math.max(0.6,halfW*0.08);b.beginPath();b.moveTo(0,0);b.lineTo(len*0.96,0);b.stroke();
+  const cx=len*0.47,cy=iface?halfW*0.5:0,across=iface?halfW*0.8:halfW*1.5;
+  if(badge.mark==='snakes'){const r=Math.max(0.6,halfW*0.16);b.fillStyle='#fff';b.beginPath();b.arc(cx,iface?cy:-halfW*0.45,r,0,TAU);b.fill();if(!iface){b.fillStyle=badge.bg;b.beginPath();b.arc(cx,halfW*0.45,r,0,TAU);b.fill();}}
+  else if(badge.mark){const ms=Math.min(across,len*0.5);if(ms*DRAW_ZOOM>=4){b.save();b.translate(cx,cy);b.rotate(-ang);drawMark(b,badge,ms);b.restore();}}
+  else if(badge.text){const n=badge.text.length,px=Math.min(across,len*0.5/(n*0.6));
+    if(px*DRAW_ZOOM>=5.5){b.save();b.translate(cx,cy);if(Math.cos(ang)<0)b.rotate(Math.PI);b.fillStyle=badge.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(badge.text,0,0);b.restore();}}}
+function drawBrandMini(x,badge,len,ang){const g={f:{p:'a'}},hw=len*0.22;x.rotate(ang);x.strokeStyle=badge.bg;x.lineWidth=1;x.beginPath();x.moveTo(-len*0.2,0);x.lineTo(0,0);x.stroke();
+  DRAW_ZOOM=2;brandBlade(x,badge,g,len,hw,false,ang);DRAW_ZOOM=1;bladePath(x,g,len,hw,0,0);x.strokeStyle=darken(badge.bg,0.72);x.lineWidth=0.8;x.stroke();}
 function badgeOf(f){const t=techOf(f);return t?BADGE[t.name]||null:null;}
 const BRAND_AT={};
 function hexHsl(hex){const n=parseInt(hex.slice(1),16),r=((n>>16)&255)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
@@ -169,15 +166,16 @@ for(const n in TECH_NAMES)TECH_BY_NAME[TECH_NAMES[n][0]]=TECH_NAMES[n][1];
 const ratioOf=h=>h.ratio==null?LEAF_WID_RATIO:h.ratio;
 function habitLegend(){const by={};for(const e in TECH){const t=TECH[e];(by[t.habit]=by[t.habit]||[]).push(t.name);}
   const few=h=>[...new Set(by[h])].filter(n=>!n.includes('/')).slice(0,4).join(', ');
-  return 'a leaf is its technology\'s own icon: Angular\'s red A, TypeScript\'s blue TS, JavaScript\'s yellow JS, Python\'s blue and yellow, the C family\'s hexagons · wood = the icon colour of what a limb is mostly made of · ring = git state, faded = untouched · cut corner = header or declaration, tick = test<br>twig habits: needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest';}
-function leafSize(f){const bd=badgeOf(f),wr=bd?(bd.shape==='ellipse'?0.6:1):ratioOf(habitOf(f));if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*wr,wr};
+  return 'a leaf wears its technology\'s brand: Angular\'s red A, TypeScript\'s blue TS, JavaScript\'s yellow JS, Python\'s blue and yellow, the C family\'s blues · wood = the brand colour of what a limb is mostly made of · outline = git state, faded = untouched · half leaf = header or declaration, toothed = test<br>twig habits: needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest';}
+const BRAND_WID_MIN=0.42;
+function leafSize(f){const r=ratioOf(habitOf(f)),wr=badgeOf(f)?Math.max(r,BRAND_WID_MIN):r;if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*wr,wr};
   const len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,Math.sqrt(f.ln||0)));return{len,wid:len*wr,wr};}
 function visLeaves(files){return WRITTEN?files.filter(f=>f.kind==='authored'):files;}
 function leafJitter(f){const h=habitOf(f);return (h.ang+hash(f.p)*h.spread)*Math.PI/180;}
-function leafFootprint(f,wu){const sz=leafSize(f),h=habitOf(f);if(badgeOf(f))return sz.len*wu*1.15;
+function leafFootprint(f,wu){const sz=leafSize(f),h=habitOf(f);
   const a=sz.len/2*wu+PETIOLE_LEN*wu*h.petiole,b=sz.wid/2*wu,jit=leafJitter(f);
   return 2*Math.sqrt((a*Math.cos(jit))**2+(b*Math.sin(jit))**2);}
-function gapOf(f,h){return LEAF_GAP_MIN*(badgeOf(f)?Math.max(h.gap,0.6):h.gap);}
+function gapOf(f,h){return LEAF_GAP_MIN*h.gap;}
 function leafZoneNeed(vis,wu){const side=[0,0],cnt=[0,0],gaps=[0,0];
   vis.forEach((f,i)=>{const sd=i%2,h=habitOf(f),fp=leafFootprint(f,wu),gw=gapOf(f,h)*wu;side[sd]+=fp;
     if(cnt[sd])gaps[sd]+=gw;else if(sd&&!h.pair)gaps[sd]+=(fp+gw)/2;cnt[sd]++;});
@@ -282,22 +280,17 @@ function fitBox(out,W,H){const box=bboxOf(out),s=scaleFor(box,W,H),pad=22,bw=(bo
 function darken(hex,f){const m=/^#?([0-9a-f]{6})$/i.exec(String(hex).trim());if(!m)return hex;const n=parseInt(m[1],16);
   return 'rgb('+Math.round(((n>>16)&255)*f)+','+Math.round(((n>>8)&255)*f)+','+Math.round((n&255)*f)+')';}
 function leafDim(f){const authored=f.kind==='authored',grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0);return !authored||((f.s==='D'||f.s==='F'||!filters[f.s])&&!grow);}
-function drawBadgeLeaf(b,g,badge){const f=g.f,s=f.s,authored=f.kind==='authored',size=g.len;
+function drawBrandLeaf(b,g,badge){const f=g.f,s=f.s,authored=f.kind==='authored',len=g.len,halfW=g.wid/2;
   const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),dim=leafDim(f),stale=authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0;
   b.save();b.globalAlpha=(dim?0.5:1)*(stale?0.7:1);
   b.strokeStyle=brandOf(techOf(f).name)||'#888';b.lineWidth=1;b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();
-  b.translate(g.x,g.y);
-  if(authored){b.save();b.translate(size*0.06,size*0.09);badgePath(b,badge.shape,size);b.fillStyle='rgba(0,0,0,.22)';b.fill();b.restore();}
-  drawBadge(b,badge,size,!authored);
-  if(authored)stickerEdge(b,badge,size);
-  const role=roleOf(f).role;
-  if(role==='interface'){b.save();b.globalCompositeOperation='destination-out';b.beginPath();b.moveTo(size/2,-size/2);b.lineTo(size*0.15,-size/2);b.lineTo(size/2,-size*0.15);b.closePath();b.fill();b.restore();}
-  if(role==='test'&&size>=12){b.strokeStyle=badge.fg||'#fff';b.lineWidth=Math.max(1,size*0.08);b.beginPath();b.moveTo(size*0.16,size*0.26);b.lineTo(size*0.28,size*0.4);b.lineTo(size*0.46,size*0.12);b.stroke();}
-  if(!dim){b.strokeStyle=grow?CC.A:CC[s];b.lineWidth=Math.max(1,size*0.07);badgePath(b,badge.shape,size*1.18);b.stroke();}
-  if(authored&&(f.ln||0)>WARN_LINES){b.strokeStyle=CC.D;b.lineWidth=1.5;badgePath(b,badge.shape,size*1.36);b.stroke();}
-  if(g.hotspot){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;badgePath(b,badge.shape,size*1.5);b.stroke();b.setLineDash([]);}
+  b.translate(g.px,g.py);b.rotate(g.ang);
+  brandBlade(b,badge,g,len,halfW,!authored,g.ang);
+  if(authored){bladePath(b,g,len,halfW,0,0);if(dim){b.strokeStyle=darken(badge.bg,0.72);b.lineWidth=0.8;}else{b.strokeStyle=grow?CC.A:CC[s];b.lineWidth=Math.max(1,len*0.05);}b.stroke();}
+  if(authored&&(f.ln||0)>WARN_LINES){bladePath(b,g,len,halfW,2,1);b.lineWidth=1.2;b.strokeStyle=CC.D;b.stroke();}
+  if(g.hotspot){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;bladePath(b,g,len,halfW,4,2);b.stroke();b.setLineDash([]);}
   b.restore();}
-function drawLeaf(b,g){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored',badge=badgeOf(f);if(badge)return drawBadgeLeaf(b,g,badge);
+function drawLeaf(b,g){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored',badge=badgeOf(f);if(badge)return drawBrandLeaf(b,g,badge);
   const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=leafStroke(f,base);
   const dim=leafDim(f),w1=!authored?1:(s==='F'?0.8:1.2);
   const stale=authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0,op=stale?0.55:1;
@@ -368,7 +361,7 @@ function showTip(g,px,py){if(!g){tip.style.display='none';return;}
     html='<div class="name">'+esc(label)+'</div><div class="path">'+esc(g.p)+'</div><div class="files">'+g.c+' files · '+L.toLocaleString()+' authored lines ('+(G>=0?'+':'')+G.toLocaleString()+' since start)'+(g.tech?' · mostly '+esc(g.tech):'')+(g.hottest?' · hottest: '+esc(g.hottest):'')+'</div><div class="tally">'+tallyHTML(g.st||{})+'</div>';}
   const tb=g.t==='l'?badgeOf(g.f):(g.tech&&BADGE[g.tech]);
   tip.innerHTML=(tb?'<canvas class="tipicon" width="44" height="44"></canvas>':'')+html;tip.style.display='block';
-  if(tb){const c=tip.querySelector('canvas.tipicon'),x=c.getContext('2d');x.setTransform(2,0,0,2,22,22);drawSticker(x,tb,18);}
+  if(tb){const c=tip.querySelector('canvas.tipicon'),x=c.getContext('2d');x.setTransform(2,0,0,2,4,19);drawBrandMini(x,tb,21,-Math.PI/4);}
   const r=cv.getBoundingClientRect();let left=px+14,top=py+14;tip.style.left=left+'px';tip.style.top=top+'px';
   const tw=tip.offsetWidth,th=tip.offsetHeight;if(left+tw>r.right)left=px-14-tw;if(top+th>r.bottom)top=py-14-th;
   tip.style.width=Math.min(300,r.width-24)+'px';const w=tip.offsetWidth,h=tip.offsetHeight;
@@ -386,9 +379,9 @@ function aside(){const s=stats(DATA.files);let h='';for(const k of ORDER)if(k in
 function madeOf(){const node=(TREE&&sub(TREE,FOCUS))||TREE;if(!node)return;const tl=node.tl||{},total=Object.values(tl).reduce((a,b)=>a+b,0)||1;
   const rows=Object.keys(tl).filter(k=>k).sort((a,b)=>tl[b]-tl[a]).slice(0,8);
   const box=document.getElementById('madeof');
-  box.innerHTML=rows.map(k=>'<span><canvas class="mini" width="32" height="32" data-tech="'+esc(k)+'"></canvas>'+esc(k)+'</span><b>'+Math.round(100*tl[k]/total)+'%</b>').join('')||'<span>nothing authored yet</span><b></b>';
-  for(const c of box.querySelectorAll('canvas.mini')){const k=c.dataset.tech,x=c.getContext('2d');x.setTransform(2,0,0,2,16,16);
-    if(BADGE[k])drawSticker(x,BADGE[k],13);else{x.fillStyle=brandOf(k)||'#888';x.beginPath();x.arc(0,0,4.5,0,TAU);x.fill();}}}
+  box.innerHTML=rows.map(k=>'<span><canvas class="mini" width="40" height="40" data-tech="'+esc(k)+'"></canvas>'+esc(k)+'</span><b>'+Math.round(100*tl[k]/total)+'%</b>').join('')||'<span>nothing authored yet</span><b></b>';
+  for(const c of box.querySelectorAll('canvas.mini')){const k=c.dataset.tech,x=c.getContext('2d');x.setTransform(2,0,0,2,3,17);
+    if(BADGE[k])drawBrandMini(x,BADGE[k],20,-Math.PI/4);else{x.setTransform(2,0,0,2,10,10);x.fillStyle=brandOf(k)||'#888';x.beginPath();x.arc(0,0,4.5,0,TAU);x.fill();}}}
 function setFocus(p){FOCUS=p||null;TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();relayout();}
 const ZOOM_MIN=0.5,ZOOM_MAX=8,ZOOM_STEP=1.25;
 function zoomTo(ns,sx,sy){ns=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,ns));const s0=VIEW.s;VIEW.x=sx-(sx-VIEW.x)/s0*ns;VIEW.y=sy-(sy-VIEW.y)/s0*ns;VIEW.s=ns;paint();}
