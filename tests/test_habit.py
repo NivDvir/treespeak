@@ -1,4 +1,4 @@
-import pathlib, sys
+import pathlib, re, sys
 
 import pytest
 import tree_watch
@@ -58,7 +58,7 @@ def test_the_habit_sets_width_angle_and_pairing_but_never_length(browser, tmp_pa
     assert {k: len(v) for k, v in by.items()} == {"py": 4, "rs": 4, "java": 4, "md": 4}
     lengths = {round(l["len"], 6) for l in leaves}
     assert len(lengths) == 1, "the same lines give the same length in every habit"
-    assert {k: v[0]["wr"] for k, v in by.items()} == {"py": 0.42, "rs": 0.16, "java": 0.42, "md": 0.36}
+    assert {k: v[0]["wr"] for k, v in by.items()} == {"py": 0.42, "rs": 0.22, "java": 0.42, "md": 0.36}
     assert all(l["along"] > 0.5 for l in by["rs"]), "needles hug the twig"
     assert all(l["along"] < 0 for l in by["md"]), "drooping leaves sweep back along the twig"
     assert all(0 < l["along"] < 0.9 for l in by["py"])
@@ -82,3 +82,71 @@ def test_the_tip_and_the_legend_name_the_technology(browser, tmp_path):  # noqa:
     assert "needles = C, C++, Rust, Go" in legend and "pairs = Java, Kotlin, C#, Swift" in legend
     assert "fronds = JavaScript, TypeScript, HTML, CSS" in legend and "broad = Python, Ruby, PHP, Shell and the rest" in legend
     assert hovered == "src/a.py" and "Python" in tip
+
+
+@pytest.mark.parametrize("path,role,word", [
+    ("src/a.h", "interface", "header"), ("src/a.hpp", "interface", "header"), ("types/a.d.ts", "interface", "declaration"),
+    ("pkg/a.pyi", "interface", "declaration"), ("api/a.proto", "interface", "declaration"),
+    ("tests/a.cpp", "test", "test"), ("src/a_test.go", "test", "test"), ("src/test_a.py", "test", "test"),
+    ("src/FooTest.java", "test", "test"), ("src/a.spec.ts", "test", "test"),
+    ("src/a.cpp", "source", ""), ("src/a.py", "source", ""), ("contest/a.go", "source", ""),
+])
+def test_a_name_tells_the_role(browser, tmp_path, path, role, word):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("a.py", 100)]))
+    got = pg.evaluate("(p) => { const r = roleOf({p}); return [r.role, r.word]; }", path)
+    pg.close()
+    assert not errs, errs
+    assert got == [role, word]
+
+
+def test_the_role_shows_on_the_blade_at_focus_scale(browser, tmp_path):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("a.py", 100)]))
+    got = pg.evaluate("""() => {
+      const masks = {}, len = 30, hw = len * LEAF_WID_RATIO / 2;
+      for (const [role, p] of [['source', 'x/a.py'], ['interface', 'x/a.pyi'], ['test', 'tests/a.py']]) {
+        const c = document.createElement('canvas'); c.width = 44; c.height = 30;
+        const b = c.getContext('2d'); b.setTransform(1, 0, 0, 1, 6, 15); b.fillStyle = '#000'; b.strokeStyle = '#000';
+        leafPath(b, {f: {p}}, len, hw, 0, 0); b.fill(); b.stroke();
+        const d = b.getImageData(0, 0, 44, 30).data, m = []; for (let i = 3; i < d.length; i += 4) m.push(d[i] > 0 ? 1 : 0);
+        masks[role] = m; }
+      const jac = (a, b) => { let e = 0, o = 0; for (let k = 0; k < a.length; k++) { if (a[k] || b[k]) e++; if (a[k] !== b[k]) o++; } return o / e; };
+      return [jac(masks.source, masks.interface), jac(masks.source, masks.test), jac(masks.interface, masks.test)]; }""")
+    pg.close()
+    assert not errs, errs
+    assert all(v >= 0.25 for v in got), got
+
+
+def test_a_limb_takes_its_main_technology_and_the_tips_name_it(browser, tmp_path):  # noqa: F811
+    files = ([("src/core%d.cpp" % i, 300) for i in range(4)] + [("src/core%d.h" % i, 60) for i in range(4)]
+             + [("docs/page%d.md" % i, 200) for i in range(3)] + [("tools/run.py", 50)])
+    pg, errs = opened(browser, tmp_path, grove(files))
+    limbs = pg.evaluate("() => Object.fromEntries(HITS.filter(g => g.t === 'b').map(g => [g.p, [g.tech, g.hb]]))")
+    assert limbs == {"": ["C++", "needle"], "src": ["C++", "needle"], "docs": ["Markdown", "droop"], "tools": ["Python", "broad"]}
+    at = pg.evaluate("""() => { const r = cv.getBoundingClientRect(), g = HITS.find(h => h.t === 'b' && h.p === 'src');
+        return [r.left + (g.x1 + g.x2) / 2 * VIEW.s + VIEW.x, r.top + (g.y1 + g.y2) / 2 * VIEW.s + VIEW.y]; }""")
+    pg.mouse.move(*at)
+    pg.wait_for_timeout(300)
+    limb_tip = pg.evaluate("() => [HOVER && HOVER.p, tip.textContent]")
+    at = pg.evaluate("""() => { const r = cv.getBoundingClientRect(), l = HITS.find(g => g.t === 'l' && g.f.p === 'src/core0.h');
+        return [r.left + l.x * VIEW.s + VIEW.x, r.top + l.y * VIEW.s + VIEW.y]; }""")
+    pg.mouse.move(*at)
+    pg.wait_for_timeout(300)
+    leaf_tip = pg.evaluate("() => [HOVER && HOVER.f && HOVER.f.p, tip.textContent]")
+    bark = pg.evaluate("() => [CC.bark.needle, CC.bark.droop, CC.wood]")
+    pg.close()
+    assert not errs, errs
+    assert limb_tip[0] == "src" and "mostly C++" in limb_tip[1]
+    assert leaf_tip[0] == "src/core0.h" and "C/C++ header" in leaf_tip[1]
+    assert len(set(bark)) == 3 and all(re.fullmatch(r"#[0-9a-f]{6}", c) for c in bark)
+
+
+def test_a_conifer_limb_fans_narrower_than_a_broadleaf_one(browser, tmp_path):  # noqa: F811
+    def spread(ext):
+        files = [("limb/%s%d/f.%s" % (ch, i, ext), 100) for ch in "abcd" for i in range(2)]
+        pg, errs = opened(browser, tmp_path, grove(files))
+        got = pg.evaluate("""() => { const kids = HITS.filter(g => g.t === 'b' && /^limb\\/[a-d][01]$/.test(g.p));
+            const angs = kids.map(g => Math.atan2(g.y2 - g.y1, g.x2 - g.x1)); return Math.max(...angs) - Math.min(...angs); }""")
+        pg.close()
+        assert not errs, errs
+        return got
+    assert spread("cpp") < spread("py") * 0.8
