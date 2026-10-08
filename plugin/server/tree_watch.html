@@ -52,31 +52,62 @@ function groupLeaves(dirBase,files){if(files.length<=LEAF_CAP)return null;
   else splitRuns(files).forEach((run,i)=>groups.push({key:'r'+i,label:rangeLabel(dirBase,run,''),files:run}));
   return groups;}
 function groupState(files){const st={};let hot=false,ln=0,ln0=0;for(const f of files){st[f.s]=(st[f.s]||0)+1;if(f.s!=='F')hot=true;ln+=wln(f);ln0+=wln0(f);}return{st,hot,ln,ln0};}
-function leafSize(f){if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*LEAF_WID_RATIO};
-  const len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,Math.sqrt(f.ln||0)));return{len,wid:len*LEAF_WID_RATIO};}
+// Foliage habit: the technology a file is written in, read from its name, decides how its leaf sits on the twig — the angle it
+// leaves at, how narrow it is, how far the petiole holds it, how tight the row runs and whether leaves come in opposite pairs
+// (a ladder) or alternate (a zigzag, the second row starting half a step in). Length carries lines in every habit, so a needle
+// of 300 lines is as long as a broad leaf of 300 (Niv, 2026-10-08)
+const HABITS={broad:{name:'broad leaves',ang:35,spread:20,ratio:null,petiole:1,gap:1,pair:false},
+  needle:{name:'needles',ang:16,spread:10,ratio:0.16,petiole:0.4,gap:0.35,pair:false},
+  paired:{name:'paired leaves',ang:50,spread:12,ratio:0.42,petiole:0.8,gap:1.2,pair:true},
+  frond:{name:'fronds',ang:72,spread:10,ratio:0.28,petiole:0.3,gap:0.3,pair:true},
+  scale:{name:'scales',ang:12,spread:8,ratio:0.6,petiole:0,gap:0.15,pair:true},
+  droop:{name:'drooping leaves',ang:108,spread:14,ratio:0.36,petiole:2.2,gap:1,pair:false}};
+const TECH={};
+for(const [habit,techs] of Object.entries({
+  broad:{Python:'py pyi',Ruby:'rb rake gemspec',PHP:'php',Shell:'sh bash zsh fish',Perl:'pl pm',Lua:'lua',R:'r',Julia:'jl',Elixir:'ex exs',Erlang:'erl',PowerShell:'ps1',SQL:'sql'},
+  needle:{C:'c h','C++':'cc cpp cxx hpp hh hxx',Rust:'rs',Go:'go',Zig:'zig','Objective-C':'m mm',Assembly:'s asm',Fortran:'f f90 f95',CUDA:'cu cuh'},
+  paired:{Java:'java',Kotlin:'kt kts','C#':'cs',Swift:'swift',Scala:'scala',Groovy:'groovy','F#':'fs',Dart:'dart'},
+  frond:{JavaScript:'js mjs cjs jsx',TypeScript:'ts tsx mts cts',HTML:'html htm',CSS:'css',Vue:'vue',Svelte:'svelte',Astro:'astro',Sass:'scss sass',Less:'less'},
+  scale:{JSON:'json jsonc json5',YAML:'yml yaml',TOML:'toml',XML:'xml xsd xsl plist',Config:'ini cfg conf env properties editorconfig',Lockfile:'lock',Gradle:'gradle',CMake:'cmake',Protobuf:'proto',GraphQL:'graphql gql',Data:'csv tsv'},
+  droop:{Markdown:'md markdown mdx',reStructuredText:'rst',Text:'txt',AsciiDoc:'adoc asciidoc',LaTeX:'tex bib',Org:'org'}}))
+  for(const [name,exts] of Object.entries(techs))for(const e of exts.split(' '))TECH[e]={name,habit};
+const TECH_NAMES={Makefile:['Make','scale'],GNUmakefile:['Make','scale'],Dockerfile:['Docker','scale'],Containerfile:['Docker','scale'],'CMakeLists.txt':['CMake','scale'],
+  Gemfile:['Bundler','scale'],Rakefile:['Ruby','broad'],Podfile:['CocoaPods','scale'],Procfile:['Config','scale'],Justfile:['Just','scale'],Vagrantfile:['Vagrant','scale']};
+function techOf(f){const name=baseName(f.p),own=TECH_NAMES[name];if(own)return{name:own[0],habit:own[1]};return TECH[extOf(name).toLowerCase()]||null;}
+function habitOf(f){const t=techOf(f);return HABITS[t?t.habit:'broad'];}
+const ratioOf=h=>h.ratio==null?LEAF_WID_RATIO:h.ratio;
+function habitLegend(){const by={};for(const e in TECH){const t=TECH[e];(by[t.habit]=by[t.habit]||[]).push(t.name);}
+  const few=h=>[...new Set(by[h])].slice(0,4).join(', ');
+  return 'needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest';}
+function leafSize(f){const wr=ratioOf(habitOf(f));if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*wr,wr};
+  const len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,Math.sqrt(f.ln||0)));return{len,wid:len*wr,wr};}
 function visLeaves(files){return WRITTEN?files.filter(f=>f.kind==='authored'):files;}
-function leafJitter(f){return (35+hash(f.p)*20)*Math.PI/180;}
-function leafFootprint(f,wu){const sz=leafSize(f),a=sz.len/2*wu+PETIOLE_LEN*wu,b=sz.wid/2*wu,jit=leafJitter(f);
+function leafJitter(f){const h=habitOf(f);return (h.ang+hash(f.p)*h.spread)*Math.PI/180;}
+function leafFootprint(f,wu){const sz=leafSize(f),a=sz.len/2*wu+PETIOLE_LEN*wu*habitOf(f).petiole,b=sz.wid/2*wu,jit=leafJitter(f);
   return 2*Math.sqrt((a*Math.cos(jit))**2+(b*Math.sin(jit))**2);}
-function leafZoneNeed(vis,wu){const side=[0,0],cnt=[0,0];
-  vis.forEach((f,i)=>{const sd=i%2;side[sd]+=leafFootprint(f,wu);cnt[sd]++;});
-  const gapW=LEAF_GAP_MIN*wu;return Math.max(side[0]+Math.max(0,cnt[0]-1)*gapW,side[1]+Math.max(0,cnt[1]-1)*gapW);}
+function leafZoneNeed(vis,wu){const side=[0,0],cnt=[0,0],gaps=[0,0];
+  vis.forEach((f,i)=>{const sd=i%2,h=habitOf(f),fp=leafFootprint(f,wu),gw=LEAF_GAP_MIN*wu*h.gap;side[sd]+=fp;
+    if(cnt[sd])gaps[sd]+=gw;else if(sd&&!h.pair)gaps[sd]+=(fp+gw)/2;cnt[sd]++;});
+  return Math.max(side[0]+gaps[0],side[1]+gaps[1]);}
 function fitLeafZone(Lbase,need){const zoneBase=Lbase*(1-LEAF_ZONE_START);if(need<=zoneBase)return{L:Lbase,capped:false};
   const want=need/(1-LEAF_ZONE_START),cap=Lbase*LEAF_ZONE_CAP;return want<=cap?{L:want,capped:false}:{L:cap,capped:true};}
 function strandLen(Lbase,need,key){const fz=fitLeafZone(Lbase,need);if(fz.capped)CAPCOUNT++;
   const f=LENF.get(key)||1;return f===1?fz.L:Math.max(Math.min(fz.L,need/(1-LEAF_ZONE_START)),fz.L*f);}
 function placeLeaves(files,x,y,ang,L,out,wu,ok){const vis=visLeaves(files),m=vis.length;if(!m)return;
-  const zoneStart=L*LEAF_ZONE_START,zoneLen=L*(1-LEAF_ZONE_START),gapWFull=LEAF_GAP_MIN*wu,cum=[0,0];
-  const fps=vis.map(f=>leafFootprint(f,wu)),sumFP=[0,0],cnt=[0,0];
-  vis.forEach((f,i)=>{const sd=i%2;sumFP[sd]+=fps[i];cnt[sd]++;});
-  const gapUsed=[0,1].map(sd=>cnt[sd]>1?Math.min(gapWFull,(zoneLen-sumFP[sd])/(cnt[sd]-1)):gapWFull);
-  for(let i=0;i<m;i++){const f=vis[i],sd=i%2,sz=leafSize(f),lenW=sz.len*wu,widW=sz.wid*wu,fp=fps[i],gapW=gapUsed[sd];
-    if(cum[sd]>0)cum[sd]+=gapW;const posAlong=zoneStart+cum[sd]+fp/2;cum[sd]+=fp;
+  const zoneStart=L*LEAF_ZONE_START,zoneLen=L*(1-LEAF_ZONE_START),cum=[0,0];
+  const fps=vis.map(f=>leafFootprint(f,wu)),hs=vis.map(habitOf),sumFP=[0,0],sumGap=[0,0],cnt=[0,0];
+  vis.forEach((f,i)=>{const sd=i%2,gw=LEAF_GAP_MIN*wu*hs[i].gap;sumFP[sd]+=fps[i];if(cnt[sd])sumGap[sd]+=gw;else if(sd&&!hs[i].pair)sumGap[sd]+=(fps[i]+gw)/2;cnt[sd]++;});
+  const gapScale=[0,1].map(sd=>sumGap[sd]>0?Math.min(1,(zoneLen-sumFP[sd])/sumGap[sd]):1);
+  let pairAt=null;
+  for(let i=0;i<m;i++){const f=vis[i],h=hs[i],sd=i%2,sz=leafSize(f),lenW=sz.len*wu,widW=sz.wid*wu,fp=fps[i],gapW=LEAF_GAP_MIN*wu*h.gap*gapScale[sd];
+    if(cum[sd]>0)cum[sd]+=gapW;else if(sd&&!h.pair)cum[sd]=(fp+gapW)/2;let posAlong=zoneStart+cum[sd]+fp/2;cum[sd]+=fp;
+    if(sd&&h.pair&&pairAt!==null){posAlong=pairAt;cum[sd]=Math.max(cum[sd],pairAt-zoneStart+fp/2);}
+    pairAt=(!sd&&h.pair)?posAlong:null;
     const t=Math.min(0.995,Math.max(0.05,posAlong/Math.max(1e-6,L))),ax=x+L*t*Math.cos(ang),ay=y+L*t*Math.sin(ang);
-    const rad=leafJitter(f),leafAng=ang+(sd?-1:1)*rad,petW=PETIOLE_LEN*wu;
+    const rad=leafJitter(f),leafAng=ang+(sd?-1:1)*rad,petW=PETIOLE_LEN*wu*h.petiole;
     const px=ax+petW*Math.cos(leafAng),py=ay+petW*Math.sin(leafAng);
     const cx=px+(lenW/2)*Math.cos(leafAng),cy=py+(lenW/2)*Math.sin(leafAng);
-    out.push({t:'l',o:ok,p:f.p,f,x:cx,y:cy,ax,ay,px,py,ang:leafAng,len:lenW,wid:widW,r:Math.max(lenW,widW)/2});}}
+    out.push({t:'l',o:ok,p:f.p,f,x:cx,y:cy,ax,ay,px,py,ang:leafAng,len:lenW,wid:widW,wr:sz.wr,r:Math.max(lenW,widW)/2});}}
 function drawTwig(group,dirPath,key,bx,by,ang,parentLen,out,wu){const Lbase=Math.max(10,parentLen*0.55),{st,hot,ln,ln0}=groupState(group.files);
   const vis=visLeaves(group.files),L=strandLen(Lbase,leafZoneNeed(vis,wu),key);
   const ex=bx+L*Math.cos(ang),ey=by+L*Math.sin(ang);
@@ -151,7 +182,7 @@ function scaleFor(box,W,H){const pad=22;return Math.min(2.5,(W-2*pad)/Math.max(1
 function fitBox(out,W,H){const box=bboxOf(out),s=scaleFor(box,W,H),pad=22,bw=(box.x1-box.x0)*s,ox=Math.max((W-bw)/2,W-pad-bw)-box.x0*s,oy=H-pad-box.y1*s;
   let trunk=0;for(const g of out)if(g.t!=='l')trunk=Math.max(trunk,g.lb||0);const cw=(TRUNK_W-1)/Math.sqrt(Math.max(1,trunk));
   for(const g of out){if(g.t==='l'){g.ax=g.ax*s+ox;g.ay=g.ay*s+oy;g.px=g.px*s+ox;g.py=g.py*s+oy;
-    g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*LEAF_WID_RATIO;g.r=Math.max(g.len,g.wid)/2;
+    g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*g.wr;g.r=Math.max(g.len,g.wid)/2;
     g.x=g.px+g.len/2*Math.cos(g.ang);g.y=g.py+g.len/2*Math.sin(g.ang);
   }else{g.x1=g.x1*s+ox;g.y1=g.y1*s+oy;g.x2=g.x2*s+ox;g.y2=g.y2*s+oy;g.w=1+cw*Math.sqrt(Math.max(0,g.lb));g.w2=1+cw*Math.sqrt(Math.max(0,g.lt));}}}
 function darken(hex,f){const m=/^#?([0-9a-f]{6})$/i.exec(String(hex).trim());if(!m)return hex;const n=parseInt(m[1],16);
@@ -208,9 +239,9 @@ function hitTest(mx,my,reach){const lx=(mx-VIEW.x)/VIEW.s,ly=(my-VIEW.y)/VIEW.s;
 function subjectLine(f){let s=f.m||'';if(!s)return '';const dir=dirOf(f.p),pfx=s.startsWith(f.p+': ')?f.p+': ':(dir&&s.startsWith(dir+': ')?dir+': ':null);return pfx?s.slice(pfx.length):s;}
 function tallyHTML(st){return ORDER.filter(k=>k!=='F'&&st[k]).map(k=>'<span><i class="dot" style="background:'+CC[k]+'"></i>'+st[k]+'</span>').join('');}
 function lineNote(f){const ln=f.ln||0,ln0=f.ln0||0;if(f.s==='D')return'';
-  const c=f.ch?' · '+f.ch+(f.ch===1?' commit':' commits'):'',k=f.kind&&f.kind!=='authored'?' · '+f.kind:'';
-  if(ln0===0)return' · '+ln.toLocaleString()+' lines (+'+ln.toLocaleString()+' since start)'+k+c;
-  const d=ln-ln0;return' · '+ln.toLocaleString()+' lines ('+(d>=0?'+':'')+d.toLocaleString()+')'+k+c;}
+  const c=f.ch?' · '+f.ch+(f.ch===1?' commit':' commits'):'',k=f.kind&&f.kind!=='authored'?' · '+f.kind:'',tech=techOf(f),tn=tech?' · '+tech.name:'';
+  if(ln0===0)return' · '+ln.toLocaleString()+' lines (+'+ln.toLocaleString()+' since start)'+tn+k+c;
+  const d=ln-ln0;return' · '+ln.toLocaleString()+' lines ('+(d>=0?'+':'')+d.toLocaleString()+')'+tn+k+c;}
 function showTip(g,px,py){if(!g){tip.style.display='none';return;}
   let html;
   if(g.t==='l'){const f=g.f,dir=dirOf(f.p),name=f.p.split('/').pop(),subject=subjectLine(f);
@@ -309,7 +340,7 @@ function controls(){const c=document.getElementById('ctl');c.innerHTML='<button 
 function receive(d){connlost.hidden=true;cv.classList.remove('dim');DATA=d;
   if(d.cfg){LEAF_CAP=d.cfg.leaf_cap||LEAF_CAP;WARN_LINES=d.cfg.warn_lines||WARN_LINES;}
   document.title=d.name+' tree';document.getElementById('title').textContent=d.name+' · the tree, growing';
-  document.getElementById('legendnote').innerHTML='red rim = over '+WARN_LINES+' lines<br>orange dashes = hotspot, changed often and large';
+  document.getElementById('legendnote').innerHTML='red rim = over '+WARN_LINES+' lines<br>orange dashes = hotspot, changed often and large<br>'+habitLegend();
   OFFSET=Date.now()/1000-d.generated;relayout();aside();}
 controls();treelist.init();fetch('/data').then(r=>r.json()).then(receive);const es=new EventSource('/events');es.onmessage=e=>receive(JSON.parse(e.data));
 es.onerror=()=>{connlost.hidden=false;cv.classList.add('dim');};
