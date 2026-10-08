@@ -56,6 +56,12 @@ source against test 0.24 at 16 px. Two changes, then a second run: the needle ra
 0.16 to 0.22, still a needle at 8 px, and a tooth is never under 1.6 px. Predicted for the
 second run: 34 px clears everywhere, the needle pairs at 0.3 or more; at 16 px the needle
 source against interface pair stays the closest, near 0.25.
+
+Third run (2026-10-08), the branded blade: a known technology's leaf is leafPath at twice the
+lens's half-width (the lens's curve only reaches half its control offset), flat side and
+teeth in the same proportion, so `--roles` now measures both. Predicted: the branded blade
+clears every pair at both scales, the needle source against interface at 16 px included,
+because its half-width is 3.5 px where the lens's was 1.8.
 """
 
 import argparse, itertools, pathlib, statistics as st, sys
@@ -137,7 +143,7 @@ ROLE_FILES = {"source": "x/a.%s", "interface": None, "test": "tests/a.%s"}
 ROLE_IFACE = {"broad": "x/a.pyi", "needle": "x/a.h", "frond": "x/a.d.ts", "scale": "x/a.proto"}
 
 ROLES = """(spec) => {
-  const [habits, exts, iface, len, dpr] = spec, out = {};
+  const [habits, exts, iface, len, dpr, brand] = spec, out = {}, path = brand ? bladePath : leafPath;
   for (const hb of habits) {
     const files = {source: 'x/a.' + exts[hb], test: 'tests/a.' + exts[hb]};
     if (iface[hb]) files.interface = iface[hb];
@@ -147,7 +153,7 @@ ROLES = """(spec) => {
       const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
       const b = c.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 6, H / 2);
       b.fillStyle = '#000'; b.strokeStyle = '#000'; b.lineWidth = 1;
-      leafPath(b, {f: {p: files[role]}}, len, hw, 0, 0); b.fill(); b.stroke();
+      path(b, {f: {p: files[role]}}, len, hw, 0, 0); b.fill(); b.stroke();
       const d = b.getImageData(0, 0, c.width, c.height).data, m = [];
       for (let i = 3; i < d.length; i += 4) m.push(d[i] > 0 ? 1 : 0);
       masks[role] = m;
@@ -164,7 +170,7 @@ ROLES = """(spec) => {
 }"""
 
 
-def role_report(browser, scale, dpr):
+def role_report(browser, scale, dpr, brand=False):
     page = workbench.build_page(tree_watch.static_page(EMPTY), True)
     where = OUTCOMES / "gate_e"
     where.mkdir(parents=True, exist_ok=True)
@@ -172,11 +178,12 @@ def role_report(browser, scale, dpr):
     path.write_text(page, encoding="utf-8")
     pg, errs = opened(browser, path, dpr)
     pg.evaluate("() => relayout()")
-    got = pg.evaluate(ROLES, [list(HABITS), HABIT_EXT, ROLE_IFACE, scale, dpr])
+    got = pg.evaluate(ROLES, [list(HABITS), HABIT_EXT, ROLE_IFACE, scale, dpr, brand])
     pg.close()
     if errs:
         raise SystemExit("roles: %s" % errs[0])
-    print("scale %.1f px   Jaccard distance between the blades of two roles, per habit" % scale)
+    print("scale %.1f px, %s   Jaccard distance between the blades of two roles, per habit"
+          % (scale, "the branded blade (twice the lens's half-width)" if brand else "the lens leaf"))
     print("%-8s%18s%20s%20s" % ("habit", "source / test", "source / interface", "interface / test"))
     short = []
     for hb in HABITS:
@@ -300,7 +307,8 @@ def main():
             return
         if args.roles:
             for scale in ((args.scale,) if args.scale else (16.0, 34.0)):
-                role_report(browser, scale, args.dpr)
+                for brand in (False, True):
+                    role_report(browser, scale, args.dpr, brand)
             return
         if args.scale:
             report(args.scale, matrix(browser, args.scale, args.dpr, ratio))
