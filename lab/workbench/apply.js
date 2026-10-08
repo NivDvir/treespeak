@@ -57,7 +57,10 @@ WB.frame=function(b,g,path){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f
   if(authored&&(f.ln||0)>WARN_LINES){path(b,len,halfW,0,0,g);b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}
   if(g.hotspot&&WB.state.hotspotDashes){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;path(b,len,halfW,2,3,g);b.stroke();b.setLineDash([]);}
   b.restore();};
-WB.blades={};for(const k in WB.paths)WB.blades[k]=(b,g)=>WB.frame(b,g,WB.pathFor(g,k));
+// the product's own drawLeaf draws a known technology as its icon; the lens blade is that, untouched, so the bare bench
+// still draws the product byte for byte, and the other blades are lab shapes for the leaves alone (2026-10-08)
+const WB_DRAW_LEAF=drawLeaf;
+WB.blades={};for(const k in WB.paths)WB.blades[k]=k==='lens'?WB_DRAW_LEAF:(b,g)=>WB.frame(b,g,WB.pathFor(g,k));
 for(const r of WB_REALMS)for(const a of r.args){WB.args[a.id]=a;WB.def[a.id]=a.kind==='css'?WB.hex(''):a.def;WB.state[a.id]=WB.def[a.id];}
 WB.set=function(id,v){const a=WB.args[id];if(!a)return;
   if(a.step!==undefined)v=+v;
