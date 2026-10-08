@@ -27,7 +27,9 @@ It never edits that file. Three changes turn the product page into the workbench
   replacements.
 
 At default values the workbench canvas is byte-identical to the product's. `tests/test_workbench.py`
-enforces it.
+enforces it. Since 0.5.13 the product places each leaf by its technology's habit, so the jitter
+knobs are deltas on the habit's own angle and spread, and `width ratio` reaches only the broad
+habit, whose ratio is the product's constant.
 
 Two organising layers sit on top of that:
 
@@ -42,6 +44,7 @@ toolbar renders itself from it.
 
 | Realm | Toolbar slot | Arguments |
 |---|---|---|
+| Habit | left | habit (by technology, broad, needle, paired, frond, scale, droop): the product's own foliage habit, or one habit forced on every leaf for a look |
 | Leaf | left | blade (lens, ellipse, needle, drop, oak, heart, maple, serrate), blade by (one, language), length min, length max, width ratio, petiole, gap, jitter base °, jitter spread ° |
 | Wood | left | trunk width, branch angle °, tip angle °, tip zone, strand lo, strand hi, strand passes, leaf zone start, leaf zone cap, scale seed |
 | Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |

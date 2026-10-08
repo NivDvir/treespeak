@@ -152,6 +152,8 @@ Everything below is measured, not asserted.
 | The canopy scale is the clamp floor | every corpus repository's median leaf length after `fitBox` is 8.0 px at 1280×900, q3 at most 13.7 |
 | Gate E fails at that scale, and at every scale to 34 px | closest pair 0.03 apart at 8 px; 0.15–0.18 from 20 to 34 px, against a bar of 0.25 |
 | Gate F′ is built and dry-checked, not sat | 12 pairs, substance crosses a directory in 73–100% of files; `--dry` returns VOID as pre-registered |
+| Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.60 at 16 px), bar 0.25; predicted closest broad against paired near 0.35 |
+| The habit moved every corpus canvas, and a broad-only grove by a half step | 0.5.12 against 0.5.13: a broad-only grove differs in 13% of its inked pixels, requests 106%, gin 179%, the twigs re-spacing rather than the leaves alone |
 
 ---
 
@@ -419,6 +421,33 @@ changes, and that is a drawing change. And four of the eight are the lab's own f
 two pairs of them near-twins even at 34 px; eight that separate at 20 px can probably be
 drawn, but that would not rescue the stage at 8.
 
+**Resolved as habit, not outline (Niv's word, 2026-10-08; shipped in 0.5.13).** The outline
+needed the leaf to be readable and at 8 px it is not. What is readable at 8 px is the twig: how
+its leaves sit on it. So technology, read from the file's name alone, now decides the leaf's
+*habit* — the angle it leaves the twig at, how narrow it is, how far the petiole holds it, how
+tight the row runs, and whether leaves come in opposite pairs. Six habits: broad (Python, Ruby,
+PHP, Shell and the rest), needle (C, C++, Rust, Go), paired (Java, Kotlin, C#, Swift), frond
+(JavaScript, TypeScript, HTML, CSS), scale (JSON, YAML and config), droop (Markdown and prose).
+Length carries lines in every habit, hue stays with state, the legend names the six, and the tip
+names the technology.
+
+One thing the first measurement overturned: the 0.5.12 layout ran its two rows from the same
+station, so equal leaves already sat in opposite pairs, and "pairs for Java" would have named
+what every twig did. The alternate habits (broad, needle, droop) now start their second row half
+a step in, a zigzag against the ladder of the paired ones (paired, frond, scale — cypress scales
+are decussate pairs). That half step is the whole of what a broad-only repository sees against
+0.5.12: 13% of its inked pixels, against a prediction of "most". On the corpus the twigs re-space
+and every canvas moves (requests 106% of its inked pixels, react 154%, gin 179%).
+
+Gate E′, pre-registered: a twelve-leaf twig per habit, drawn by the product's own `placeLeaves`
+and `drawLeaf` at 8 px, all 15 pairs at least 0.25 apart by the Jaccard distance of their ink.
+Predicted: every pair clears it, the closest broad against paired near 0.35. Measured: every
+pair clears it, the closest **needle against scale at 0.65** (0.60 at 16 px; 0.61 before the
+zigzag), broad against paired at 0.77 — the prediction had the margin wrong by a factor of two
+and the pair wrong, because a row's rhythm changes a twig's ink more than a leaf's angle does. The habit is a function of
+the file's name, so the lawfulness precondition stands: the same file sits the same way today
+and tomorrow.
+
 ### Stage F′ — the scrambled control (five minutes, after real exposure)
 
 The old Stage F was a masked 12-AFC: pick which repository this plant is. It tested naming.
@@ -504,7 +533,8 @@ when the output is identical to the pixel (his ruling, 2026-09-13).
 - `python3 lab/gate0.py --dry` — the harness itself, before any human sits it.
 - `lab/channels.py --gatec`, `lab/ladder.py`, `lab/gate_d.py` — no browser; after any channel,
   token or rule change.
-- `lab/gate_e.py`, and `--scan` — the blades against the corpus's canopy scale.
+- `lab/gate_e.py`, and `--scan` — the blades against the corpus's canopy scale; `--habits` — the six
+  foliage habits on a twig, after any change to `HABITS` or `placeLeaves`.
 - `python3 lab/gate_f.py --dry` — the scrambled control's harness, before any human sits it.
 - Gates 0 and A through F above, in order. Any change under `plugin/` also needs a version bump in
   `plugin/.claude-plugin/plugin.json`.

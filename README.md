@@ -5,6 +5,12 @@ growing plant — directories as branches, files as leaves sized by written line
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
 
+Each leaf sits on its twig the way its technology does, so a branch reads as what it is made of
+before any name is read: needles for C, C++, Rust and Go; opposite pairs for Java, Kotlin, C# and
+Swift; fronds for JavaScript, TypeScript, HTML and CSS; scales hugging the twig for JSON, YAML and
+other config; drooping leaves for Markdown and prose; broad leaves for Python, Ruby, PHP and the
+rest. Length still carries lines in every habit. Hover a leaf and the tip names its technology.
+
 On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with
 a mouse. A tap on empty ground clears. The tip stays inside the drawing box on every side.
