@@ -29,8 +29,9 @@ It never edits that file. Three changes turn the product page into the workbench
 At default values the workbench canvas is byte-identical to the product's. `tests/test_workbench.py`
 enforces it. Since 0.5.13 the product places each leaf by its technology's habit, so the jitter
 knobs are deltas on the habit's own angle and spread, and `width ratio` reaches only the broad
-habit, whose ratio is the product's constant. The `lens` blade is the product's own `leafPath`,
-which follows the file's role; the other seven blades ignore the role.
+habit of a technology without an icon. The `lens` blade is the product's own `drawLeaf`, which
+draws a known technology as its icon and the rest as the lens; the other seven blades are lab
+shapes drawn for every leaf, roles and icons aside.
 
 Two organising layers sit on top of that:
 

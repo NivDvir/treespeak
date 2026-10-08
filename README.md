@@ -5,17 +5,19 @@ growing plant — directories as branches, files as leaves sized by written line
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
 
-Every technology keeps the colour developers already know it by, the one GitHub shows beside each
-language: Python blue, JavaScript yellow, TypeScript blue, C++ pink, Rust tan, Go cyan, Java brown,
-Ruby dark red. A limb's wood is the colour of what the limb is mostly made of, so a Go service is a
-cyan limb and its docs a Markdown-blue one before any name is read; a leaf's outline is its own
-file's colour, while the fill stays with git state, so growth still reads. A "Made of" card lists
-the technologies with their colours and shares, for the whole tree or the focused limb. Within a
-technology a file's role shows on the blade: a header or a declaration is flat-sided, a test is
-toothed. Each technology family also has a foliage habit (needles for the C family, opposite
-pairs for the Java family, fronds for the web, scales for config, drooping leaves for prose, broad
-leaves for scripting), and length carries lines in every habit. Hover a leaf and the tip names its
-technology and role; hover a limb and it says what the limb is mostly made of.
+A leaf is its technology's own icon, the way the brand draws it: Angular's red shield with the A,
+TypeScript's blue TS square, JavaScript's yellow JS, Python's blue-and-yellow pair, the C family's
+hexagons, Rust's gear, Go's cyan, Java's cup, Ruby's gem, React's atom, Vue's V, and some sixty
+more; a file of a technology the viewer does not know is the plain lens leaf. The icon's size is
+still its lines. Git state is a ring around the icon (green added, orange modified, blue moved, red
+deleted) and an untouched icon is faded, so growth still reads. A limb's wood takes the icon colour
+of what the limb is mostly made of, so an Angular app is a red tree with a blue Python limb before
+any name is read, and a "Made of" card lists the technologies with their icons and shares, for the
+whole tree or the focused limb. Within a technology a file's role marks the icon: a header or a
+declaration has a cut corner, a test a tick. Each technology family also keeps a twig habit
+(needles for the C family, pairs for the Java family, fronds for the web, scales for config,
+drooping for prose, broad for scripting). Hover a leaf and the tip names its technology and role;
+hover a limb and it says what the limb is mostly made of.
 
 On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with

@@ -152,11 +152,11 @@ Everything below is measured, not asserted.
 | The canopy scale is the clamp floor | every corpus repository's median leaf length after `fitBox` is 8.0 px at 1280×900, q3 at most 13.7 |
 | Gate E fails at that scale, and at every scale to 34 px | closest pair 0.03 apart at 8 px; 0.15–0.18 from 20 to 34 px, against a bar of 0.25 |
 | Gate F′ is built and dry-checked, not sat | 12 pairs, substance crosses a directory in 73–100% of files; `--dry` returns VOID as pre-registered |
-| Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.59 at 16 px), bar 0.25; predicted closest broad against paired near 0.35 |
+| Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.59 at 16 px) with lens leaves, 0.42 (0.38) once the leaves are icons, bar 0.25; predicted closest broad against paired near 0.35 |
 | Six botanical bark tints read as different woods, and as nothing | closest pair 10.5 dE2000; Niv could not link any of them to any technology, and they are gone |
 | The brand colours are given, and one pair sits close | GitHub's colours for the twelve major technologies: 1 of 66 pairs under 8.0 dE2000, Python against TypeScript at 4.5; predicted at least three, with that pair the closest |
 | A file's role is told on the blade at focus scale, not at the tree's | at 34 px every role pair in every habit is at least 0.27 apart; at 16 px the needle header against source is 0.15; first run failed at both scales and the needle was widened from 0.16 to 0.22 |
-| The habit, the brand and the roles moved every canvas | 0.5.12 against 0.5.13: a broad-only grove differs in 104% of its inked pixels (every outline is Python blue now), requests 130%, gin 202%, the twigs re-spacing rather than the leaves alone |
+| The icons moved every canvas | 0.5.12 against 0.5.13: a broad-only grove differs in 101% of its inked pixels (every leaf is a Python icon now), requests 123%, gin 156%, the twigs re-spacing for icons as wide as they are long |
 
 ---
 
@@ -503,7 +503,31 @@ never about naming a technology to a reader who already knows the colours. `lab/
 --bark` now measures the brands as given: among the twelve major technologies, 1 of 66 pairs
 sits under 8.0 dE2000, Python against TypeScript at 4.5, where the Made-of card names them;
 the prediction said at least three pairs, so the brands separate better than the plan had
-feared. The habit is a function of
+feared.
+
+**Niv's review of the third cut, the same day: "What's the problem with making leaves that look
+like Angular's icon? A rectangular leaf with the red A. Can't you combine the two worlds
+visually?"** No problem at all, and it is the answer the colour alone was circling. The fourth
+cut makes a leaf *be* the technology's icon, drawn the way the brand draws it: Angular's red
+shield with the white A, TypeScript's blue TS square, JavaScript's yellow JS, Python's blue and
+yellow pair with the two eyes, the C family's hexagons (C, C++, C#, and `.h` for a header),
+Rust's gear, Go's cyan rounded square, Java's cup with its steam, Ruby's gem, React's atom,
+Vue's V, HTML5's and CSS3's shields, Shell's `$_`, Markdown's M↓, JSON's braces — some sixty
+icons, from a table of shape, colours and letters that any technology can join in one line.
+Angular is found by its own file names (`*.component.ts`, `*.service.ts` and kin, `angular.json`)
+and React by `.jsx`/`.tsx`. An icon is as wide as it is long and stands upright on its stalk,
+so its room on the twig is its own width and the twigs re-space for it. Size is still lines.
+Git state is a ring around the icon (green added, orange modified, blue moved, red deleted), an
+untouched icon is faded, the red warn ring and the hotspot dashes follow the icon's own shape,
+a header's icon has a cut corner and a test's a tick. A technology the viewer does not know
+keeps the lens leaf. The icon's colour is also the wood of a limb mostly made of it, and the
+Made-of card draws the icons beside the shares. At the whole tree's 8 px the icons read as
+coloured shapes — a twig of red shields, a limb of blue hexagons; on focus the letters come in.
+
+Measured: Gate E′ still passes with icon twigs (closest needle against scale 0.42 at 8 px, 0.38
+at 16); against 0.5.12 a broad-only grove differs in 101% of its inked pixels and gin in 156%.
+Gate E″, the role blades, measured the lens leaf's flat side and teeth; the icon's cut corner
+and tick are not measured, and that is recorded here as a gap rather than hidden. The habit is a function of
 the file's name, so the lawfulness precondition stands: the same file sits the same way today
 and tomorrow.
 
