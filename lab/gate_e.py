@@ -3,6 +3,7 @@
     python3 lab/gate_e.py                 each corpus repository's canopy scale, the matrix at the corpus median
     python3 lab/gate_e.py --scale 20      one scale in CSS pixels, the full pairwise table
     python3 lab/gate_e.py --scan          8 to 34 px in steps of 2: the smallest scale where all 28 pairs clear the bar
+    python3 lab/gate_e.py --habits        the six foliage habits, a twelve-leaf twig each, at the corpus scale
     python3 lab/gate_e.py --dpr 2
 
 Stage E moves language out of colour and into form: an outline has no palette ceiling, and
@@ -25,6 +26,17 @@ apart. Predicted: django and react clamp at the 8 px floor, where the closest pa
 against ellipse, lens against serrate) fall under 0.15 and the gate fails; the four smaller
 repositories draw leaves of 15 px and more; the corpus median lands between 12 and 25 px, and
 the gate passes there with its closest pair near 0.3.
+
+Gate E′ — the habit, not the outline (Niv's word, 2026-10-08). The outline failed at 8 px, so the
+product carries technology as foliage habit instead: how a leaf sits on its twig — angle, width,
+petiole, spacing, opposite pairs — which is a texture over the twig and does not need the leaf
+itself to be readable. `--habits` draws a twelve-leaf twig per habit with the product's own
+placeLeaves and drawLeaf, every leaf at the given length, and compares the twigs pairwise by the
+same Jaccard distance over a common canvas.
+
+Pre-registered (2026-10-08): PASS at 8 px when all 15 pairs of habits are at least 0.25 apart.
+Predicted: every pair clears it, the closest being broad against paired, two habits that share
+the width and nearly the angle, near 0.35; needle against scale, both hugging the twig, next.
 """
 
 import argparse, itertools, pathlib, statistics as st, sys
@@ -35,6 +47,8 @@ import workbench
 import tree_watch
 
 BLADES = ("lens", "ellipse", "needle", "drop", "oak", "heart", "maple", "serrate")
+HABITS = ("broad", "needle", "paired", "frond", "scale", "droop")
+HABIT_EXT = {"broad": "py", "needle": "rs", "paired": "java", "frond": "ts", "scale": "json", "droop": "md"}
 BAR = 0.25
 EMPTY = {"generated": 0, "start": 0, "tracked": 0, "start_tracked": 0, "changed": 0,
          "files": [], "name": "gate-e", "cfg": {"leaf_cap": 24, "warn_lines": 400}}
@@ -62,6 +76,80 @@ INK = """(spec) => {
   }
   return {pairs, ink: Object.fromEntries(names.map(n => [n, out[n].reduce((s, v) => s + v, 0)]))};
 }"""
+
+
+# a twig per habit, laid by the product's own placement with the twig along +x, drawn by its own
+# drawLeaf on one common canvas, the ink read back as a mask
+TWIG = """(spec) => {
+  const [habits, exts, len, dpr, n] = spec, out = {};
+  const twigs = {};
+  let W = 0, H = 0;
+  for (const hb of habits) {
+    const files = [];
+    for (let i = 0; i < n; i++) files.push({p: 'twig/f' + i + '.' + exts[hb], s: 'F', kind: 'authored', ln: len * len, ln0: len * len, mt: 0, t: 0, ch: 0, m: '', n: 1});
+    const hits = [], L = Math.max(10, leafZoneNeed(files, 1) / (1 - LEAF_ZONE_START));
+    placeLeaves(files, 0, 0, 0, L, hits, 1, 'twig');
+    for (const g of hits) { g.wid = g.len * g.wr; g.r = Math.max(g.len, g.wid) / 2; W = Math.max(W, g.x + g.r, g.ax, L); H = Math.max(H, Math.abs(g.y) + g.r); }
+    twigs[hb] = {hits, L};
+  }
+  W = Math.ceil(W + 8); H = Math.ceil(2 * H + 8);
+  for (const hb of habits) {
+    const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
+    const b = c.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 4, H / 2);
+    b.strokeStyle = '#000'; b.lineWidth = 1; b.beginPath(); b.moveTo(0, 0); b.lineTo(twigs[hb].L, 0); b.stroke();
+    const was = {}; for (const k in CC) was[k] = CC[k]; for (const k in CC) CC[k] = '#000';
+    for (const g of twigs[hb].hits) drawLeaf(b, g);
+    for (const k in was) CC[k] = was[k];
+    const d = b.getImageData(0, 0, c.width, c.height).data, m = [];
+    for (let i = 3; i < d.length; i += 4) m.push(d[i] > 0 ? 1 : 0);
+    out[hb] = m;
+  }
+  const pairs = {};
+  for (let i = 0; i < habits.length; i++) for (let j = i + 1; j < habits.length; j++) {
+    const a = out[habits[i]], c2 = out[habits[j]]; let either = 0, one = 0;
+    for (let k = 0; k < a.length; k++) { if (a[k] || c2[k]) either++; if (a[k] !== c2[k]) one++; }
+    pairs[habits[i] + '|' + habits[j]] = either ? one / either : 0;
+  }
+  return {pairs, ink: Object.fromEntries(habits.map(h => [h, out[h].reduce((s, v) => s + v, 0)])), size: [W, H]};
+}"""
+
+
+def habit_matrix(browser, scale, dpr, leaves=12):
+    page = workbench.build_page(tree_watch.static_page(EMPTY), True)
+    where = OUTCOMES / "gate_e"
+    where.mkdir(parents=True, exist_ok=True)
+    path = where / "habits.html"
+    path.write_text(page, encoding="utf-8")
+    pg, errs = opened(browser, path, dpr)
+    pg.evaluate("() => relayout()")
+    got = pg.evaluate(TWIG, [list(HABITS), HABIT_EXT, scale, dpr, leaves])
+    pg.close()
+    if errs:
+        raise SystemExit("habits: %s" % errs[0])
+    return got
+
+
+def habit_report(scale, got):
+    pairs = got["pairs"]
+    print("scale %.1f px, twelve leaves a twig, canvas %dx%d  ink: %s"
+          % (scale, got["size"][0], got["size"][1], "  ".join("%s %d" % kv for kv in got["ink"].items())))
+    print("%-8s" % "" + "".join("%8s" % h for h in HABITS))
+    for a in HABITS:
+        row = []
+        for b in HABITS:
+            if a == b:
+                row.append("%8s" % "-")
+            else:
+                k = a + "|" + b if HABITS.index(a) < HABITS.index(b) else b + "|" + a
+                row.append("%8.2f" % pairs[k])
+        print("%-8s%s" % (a, "".join(row)))
+    low = min(pairs.items(), key=lambda kv: kv[1])
+    short = [k for k, v in pairs.items() if v < BAR]
+    print("closest pair %s at %.2f; %d of %d pairs under %.2f%s"
+          % (low[0].replace("|", " / "), low[1], len(short), len(pairs), BAR,
+             (": " + ", ".join(k.replace("|", "/") for k in short)) if short else ""))
+    print("GATE E′ at %.1f px  %s — six habits told apart on a twig, bar %.2f" % (scale, "PASS" if not short else "FAIL", BAR))
+    return not short
 
 
 def scales(browser):
@@ -120,11 +208,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scale", type=float)
     ap.add_argument("--scan", action="store_true")
+    ap.add_argument("--habits", action="store_true")
     ap.add_argument("--dpr", type=int, default=1)
     args = ap.parse_args()
     ratio = float(workbench.re.search(r"LEAF_WID_RATIO=([0-9.]+)",
                                       pathlib.Path(tree_watch.PAGE_PATH).read_text(encoding="utf-8")).group(1))
     with launched() as browser:
+        if args.habits:
+            for scale in ((args.scale,) if args.scale else (8.0, 16.0)):
+                habit_report(scale, habit_matrix(browser, scale, args.dpr))
+                print()
+            return
         if args.scale:
             report(args.scale, matrix(browser, args.scale, args.dpr, ratio))
             return

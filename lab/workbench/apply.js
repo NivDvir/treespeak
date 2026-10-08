@@ -85,13 +85,16 @@ WB.applyRecipe=function(o){o=o||{};const wb=o.wb||{};
   const cols=(o.colors||{})[WB.theme()]||{};for(const k in cols)WB.set(k,cols[k]);
   for(const k in wb)WB.set(k,wb[k]);
   if(WB.onsync)WB.onsync();};
-leafJitter=f=>(WB.state.jitterBase+hash(f.p)*WB.state.jitterSpread)*Math.PI/180;
+// the jitter knobs are deltas on the habit's own angle and spread, so at their defaults every habit draws as the product does (2026-10-08)
+leafJitter=f=>{const h=habitOf(f);return (h.ang+(WB.state.jitterBase-35)+hash(f.p)*(h.spread+(WB.state.jitterSpread-20)))*Math.PI/180;};
+const WB_HABIT_OF=habitOf;
+habitOf=f=>WB.state.habit==='by technology'?WB_HABIT_OF(f):HABITS[WB.state.habit];
 fitBox=function(out,W,H){const box=bboxOf(out),s=scaleFor(box,W,H),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
   const mid=(W-bw)/2,fit=WB.state.fit;
   const ox=(fit==='centre'?mid:fit==='left'?pad:Math.max(mid,W-pad-bw))-box.x0*s,oy=H-pad-box.y1*s;
   let trunk=0;for(const g of out)if(g.t!=='l')trunk=Math.max(trunk,g.lb||0);const cw=(TRUNK_W-1)/Math.sqrt(Math.max(1,trunk));
   for(const g of out){if(g.t==='l'){g.ax=g.ax*s+ox;g.ay=g.ay*s+oy;g.px=g.px*s+ox;g.py=g.py*s+oy;
-    g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*LEAF_WID_RATIO;g.r=Math.max(g.len,g.wid)/2;
+    g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*g.wr;g.r=Math.max(g.len,g.wid)/2;
     g.x=g.px+g.len/2*Math.cos(g.ang);g.y=g.py+g.len/2*Math.sin(g.ang);
   }else{g.x1=g.x1*s+ox;g.y1=g.y1*s+oy;g.x2=g.x2*s+ox;g.y2=g.y2*s+oy;g.w=1+cw*Math.sqrt(Math.max(0,g.lb));g.w2=1+cw*Math.sqrt(Math.max(0,g.lt));}}};
 drawLeaf=WB.blades.lens;

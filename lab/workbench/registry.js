@@ -4,6 +4,8 @@ const WB_REALMS = [
   {id:'corpus', label:'drawn repo', kind:'data', def:'live',
    options:['live'].concat(WB_ENTRIES.map(e=>e.name)),
    text:WB_ENTRIES.reduce((m,e)=>(m[e.name]=e.title+' · '+e.archetype,m),{live:'this repo, live'})}]},
+ {id:'habit', title:'Habit', slot:'left', args:[
+  {id:'habit', label:'habit', kind:'wb', options:['by technology','broad','needle','paired','frond','scale','droop'], def:'by technology'}]},
  {id:'leaf', title:'Leaf', slot:'left', args:[
   {id:'blade', label:'blade', kind:'fn', options:['lens','ellipse','needle','drop','oak','heart','maple','serrate'], def:'lens'},
   {id:'bladeBy', label:'blade by', kind:'wb', options:['one','language'], def:'one'},
