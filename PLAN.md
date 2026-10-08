@@ -572,7 +572,30 @@ Predicted before running: Gate E′ passes with the closest pair between 0.42 an
 blades are wider than the lens and narrower than an icon; Gate E″ passes at both scales for the
 branded blade, the needle header at 16 px included. Measured: Gate E′ closest pair needle against
 scale 0.63 at 8 px, 0.52 at 16; Gate E″ on the branded blade 0.26 for the needle header at 16 px,
-0.36 the closest pair at 34 px, every pair clear. The habit and the blade are a function of
+0.36 the closest pair at 34 px, every pair clear.
+
+**Niv's sixth word, the same day, with the icon cut's Angular twig attached: "When the brand
+already supplies a leaf-like polygon it is associated with, as Angular's, that should be kept
+in the botanical transformation as well. The only issue with these leaves is the angle at
+which they are displayed, unrelated to their connection point to the branch."** So a brand
+may own its blade. Five do: Angular's, HTML5's and CSS3's shields, Vue's V and Ruby's gem are
+drawn as their own polygon in blade coordinates — the flat edge at the petiole, the point at
+the tip — and hang from the stalk at the habit's angle exactly as the lens blades do, which is
+the one thing the icon cut got wrong. The polygon keeps the brand's proportion (shield 0.85 of
+its length wide, V 0.9, gem 0.8) so its footprint on the twig is its own, has no midrib, splits
+its two tones the way the icon does, and its letters and marks stand as they stand on the icon,
+feet toward the point, so an A on a shield that points down-left reads as Angular's A turned
+with its leaf; when the leaf points up the letter is turned a half-turn, so it is never more
+than a quarter-turn from upright and an inverted A never reads as Vue's V. A header's shield has the cut corner and a test's the tick, as on the icon; the
+other brands keep the lens with its half leaf and teeth. The Made-of card and the tip hang the
+same polygon.
+
+Predicted: Gate E′ and Gate E″ unchanged, since neither gate's files carry a polygon brand.
+Measured: E′ 0.63 at 8 px and 0.52 at 16, E″ on the branded blade 0.26 and 0.36, as before.
+Not measured, and recorded as a gap: the polygon blades' role marks (the tick, the cut corner)
+and the polygons themselves against the lens at 8 px.
+
+The habit and the blade are a function of
 the file's name, so the lawfulness precondition stands: the same file sits the same way today
 and tomorrow.
 

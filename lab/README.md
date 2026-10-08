@@ -31,7 +31,7 @@ enforces it. Since 0.5.13 the product places each leaf by its technology's habit
 knobs are deltas on the habit's own angle and spread, and `width ratio` reaches only the broad
 habit of a technology without a brand. The `lens` blade is the product's own `drawLeaf`, which
 draws a known technology as its branded blade (the lens at twice the half-width, in the brand's
-colours, with its mark) and the rest as the lens; the other seven blades are lab shapes drawn
+colours, with its mark, or the brand's own polygon where it has one) and the rest as the lens; the other seven blades are lab shapes drawn
 for every leaf, roles and brands aside.
 
 Two organising layers sit on top of that:
