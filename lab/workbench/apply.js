@@ -19,7 +19,8 @@ WB.wb={
  panelWidth:(v,d)=>{WB.rule('panel',d?'':'#treelist{max-width:'+v+'%}');},
  filetree:v=>{if(treelist.mounted!==v)treelist.toggle(v);}};
 WB.paths={
- lens:(b,len,hw,px,py)=>{b.beginPath();b.moveTo(-px,0);b.quadraticCurveTo(len*0.4,hw+py,len+px,0);b.quadraticCurveTo(len*0.4,-hw-py,-px,0);b.closePath();},
+ // the product's own blade, which follows the file's role: a header or declaration is flat-sided, a test is toothed (2026-10-08)
+ lens:(b,len,hw,px,py,g)=>leafPath(b,g,len,hw,px,py),
  ellipse:(b,len,hw,px,py)=>{b.beginPath();b.ellipse(len/2,0,len/2+px,hw+py,0,0,TAU);},
  needle:(b,len,hw,px,py)=>{const w=hw*0.5;b.beginPath();b.moveTo(-px,0);b.quadraticCurveTo(len*0.5,w+py,len+px,0);b.quadraticCurveTo(len*0.5,-w-py,-px,0);b.closePath();},
  drop:(b,len,hw,px,py)=>{const w=hw+py,L=len+px;b.beginPath();b.moveTo(L,0);b.bezierCurveTo(len*0.45,w,-px,w*0.86,-px,0);b.bezierCurveTo(-px,-w*0.86,len*0.45,-w,L,0);b.closePath();},
@@ -49,12 +50,12 @@ WB.frame=function(b,g,path){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f
   b.save();b.globalAlpha=stale?0.55:1;b.strokeStyle=dark;b.lineWidth=w1;
   b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();
   b.translate(g.px,g.py);b.rotate(g.ang);
-  path(b,len,halfW,0,0);
+  path(b,len,halfW,0,0,g);
   if(!dim){b.fillStyle=base;b.fill();}
   b.lineWidth=dim?w1:1;b.stroke();
   b.beginPath();b.moveTo(0,0);b.lineTo(len,0);b.lineWidth=1;b.stroke();
-  if(authored&&(f.ln||0)>WARN_LINES){path(b,len,halfW,0,0);b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}
-  if(g.hotspot&&WB.state.hotspotDashes){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;path(b,len,halfW,2,3);b.stroke();b.setLineDash([]);}
+  if(authored&&(f.ln||0)>WARN_LINES){path(b,len,halfW,0,0,g);b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}
+  if(g.hotspot&&WB.state.hotspotDashes){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;path(b,len,halfW,2,3,g);b.stroke();b.setLineDash([]);}
   b.restore();};
 WB.blades={};for(const k in WB.paths)WB.blades[k]=(b,g)=>WB.frame(b,g,WB.pathFor(g,k));
 for(const r of WB_REALMS)for(const a of r.args){WB.args[a.id]=a;WB.def[a.id]=a.kind==='css'?WB.hex(''):a.def;WB.state[a.id]=WB.def[a.id];}

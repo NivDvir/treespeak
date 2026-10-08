@@ -36,6 +36,11 @@ const WB_REALMS = [
  {id:'palette', title:'Palette', slot:'right', args:[
   {id:'theme', label:'theme', kind:'wb', options:['system','light','dark'], def:'system'},
   {id:'wood', label:'wood', kind:'css', type:'color'},
+  {id:'bark-needle', label:'bark: needles', kind:'css', type:'color'},
+  {id:'bark-paired', label:'bark: pairs', kind:'css', type:'color'},
+  {id:'bark-frond', label:'bark: fronds', kind:'css', type:'color'},
+  {id:'bark-scale', label:'bark: scales', kind:'css', type:'color'},
+  {id:'bark-droop', label:'bark: drooping', kind:'css', type:'color'},
   {id:'added', label:'added', kind:'css', type:'color'},
   {id:'mod', label:'modified', kind:'css', type:'color'},
   {id:'ren', label:'moved', kind:'css', type:'color'},

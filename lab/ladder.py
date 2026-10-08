@@ -4,6 +4,7 @@
     python3 lab/ladder.py --steps 3
     python3 lab/ladder.py --recipes       one workbench recipe per step, as JSON
     python3 lab/ladder.py --write         the same, as lab/strategies/state_chroma_<k>/strategy.json
+    python3 lab/ladder.py --bark          how far apart the six bark tints sit, per theme, in dE2000
 
 The settled table says what colour may do if it does anything at all: one hue with a magnitude,
 fixed lightness, chroma only, three to four steps at least three just-noticeable differences
@@ -29,6 +30,12 @@ accepts that cost for a three-to-four-level state read on canopy mass. What it c
 lightness variation, which the identity band rides on ("a constant hue is harmless but its
 lightness is not"). Thin limbs stay out of it: below about twenty arc minutes a field falls
 into small-field tritanopia and the chroma is not seen anyway.
+
+The bark (Niv's word, 2026-10-08): a limb takes the tint of its main technology, six tints per
+theme, the product's wood among them. `--bark` measures their pairwise CIEDE2000. Pre-registered
+bar: every pair at least 8.0 apart in both themes, so the tints read as different woods and not
+as one wood under different light. Predicted: the closest pair is scale against wood (a darker
+brown against the brown) near 10, and every pair clears 8 in both themes.
 """
 
 import argparse, json, math, pathlib, re
@@ -169,6 +176,46 @@ def tokens(page_text=None):
         out[theme] = {"frozen": found["frozen"], "added": found["added"]}
     return out
 
+def all_tokens(page_text=None):
+    """Every colour token per theme, from the product page's own :root lines."""
+    text = page_text if page_text is not None else PAGE.read_text(encoding="utf-8")
+    out = {}
+    for theme, rx in (("light", r"^:root\{([^}]*)\}"), ("dark", r':root\[data-theme="dark"\]\{([^}]*)\}')):
+        m = re.search(rx, text, re.M)
+        if not m:
+            raise SystemExit("tree_watch.html carries no %s :root block" % theme)
+        out[theme] = dict(re.findall(r"--([a-z-]+):(#[0-9a-fA-F]{6})", m.group(1)))
+    return out
+
+BARK = ("wood", "bark-needle", "bark-paired", "bark-frond", "bark-scale", "bark-droop")
+BARK_BAR = 8.0
+
+def bark():
+    toks = all_tokens()
+    worst = None
+    for theme, found in toks.items():
+        missing = [k for k in BARK if k not in found]
+        if missing:
+            raise SystemExit("the %s theme lacks %s" % (theme, ", ".join(missing)))
+        print("%s  %s" % (theme, "  ".join("%s %s" % (k.replace("bark-", ""), found[k]) for k in BARK)))
+        print("%-9s" % "" + "".join("%9s" % k.replace("bark-", "") for k in BARK))
+        low = None
+        for a in BARK:
+            row = []
+            for b in BARK:
+                if a == b:
+                    row.append("%9s" % "-")
+                else:
+                    d = distance(found[a], found[b])
+                    row.append("%9.1f" % d)
+                    if low is None or d < low[0]:
+                        low = (d, a, b)
+            print("%-9s%s" % (a.replace("bark-", ""), "".join(row)))
+        print("  closest %s / %s at %.1f dE2000, bar %.1f  ->  %s\n"
+              % (low[1].replace("bark-", ""), low[2].replace("bark-", ""), low[0], BARK_BAR, "ok" if low[0] >= BARK_BAR else "SHORT"))
+        worst = low[0] if worst is None else min(worst, low[0])
+    print("BARK  closest pair over both themes %.1f dE2000  ->  %s" % (worst, "holds" if worst >= BARK_BAR else "does not hold"))
+
 # ---------------------------------------------------------------- the ladder
 
 def ladder(frozen_hex, added_hex, steps=4):
@@ -214,7 +261,11 @@ def main():
     ap.add_argument("--steps", type=int, default=4)
     ap.add_argument("--recipes", action="store_true")
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--bark", action="store_true")
     args = ap.parse_args()
+    if args.bark:
+        bark()
+        return
     if args.steps < 3 or args.steps > 4:
         raise SystemExit("the settled table says three or four steps")
     ladders, toks = build(args.steps)

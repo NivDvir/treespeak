@@ -4,6 +4,7 @@
     python3 lab/gate_e.py --scale 20      one scale in CSS pixels, the full pairwise table
     python3 lab/gate_e.py --scan          8 to 34 px in steps of 2: the smallest scale where all 28 pairs clear the bar
     python3 lab/gate_e.py --habits        the six foliage habits, a twelve-leaf twig each, at the corpus scale
+    python3 lab/gate_e.py --roles         source, header and test blades per habit, at the focus scales 16 and 34 px
     python3 lab/gate_e.py --dpr 2
 
 Stage E moves language out of colour and into form: an outline has no palette ceiling, and
@@ -37,6 +38,24 @@ same Jaccard distance over a common canvas.
 Pre-registered (2026-10-08): PASS at 8 px when all 15 pairs of habits are at least 0.25 apart.
 Predicted: every pair clears it, the closest being broad against paired, two habits that share
 the width and nearly the angle, near 0.35; needle against scale, both hugging the twig, next.
+
+Roles (Niv's word, 2026-10-08): within a technology a file's role shows on the blade — a header
+or declaration is flat-sided, a test is toothed, a source file is the habit's whole leaf. That
+has to be read when a limb is focused, where leaves reach 16 to 34 px, not at the 8 px of the
+whole tree. `--roles` draws one leaf per role per habit, the product's own leafPath with the
+habit's width, and compares the roles pairwise by the same Jaccard distance.
+
+Pre-registered: PASS at 34 px when every role pair in every habit is at least 0.25 apart.
+Predicted: at 34 px every pair clears it; at 16 px the needle habit fails on source against
+test, because teeth of a third of a 1.3 px half-width do not survive rasterisation, and every
+other habit clears it.
+
+First run (2026-10-08): FAIL at both scales — needle source against interface 0.08 at 16 px (a
+flat side on a 1.3 px half-width is no side), needle source against test 0.20 at 34 px, droop
+source against test 0.24 at 16 px. Two changes, then a second run: the needle ratio goes from
+0.16 to 0.22, still a needle at 8 px, and a tooth is never under 1.6 px. Predicted for the
+second run: 34 px clears everywhere, the needle pairs at 0.3 or more; at 16 px the needle
+source against interface pair stays the closest, near 0.25.
 """
 
 import argparse, itertools, pathlib, statistics as st, sys
@@ -112,6 +131,65 @@ TWIG = """(spec) => {
   }
   return {pairs, ink: Object.fromEntries(habits.map(h => [h, out[h].reduce((s, v) => s + v, 0)])), size: [W, H]};
 }"""
+
+
+ROLE_FILES = {"source": "x/a.%s", "interface": None, "test": "tests/a.%s"}
+ROLE_IFACE = {"broad": "x/a.pyi", "needle": "x/a.h", "frond": "x/a.d.ts", "scale": "x/a.proto"}
+
+ROLES = """(spec) => {
+  const [habits, exts, iface, len, dpr] = spec, out = {};
+  for (const hb of habits) {
+    const files = {source: 'x/a.' + exts[hb], test: 'tests/a.' + exts[hb]};
+    if (iface[hb]) files.interface = iface[hb];
+    const hw = len * (HABITS[hb].ratio == null ? LEAF_WID_RATIO : HABITS[hb].ratio) / 2;
+    const W = Math.ceil(len + 12), H = Math.ceil(Math.max(12, hw * 3 + 12)), masks = {};
+    for (const role in files) {
+      const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
+      const b = c.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 6, H / 2);
+      b.fillStyle = '#000'; b.strokeStyle = '#000'; b.lineWidth = 1;
+      leafPath(b, {f: {p: files[role]}}, len, hw, 0, 0); b.fill(); b.stroke();
+      const d = b.getImageData(0, 0, c.width, c.height).data, m = [];
+      for (let i = 3; i < d.length; i += 4) m.push(d[i] > 0 ? 1 : 0);
+      masks[role] = m;
+    }
+    const pairs = {}, roles = Object.keys(masks);
+    for (let i = 0; i < roles.length; i++) for (let j = i + 1; j < roles.length; j++) {
+      const a = masks[roles[i]], c2 = masks[roles[j]]; let either = 0, one = 0;
+      for (let k = 0; k < a.length; k++) { if (a[k] || c2[k]) either++; if (a[k] !== c2[k]) one++; }
+      pairs[roles[i] + '|' + roles[j]] = either ? one / either : 0;
+    }
+    out[hb] = pairs;
+  }
+  return out;
+}"""
+
+
+def role_report(browser, scale, dpr):
+    page = workbench.build_page(tree_watch.static_page(EMPTY), True)
+    where = OUTCOMES / "gate_e"
+    where.mkdir(parents=True, exist_ok=True)
+    path = where / "roles.html"
+    path.write_text(page, encoding="utf-8")
+    pg, errs = opened(browser, path, dpr)
+    pg.evaluate("() => relayout()")
+    got = pg.evaluate(ROLES, [list(HABITS), HABIT_EXT, ROLE_IFACE, scale, dpr])
+    pg.close()
+    if errs:
+        raise SystemExit("roles: %s" % errs[0])
+    print("scale %.1f px   Jaccard distance between the blades of two roles, per habit" % scale)
+    print("%-8s%18s%20s%20s" % ("habit", "source / test", "source / interface", "interface / test"))
+    short = []
+    for hb in HABITS:
+        pairs = got[hb]
+        cells = []
+        for key in ("source|test", "source|interface", "interface|test"):
+            v = pairs.get(key)
+            cells.append("%s" % ("-" if v is None else "%.2f" % v))
+            if v is not None and v < BAR:
+                short.append("%s %s" % (hb, key.replace("|", "/")))
+        print("%-8s%18s%20s%20s" % (hb, *cells))
+    print("GATE E″ at %.1f px  %s — every role pair at least %.2f apart%s\n"
+          % (scale, "PASS" if not short else "FAIL", BAR, ("; short: " + ", ".join(short)) if short else ""))
 
 
 def habit_matrix(browser, scale, dpr, leaves=12):
@@ -209,6 +287,7 @@ def main():
     ap.add_argument("--scale", type=float)
     ap.add_argument("--scan", action="store_true")
     ap.add_argument("--habits", action="store_true")
+    ap.add_argument("--roles", action="store_true")
     ap.add_argument("--dpr", type=int, default=1)
     args = ap.parse_args()
     ratio = float(workbench.re.search(r"LEAF_WID_RATIO=([0-9.]+)",
@@ -218,6 +297,10 @@ def main():
             for scale in ((args.scale,) if args.scale else (8.0, 16.0)):
                 habit_report(scale, habit_matrix(browser, scale, args.dpr))
                 print()
+            return
+        if args.roles:
+            for scale in ((args.scale,) if args.scale else (16.0, 34.0)):
+                role_report(browser, scale, args.dpr)
             return
         if args.scale:
             report(args.scale, matrix(browser, args.scale, args.dpr, ratio))
