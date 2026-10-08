@@ -87,15 +87,15 @@ const BRAND={Python:'#3572A5',Ruby:'#701516',PHP:'#4F5D95',Shell:'#89e051',Perl:
 // gem, React's atom, Vue's V. The icon's colour is also the wood of a limb mostly made of it (Niv, 2026-10-08)
 const BADGE={Python:{mark:'snakes',bg:'#3776ab',half:'#ffd43b',fg:'#fff'},
   JavaScript:{bg:'#f7df1e',fg:'#000',text:'JS'},TypeScript:{bg:'#3178c6',fg:'#fff',text:'TS'},
-  Angular:{bg:'#dd0031',half:'#c3002f',fg:'#fff',text:'A'},React:{mark:'atom',bg:'#20232a',fg:'#61dafb'},Vue:{mark:'chevron',bg:'#41b883',bg2:'#35495e'},
+  Angular:{blade:'shield',bg:'#dd0031',half:'#c3002f',fg:'#fff',text:'A'},React:{mark:'atom',bg:'#20232a',fg:'#61dafb'},Vue:{blade:'chevron',mark:'chevron',bg:'#41b883',bg2:'#35495e'},
   Svelte:{bg:'#ff3e00',fg:'#fff',text:'S'},Astro:{bg:'#ff5a03',fg:'#fff',text:'A'},
-  HTML:{bg:'#e44d26',half:'#f16529',fg:'#fff',text:'5'},CSS:{bg:'#1572b6',half:'#33a9dc',fg:'#fff',text:'3'},Sass:{bg:'#cc6699',fg:'#fff',text:'S'},Less:{bg:'#1d365d',fg:'#fff',text:'L'},
+  HTML:{blade:'shield',bg:'#e44d26',half:'#f16529',fg:'#fff',text:'5'},CSS:{blade:'shield',bg:'#1572b6',half:'#33a9dc',fg:'#fff',text:'3'},Sass:{bg:'#cc6699',fg:'#fff',text:'S'},Less:{bg:'#1d365d',fg:'#fff',text:'L'},
   C:{bg:'#659ad2',fg:'#fff',text:'C'},'C/C++':{bg:'#659ad2',fg:'#fff',text:'.h'},'C++':{bg:'#00599c',fg:'#fff',text:'C++'},'C#':{bg:'#512bd4',fg:'#fff',text:'C#'},
   Rust:{mark:'gear',bg:'#b7410e',fg:'#fff',text:'R'},Go:{bg:'#00add8',fg:'#fff',text:'Go'},Zig:{bg:'#f7a41d',fg:'#000',text:'Z'},
   'Objective-C':{bg:'#438eff',fg:'#fff',text:'[C]'},Assembly:{bg:'#6e4c13',fg:'#fff',text:'asm'},Fortran:{bg:'#734f96',fg:'#fff',text:'F'},CUDA:{bg:'#76b900',fg:'#fff',text:'CU'},
   Java:{mark:'cup',bg:'#5382a1',bg2:'#f8981d',fg:'#fff'},Kotlin:{bg:'#7f52ff',fg:'#fff',text:'K'},Swift:{bg:'#f05138',fg:'#fff',text:'S'},
   Scala:{bg:'#dc322f',fg:'#fff',text:'Sc'},Groovy:{bg:'#4298b8',fg:'#fff',text:'G'},'F#':{bg:'#378bba',fg:'#fff',text:'F#'},Dart:{bg:'#0175c2',fg:'#fff',text:'D'},
-  Ruby:{mark:'gem',bg:'#cc342d',fg:'#fff'},PHP:{bg:'#777bb4',fg:'#fff',text:'php'},Shell:{bg:'#1e1e1e',fg:'#4eaa25',text:'$_'},
+  Ruby:{blade:'gem',mark:'gem',bg:'#cc342d',fg:'#fff'},PHP:{bg:'#777bb4',fg:'#fff',text:'php'},Shell:{bg:'#1e1e1e',fg:'#4eaa25',text:'$_'},
   Perl:{bg:'#39457e',fg:'#fff',text:'P'},Lua:{bg:'#000080',fg:'#fff',text:'L'},R:{bg:'#276dc3',fg:'#fff',text:'R'},Julia:{bg:'#9558b2',fg:'#fff',text:'jl'},
   Elixir:{bg:'#6e4a7e',fg:'#fff',text:'Ex'},Erlang:{bg:'#a90533',fg:'#fff',text:'Erl'},PowerShell:{bg:'#012456',fg:'#fff',text:'>_'},SQL:{bg:'#e38c00',fg:'#fff',text:'SQL'},
   JSON:{bg:'#292929',fg:'#fff',text:'{ }'},YAML:{bg:'#cb171e',fg:'#fff',text:'Y'},TOML:{bg:'#9c4221',fg:'#fff',text:'T'},XML:{bg:'#0060ac',fg:'#fff',text:'<>'},
@@ -114,19 +114,25 @@ function drawMark(b,badge,s){const h=s/2,mk=badge.mark;b.fillStyle=badge.fg;b.st
   else if(mk==='cup'){b.strokeStyle=badge.bg2;b.lineWidth=Math.max(0.8,s*0.09);b.beginPath();b.moveTo(-h*0.2,-h);b.quadraticCurveTo(h*0.2,-h*0.6,-h*0.2,-h*0.2);b.moveTo(h*0.25,-h);b.quadraticCurveTo(h*0.65,-h*0.6,h*0.25,-h*0.2);b.stroke();
     b.fillStyle=badge.fg;b.fillRect(-h*0.7,0,s*0.7,h*0.7);b.strokeStyle=badge.fg;b.lineWidth=Math.max(0.8,s*0.08);b.beginPath();b.arc(h*0.05,h*0.35,h*0.32,-Math.PI/2,Math.PI/2);b.stroke();}
   else if(mk==='gem'){b.strokeStyle='rgba(255,255,255,.85)';b.lineWidth=Math.max(0.6,s*0.06);b.beginPath();b.moveTo(-h*0.5,-h);b.lineTo(h*0.5,-h);b.lineTo(h,-h*0.4);b.lineTo(0,h);b.lineTo(-h,-h*0.4);b.closePath();b.moveTo(-h,-h*0.4);b.lineTo(h,-h*0.4);b.moveTo(-h*0.5,-h);b.lineTo(0,h);b.moveTo(h*0.5,-h);b.lineTo(0,h);b.stroke();}}
-function bladePath(b,g,len,halfW,px,py){leafPath(b,g,len,halfW*2,px,py);}
-function brandBlade(b,badge,g,len,halfW,hollow,ang){bladePath(b,g,len,halfW,0,0);
+const BLADE_WR={shield:0.85,chevron:0.9,gem:0.8};
+function bladePath(b,badge,g,len,halfW,px,py){const shape=badge&&badge.blade;if(!shape)return leafPath(b,g,len,halfW*2,px,py);
+  const L=len+px,W=halfW+py,cut=shape==='shield'&&roleOf(g.f).role==='interface';b.beginPath();
+  if(shape==='shield'){if(cut){b.moveTo(-px,-W*0.45);b.lineTo(-px,W);}else{b.moveTo(-px,-W);b.lineTo(-px,W);}b.lineTo(L*0.675,W*0.9);b.lineTo(L,0);b.lineTo(L*0.675,-W*0.9);if(cut)b.lineTo(L*0.3,-W);}
+  else if(shape==='chevron'){b.moveTo(-px,-W);b.lineTo(-px,-W*0.5);b.lineTo(L*0.525,0);b.lineTo(-px,W*0.5);b.lineTo(-px,W);b.lineTo(L,0);}
+  else{b.moveTo(-px,-W*0.5);b.lineTo(-px,W*0.5);b.lineTo(L*0.3,W);b.lineTo(L,0);b.lineTo(L*0.3,-W);}
+  b.closePath();}
+function brandBlade(b,badge,g,len,halfW,hollow,ang){const poly=!!badge.blade;bladePath(b,badge,g,len,halfW,0,0);
   if(hollow){b.lineWidth=1;b.strokeStyle=badge.bg;b.stroke();return;}
-  const iface=roleOf(g.f).role==='interface';b.fillStyle=badge.bg;b.fill();
-  if(badge.half&&!iface){b.save();b.clip();b.fillStyle=badge.half;b.fillRect(0,0,len,len);b.restore();}
-  b.strokeStyle=alpha(badge.fg,0.35);b.lineWidth=Math.max(0.6,halfW*0.08);b.beginPath();b.moveTo(0,0);b.lineTo(len*0.96,0);b.stroke();
-  const cx=len*0.47,cy=iface?halfW*0.5:0,across=iface?halfW*0.8:halfW*1.5;
+  const iface=!poly&&roleOf(g.f).role==='interface';b.fillStyle=badge.bg;b.fill();
+  if(badge.half&&!iface){b.save();b.clip();b.fillStyle=badge.half;b.fillRect(0,poly?-len:0,len,len);b.restore();}
+  if(!poly){b.strokeStyle=alpha(badge.fg,0.35);b.lineWidth=Math.max(0.6,halfW*0.08);b.beginPath();b.moveTo(0,0);b.lineTo(len*0.96,0);b.stroke();}
+  const cx=poly?len*0.42:len*0.47,cy=iface?halfW*0.5:0,across=iface?halfW*0.8:halfW*1.5,side=Math.min(len,halfW*2);
   if(badge.mark==='snakes'){const r=Math.max(0.6,halfW*0.16);b.fillStyle='#fff';b.beginPath();b.arc(cx,iface?cy:-halfW*0.45,r,0,TAU);b.fill();if(!iface){b.fillStyle=badge.bg;b.beginPath();b.arc(cx,halfW*0.45,r,0,TAU);b.fill();}}
-  else if(badge.mark){const ms=Math.min(across,len*0.5);if(ms*DRAW_ZOOM>=4){b.save();b.translate(cx,cy);b.rotate(-ang);drawMark(b,badge,ms);b.restore();}}
-  else if(badge.text){const n=badge.text.length,px=Math.min(across,len*0.5/(n*0.6));
-    if(px*DRAW_ZOOM>=5.5){b.save();b.translate(cx,cy);if(Math.cos(ang)<0)b.rotate(Math.PI);b.fillStyle=badge.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(badge.text,0,0);b.restore();}}}
-function drawBrandMini(x,badge,len,ang){const g={f:{p:'a'}},hw=len*0.22;x.rotate(ang);x.strokeStyle=badge.bg;x.lineWidth=1;x.beginPath();x.moveTo(-len*0.2,0);x.lineTo(0,0);x.stroke();
-  DRAW_ZOOM=2;brandBlade(x,badge,g,len,hw,false,ang);DRAW_ZOOM=1;bladePath(x,g,len,hw,0,0);x.strokeStyle=darken(badge.bg,0.72);x.lineWidth=0.8;x.stroke();}
+  else if(badge.mark){const ms=poly?side*0.8:Math.min(across,len*0.5);if(ms*DRAW_ZOOM>=4){b.save();b.translate(cx,cy);b.rotate(poly?-Math.PI/2:-ang);drawMark(b,badge,ms);b.restore();}}
+  else if(badge.text){const n=badge.text.length,px=poly?Math.min(side*0.7,side*0.62/Math.max(1,n*0.55)):Math.min(across,len*0.5/(n*0.6));
+    if(px*DRAW_ZOOM>=5.5){b.save();b.translate(cx,cy);if(poly){b.rotate(-Math.PI/2);if(Math.sin(ang)<0)b.rotate(Math.PI);}else if(Math.cos(ang)<0)b.rotate(Math.PI);b.fillStyle=badge.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(badge.text,0,0);b.restore();}}}
+function drawBrandMini(x,badge,box){const g={f:{p:'a'}},poly=!!badge.blade,len=box*(poly?0.75:0.95),hw=len*(poly?BLADE_WR[badge.blade]:0.44)/2,ang=Math.PI/4,o=box*(poly?0.3:0.18);x.translate(o,o);x.rotate(ang);x.strokeStyle=badge.bg;x.lineWidth=1;x.beginPath();x.moveTo(-len*0.2,0);x.lineTo(0,0);x.stroke();
+  DRAW_ZOOM=2;brandBlade(x,badge,g,len,hw,false,ang);DRAW_ZOOM=1;bladePath(x,badge,g,len,hw,0,0);x.strokeStyle=darken(badge.bg,0.72);x.lineWidth=0.8;x.stroke();}
 function badgeOf(f){const t=techOf(f);return t?BADGE[t.name]||null:null;}
 const BRAND_AT={};
 function hexHsl(hex){const n=parseInt(hex.slice(1),16),r=((n>>16)&255)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
@@ -166,9 +172,9 @@ for(const n in TECH_NAMES)TECH_BY_NAME[TECH_NAMES[n][0]]=TECH_NAMES[n][1];
 const ratioOf=h=>h.ratio==null?LEAF_WID_RATIO:h.ratio;
 function habitLegend(){const by={};for(const e in TECH){const t=TECH[e];(by[t.habit]=by[t.habit]||[]).push(t.name);}
   const few=h=>[...new Set(by[h])].filter(n=>!n.includes('/')).slice(0,4).join(', ');
-  return 'a leaf wears its technology\'s brand: Angular\'s red A, TypeScript\'s blue TS, JavaScript\'s yellow JS, Python\'s blue and yellow, the C family\'s blues · wood = the brand colour of what a limb is mostly made of · outline = git state, faded = untouched · half leaf = header or declaration, toothed = test<br>twig habits: needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest';}
+  return 'a leaf wears its technology\'s brand: Angular\'s red A, TypeScript\'s blue TS, JavaScript\'s yellow JS, Python\'s blue and yellow, the C family\'s blues; a brand with a leaf-like shape of its own keeps it, hung by its flat edge: Angular\'s, HTML5\'s and CSS3\'s shields, Vue\'s V, Ruby\'s gem · wood = the brand colour of what a limb is mostly made of · outline = git state, faded = untouched · half leaf = header or declaration, toothed = test<br>twig habits: needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest';}
 const BRAND_WID_MIN=0.42;
-function leafSize(f){const r=ratioOf(habitOf(f)),wr=badgeOf(f)?Math.max(r,BRAND_WID_MIN):r;if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*wr,wr};
+function leafSize(f){const r=ratioOf(habitOf(f)),bd=badgeOf(f),wr=bd?(bd.blade?BLADE_WR[bd.blade]:Math.max(r,BRAND_WID_MIN)):r;if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*wr,wr};
   const len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,Math.sqrt(f.ln||0)));return{len,wid:len*wr,wr};}
 function visLeaves(files){return WRITTEN?files.filter(f=>f.kind==='authored'):files;}
 function leafJitter(f){const h=habitOf(f);return (h.ang+hash(f.p)*h.spread)*Math.PI/180;}
@@ -286,9 +292,10 @@ function drawBrandLeaf(b,g,badge){const f=g.f,s=f.s,authored=f.kind==='authored'
   b.strokeStyle=brandOf(techOf(f).name)||'#888';b.lineWidth=1;b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();
   b.translate(g.px,g.py);b.rotate(g.ang);
   brandBlade(b,badge,g,len,halfW,!authored,g.ang);
-  if(authored){bladePath(b,g,len,halfW,0,0);if(dim){b.strokeStyle=darken(badge.bg,0.72);b.lineWidth=0.8;}else{b.strokeStyle=grow?CC.A:CC[s];b.lineWidth=Math.max(1,len*0.05);}b.stroke();}
-  if(authored&&(f.ln||0)>WARN_LINES){bladePath(b,g,len,halfW,2,1);b.lineWidth=1.2;b.strokeStyle=CC.D;b.stroke();}
-  if(g.hotspot){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;bladePath(b,g,len,halfW,4,2);b.stroke();b.setLineDash([]);}
+  if(authored){bladePath(b,badge,g,len,halfW,0,0);if(dim){b.strokeStyle=darken(badge.bg,0.72);b.lineWidth=0.8;}else{b.strokeStyle=grow?CC.A:CC[s];b.lineWidth=Math.max(1,len*0.05);}b.stroke();}
+  if(badge.blade&&authored&&len>=12&&roleOf(f).role==='test'){b.strokeStyle=badge.fg||'#fff';b.lineWidth=Math.max(1,len*0.06);b.beginPath();b.moveTo(len*0.7,halfW*0.05);b.lineTo(len*0.78,halfW*0.35);b.lineTo(len*0.92,-halfW*0.15);b.stroke();}
+  if(authored&&(f.ln||0)>WARN_LINES){bladePath(b,badge,g,len,halfW,2,1);b.lineWidth=1.2;b.strokeStyle=CC.D;b.stroke();}
+  if(g.hotspot){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;bladePath(b,badge,g,len,halfW,4,2);b.stroke();b.setLineDash([]);}
   b.restore();}
 function drawLeaf(b,g){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored',badge=badgeOf(f);if(badge)return drawBrandLeaf(b,g,badge);
   const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=leafStroke(f,base);
@@ -361,7 +368,7 @@ function showTip(g,px,py){if(!g){tip.style.display='none';return;}
     html='<div class="name">'+esc(label)+'</div><div class="path">'+esc(g.p)+'</div><div class="files">'+g.c+' files · '+L.toLocaleString()+' authored lines ('+(G>=0?'+':'')+G.toLocaleString()+' since start)'+(g.tech?' · mostly '+esc(g.tech):'')+(g.hottest?' · hottest: '+esc(g.hottest):'')+'</div><div class="tally">'+tallyHTML(g.st||{})+'</div>';}
   const tb=g.t==='l'?badgeOf(g.f):(g.tech&&BADGE[g.tech]);
   tip.innerHTML=(tb?'<canvas class="tipicon" width="44" height="44"></canvas>':'')+html;tip.style.display='block';
-  if(tb){const c=tip.querySelector('canvas.tipicon'),x=c.getContext('2d');x.setTransform(2,0,0,2,4,19);drawBrandMini(x,tb,21,-Math.PI/4);}
+  if(tb){const c=tip.querySelector('canvas.tipicon'),x=c.getContext('2d');x.setTransform(2,0,0,2,0,0);drawBrandMini(x,tb,22);}
   const r=cv.getBoundingClientRect();let left=px+14,top=py+14;tip.style.left=left+'px';tip.style.top=top+'px';
   const tw=tip.offsetWidth,th=tip.offsetHeight;if(left+tw>r.right)left=px-14-tw;if(top+th>r.bottom)top=py-14-th;
   tip.style.width=Math.min(300,r.width-24)+'px';const w=tip.offsetWidth,h=tip.offsetHeight;
@@ -380,8 +387,8 @@ function madeOf(){const node=(TREE&&sub(TREE,FOCUS))||TREE;if(!node)return;const
   const rows=Object.keys(tl).filter(k=>k).sort((a,b)=>tl[b]-tl[a]).slice(0,8);
   const box=document.getElementById('madeof');
   box.innerHTML=rows.map(k=>'<span><canvas class="mini" width="40" height="40" data-tech="'+esc(k)+'"></canvas>'+esc(k)+'</span><b>'+Math.round(100*tl[k]/total)+'%</b>').join('')||'<span>nothing authored yet</span><b></b>';
-  for(const c of box.querySelectorAll('canvas.mini')){const k=c.dataset.tech,x=c.getContext('2d');x.setTransform(2,0,0,2,3,17);
-    if(BADGE[k])drawBrandMini(x,BADGE[k],20,-Math.PI/4);else{x.setTransform(2,0,0,2,10,10);x.fillStyle=brandOf(k)||'#888';x.beginPath();x.arc(0,0,4.5,0,TAU);x.fill();}}}
+  for(const c of box.querySelectorAll('canvas.mini')){const k=c.dataset.tech,x=c.getContext('2d');x.setTransform(2,0,0,2,0,0);
+    if(BADGE[k])drawBrandMini(x,BADGE[k],20);else{x.setTransform(2,0,0,2,10,10);x.fillStyle=brandOf(k)||'#888';x.beginPath();x.arc(0,0,4.5,0,TAU);x.fill();}}}
 function setFocus(p){FOCUS=p||null;TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();relayout();}
 const ZOOM_MIN=0.5,ZOOM_MAX=8,ZOOM_STEP=1.25;
 function zoomTo(ns,sx,sy){ns=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,ns));const s0=VIEW.s;VIEW.x=sx-(sx-VIEW.x)/s0*ns;VIEW.y=sy-(sy-VIEW.y)/s0*ns;VIEW.s=ns;paint();}
