@@ -143,7 +143,7 @@ ROLE_FILES = {"source": "x/a.%s", "interface": None, "test": "tests/a.%s"}
 ROLE_IFACE = {"broad": "x/a.pyi", "needle": "x/a.h", "frond": "x/a.d.ts", "scale": "x/a.proto"}
 
 ROLES = """(spec) => {
-  const [habits, exts, iface, len, dpr, brand] = spec, out = {}, path = brand ? bladePath : leafPath;
+  const [habits, exts, iface, len, dpr, brand] = spec, out = {}, path = brand ? (b, g, l, w, x, y) => bladePath(b, badgeOf(g.f), g, l, w, x, y) : leafPath;
   for (const hb of habits) {
     const files = {source: 'x/a.' + exts[hb], test: 'tests/a.' + exts[hb]};
     if (iface[hb]) files.interface = iface[hb];
