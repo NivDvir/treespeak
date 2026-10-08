@@ -12,7 +12,7 @@ nav.crumb{margin:0 0 8px;font-size:13px;color:var(--muted)} nav.crumb button{fon
 .tip{position:fixed;z-index:9;display:none;width:300px;box-sizing:border-box;background:var(--tipbg);backdrop-filter:blur(7px);border:1px solid var(--line);border-radius:8px;padding:10px 12px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.16);text-align:left} .tip .name{font-size:13px;font-weight:700;overflow-wrap:anywhere} .tip .path{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;overflow-wrap:anywhere;margin-top:2px} .tip .state{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px} .tip .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px} .tip .when{color:var(--muted)} .tip .subject{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px} .tip .files{font-size:12px;margin-top:5px} .tip .tally{font-size:12px;margin-top:5px} .tip .tally span{margin-right:8px}
 .crumbrow{display:flex;align-items:center;gap:10px;margin:0 0 8px} .crumbrow nav.crumb{margin:0;flex:1} #treelist-toggle{margin-left:auto;opacity:1} #treelist-toggle[aria-pressed="true"]{border-color:var(--orange);color:var(--orange)} .cvwrap.listing #cv{opacity:var(--wm)} #treelist .row{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
 #treelist{position:absolute;top:10px;left:10px;bottom:10px;width:max-content;max-width:45%;overflow:auto;padding:4px 8px 4px 2px;font-size:12.5px;line-height:1.5;z-index:2;pointer-events:none} #treelist .row{display:flex;align-items:center;gap:4px;padding:1px 6px 1px calc(6px + var(--depth)*14px);border-radius:6px;white-space:nowrap;pointer-events:auto} #treelist .row.f{padding-left:calc(6px + var(--depth)*14px + 4px)} #treelist .disc{width:14px;height:14px;flex:none;border:none;background:none;padding:0;cursor:pointer;color:var(--muted);position:relative} #treelist .disc::before{content:"";position:absolute;left:4px;top:3px;border:4px solid transparent;border-left:6px solid currentColor;transition:transform .12s} #treelist .disc[aria-expanded="true"]::before{transform:rotate(90deg)} #treelist .disc.root{cursor:default} #treelist .disc.root::before{display:none} #treelist .dot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 2px 0 4px} #treelist .name{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;padding:0 3px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left} #treelist .name:hover{text-decoration:underline} #treelist .name:focus-visible{outline:2px solid var(--orange);outline-offset:1px} #treelist .fig{margin-left:auto;color:var(--muted);font-size:11px;padding-left:8px} #treelist .name,#treelist .fig{text-shadow:0 0 2px var(--surface),0 0 2px var(--surface),0 0 4px var(--surface),0 0 4px var(--surface)} #treelist .row.hl{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--orange)} #treelist .row.focus>.name{font-weight:700;color:var(--wood)} #treelist .row.off{opacity:.45} #treelist .row.dim>.name{color:var(--muted)} #treelist .row.hollow>.dot{background:transparent!important;border:1px solid var(--muted)} @media (prefers-reduced-motion: reduce){#treelist .disc::before{transition:none}}
-aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:12px} .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px} .card h2{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600} .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px} .kv b{font-weight:600}
+aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:12px} .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px} .card h2{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600} .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px} .kv canvas.mini{width:16px;height:16px;vertical-align:-3px;margin-right:6px} .kv b{font-weight:600}
 .recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px} .recent li{display:flex;gap:6px;align-items:baseline;font-size:12px} .recent button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0;flex:1} .recent button:hover{text-decoration:underline} .recent .age{color:var(--muted);font-size:11px;flex:none}
 .ctl{display:flex;flex-wrap:wrap;gap:6px} button.pill{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px} button.pill[aria-pressed="false"]{opacity:.45} .sw{width:9px;height:9px;border-radius:50%;display:inline-block} .foot{color:var(--muted);font-size:11.5px;margin-top:16px}
 </style>
@@ -67,11 +67,11 @@ for(const [habit,techs] of Object.entries({
   broad:{Python:'py pyi',Ruby:'rb rake gemspec',PHP:'php',Shell:'sh bash zsh fish',Perl:'pl pm',Lua:'lua',R:'r',Julia:'jl',Elixir:'ex exs',Erlang:'erl',PowerShell:'ps1',SQL:'sql'},
   needle:{C:'c','C/C++':'h','C++':'cc cpp cxx hpp hh hxx',Rust:'rs',Go:'go',Zig:'zig','Objective-C':'m mm',Assembly:'s asm',Fortran:'f f90 f95',CUDA:'cu cuh'},
   paired:{Java:'java',Kotlin:'kt kts','C#':'cs',Swift:'swift',Scala:'scala',Groovy:'groovy','F#':'fs',Dart:'dart'},
-  frond:{JavaScript:'js mjs cjs jsx',TypeScript:'ts tsx mts cts',HTML:'html htm',CSS:'css',Vue:'vue',Svelte:'svelte',Astro:'astro',Sass:'scss sass',Less:'less'},
+  frond:{JavaScript:'js mjs cjs',TypeScript:'ts mts cts',React:'jsx tsx',HTML:'html htm',CSS:'css',Vue:'vue',Svelte:'svelte',Astro:'astro',Sass:'scss sass',Less:'less'},
   scale:{JSON:'json jsonc json5',YAML:'yml yaml',TOML:'toml',XML:'xml xsd xsl plist',Config:'ini cfg conf env properties editorconfig',Lockfile:'lock',Gradle:'gradle',CMake:'cmake',Protobuf:'proto',GraphQL:'graphql gql',Data:'csv tsv'},
   droop:{Markdown:'md markdown mdx',reStructuredText:'rst',Text:'txt',AsciiDoc:'adoc asciidoc',LaTeX:'tex bib',Org:'org'}}))
   for(const [name,exts] of Object.entries(techs))for(const e of exts.split(' '))TECH[e]={name,habit};
-const TECH_BY_NAME={};for(const e in TECH)TECH_BY_NAME[TECH[e].name]=TECH[e].habit;
+const TECH_BY_NAME={Angular:'frond'};for(const e in TECH)TECH_BY_NAME[TECH[e].name]=TECH[e].habit;
 // Each technology keeps the colour developers already know it by, GitHub's language colour: Python blue, JavaScript yellow,
 // C++ pink, Rust tan, Go cyan, Java brown, Ruby dark red. A limb's wood is the colour of what it is mostly made of and a
 // leaf's outline is its own file's colour; the fill stays with git state (Niv, 2026-10-08)
@@ -82,14 +82,59 @@ const BRAND={Python:'#3572A5',Ruby:'#701516',PHP:'#4F5D95',Shell:'#89e051',Perl:
   JSON:'#292929',YAML:'#cb171e',TOML:'#9c4221',XML:'#0060ac',Config:'#6d8086',Lockfile:'#6d8086',Gradle:'#02303a',CMake:'#DA3434',Protobuf:'#4a6f8a',GraphQL:'#e10098',Data:'#237346',
   Markdown:'#083fa1',reStructuredText:'#141414',Text:'#6d8086',AsciiDoc:'#73a0c5',LaTeX:'#3D6117',Org:'#77aa99',
   Make:'#427819',Docker:'#384d54',Bundler:'#701516',CocoaPods:'#F05138',Just:'#6d8086',Vagrant:'#1563FF'};
+// A leaf is the technology's own icon, the way its brand draws it: Angular's red shield with the A, TypeScript's blue TS
+// square, JavaScript's yellow JS, Python's blue and yellow pair, the C family's hexagons, Rust's gear, Java's cup, Ruby's
+// gem, React's atom, Vue's V. The icon's colour is also the wood of a limb mostly made of it (Niv, 2026-10-08)
+const BADGE={Python:{shape:'snakes',bg:'#3776ab',bg2:'#ffd43b',fg:'#fff'},
+  JavaScript:{shape:'square',bg:'#f7df1e',fg:'#000',text:'JS'},TypeScript:{shape:'square',bg:'#3178c6',fg:'#fff',text:'TS'},
+  Angular:{shape:'shield',bg:'#dd0031',fg:'#fff',text:'A'},React:{shape:'atom',bg:'#20232a',fg:'#61dafb'},Vue:{shape:'chevron',bg:'#41b883',bg2:'#35495e'},
+  Svelte:{shape:'round',bg:'#ff3e00',fg:'#fff',text:'S'},Astro:{shape:'round',bg:'#ff5a03',fg:'#fff',text:'A'},
+  HTML:{shape:'shield',bg:'#e34f26',fg:'#fff',text:'5'},CSS:{shape:'shield',bg:'#1572b6',fg:'#fff',text:'3'},Sass:{shape:'circle',bg:'#cc6699',fg:'#fff',text:'S'},Less:{shape:'round',bg:'#1d365d',fg:'#fff',text:'L'},
+  C:{shape:'hex',bg:'#659ad2',fg:'#fff',text:'C'},'C/C++':{shape:'hex',bg:'#659ad2',fg:'#fff',text:'.h'},'C++':{shape:'hex',bg:'#00599c',fg:'#fff',text:'C++'},'C#':{shape:'hex',bg:'#512bd4',fg:'#fff',text:'C#'},
+  Rust:{shape:'gear',bg:'#b7410e',fg:'#fff',text:'R'},Go:{shape:'round',bg:'#00add8',fg:'#fff',text:'Go'},Zig:{shape:'round',bg:'#f7a41d',fg:'#000',text:'Z'},
+  'Objective-C':{shape:'hex',bg:'#438eff',fg:'#fff',text:'[C]'},Assembly:{shape:'square',bg:'#6e4c13',fg:'#fff',text:'asm'},Fortran:{shape:'round',bg:'#734f96',fg:'#fff',text:'F'},CUDA:{shape:'round',bg:'#76b900',fg:'#fff',text:'CU'},
+  Java:{shape:'cup',bg:'#5382a1',bg2:'#f8981d',fg:'#fff'},Kotlin:{shape:'square',bg:'#7f52ff',fg:'#fff',text:'K'},Swift:{shape:'round',bg:'#f05138',fg:'#fff',text:'S'},
+  Scala:{shape:'round',bg:'#dc322f',fg:'#fff',text:'Sc'},Groovy:{shape:'round',bg:'#4298b8',fg:'#fff',text:'G'},'F#':{shape:'square',bg:'#378bba',fg:'#fff',text:'F#'},Dart:{shape:'round',bg:'#0175c2',fg:'#fff',text:'D'},
+  Ruby:{shape:'gem',bg:'#cc342d',fg:'#fff'},PHP:{shape:'ellipse',bg:'#777bb4',fg:'#fff',text:'php'},Shell:{shape:'round',bg:'#1e1e1e',fg:'#4eaa25',text:'$_'},
+  Perl:{shape:'round',bg:'#39457e',fg:'#fff',text:'P'},Lua:{shape:'circle',bg:'#000080',fg:'#fff',text:'L'},R:{shape:'circle',bg:'#276dc3',fg:'#fff',text:'R'},Julia:{shape:'circle',bg:'#9558b2',fg:'#fff',text:'jl'},
+  Elixir:{shape:'round',bg:'#6e4a7e',fg:'#fff',text:'Ex'},Erlang:{shape:'round',bg:'#a90533',fg:'#fff',text:'Erl'},PowerShell:{shape:'round',bg:'#012456',fg:'#fff',text:'>_'},SQL:{shape:'round',bg:'#e38c00',fg:'#fff',text:'SQL'},
+  JSON:{shape:'round',bg:'#292929',fg:'#fff',text:'{ }'},YAML:{shape:'round',bg:'#cb171e',fg:'#fff',text:'Y'},TOML:{shape:'round',bg:'#9c4221',fg:'#fff',text:'T'},XML:{shape:'round',bg:'#0060ac',fg:'#fff',text:'<>'},
+  Config:{shape:'round',bg:'#6d8086',fg:'#fff',text:'cfg'},Lockfile:{shape:'round',bg:'#6d8086',fg:'#fff',text:'lock'},Gradle:{shape:'round',bg:'#02303a',fg:'#fff',text:'G'},CMake:{shape:'round',bg:'#da3434',fg:'#fff',text:'CM'},
+  Protobuf:{shape:'round',bg:'#4a6f8a',fg:'#fff',text:'pb'},GraphQL:{shape:'hex',bg:'#e10098',fg:'#fff',text:'Q'},Data:{shape:'round',bg:'#237346',fg:'#fff',text:'csv'},
+  Markdown:{shape:'round',bg:'#24292e',fg:'#fff',text:'M\u2193'},reStructuredText:{shape:'round',bg:'#141414',fg:'#fff',text:'rst'},Text:{shape:'round',bg:'#6d8086',fg:'#fff',text:'\u2261'},
+  AsciiDoc:{shape:'round',bg:'#73a0c5',fg:'#fff',text:'AD'},LaTeX:{shape:'round',bg:'#3d6117',fg:'#fff',text:'TeX'},Org:{shape:'round',bg:'#77aa99',fg:'#fff',text:'org'},
+  Make:{shape:'round',bg:'#427819',fg:'#fff',text:'Mk'},Docker:{shape:'round',bg:'#2496ed',fg:'#fff',text:'D'},Bundler:{shape:'round',bg:'#cc342d',fg:'#fff',text:'B'},
+  CocoaPods:{shape:'round',bg:'#ee3322',fg:'#fff',text:'CP'},Just:{shape:'round',bg:'#6d8086',fg:'#fff',text:'J'},Vagrant:{shape:'round',bg:'#1563ff',fg:'#fff',text:'V'}};
+function badgePath(b,shape,s){const h=s/2;b.beginPath();
+  if(shape==='square')b.rect(-h,-h,s,s);
+  else if(shape==='hex'||shape==='gem'){for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3,x=h*Math.cos(a),y=h*Math.sin(a);if(i)b.lineTo(x,y);else b.moveTo(x,y);}b.closePath();}
+  else if(shape==='shield'){b.moveTo(-h,-h);b.lineTo(h,-h);b.lineTo(h*0.9,h*0.35);b.lineTo(0,h);b.lineTo(-h*0.9,h*0.35);b.closePath();}
+  else if(shape==='circle'||shape==='atom'||shape==='gear')b.arc(0,0,h,0,TAU);
+  else if(shape==='ellipse')b.ellipse(0,0,h,h*0.6,0,0,TAU);
+  else if(shape==='chevron'){b.moveTo(-h,-h);b.lineTo(-h*0.5,-h);b.lineTo(0,h*0.05);b.lineTo(h*0.5,-h);b.lineTo(h,-h);b.lineTo(0,h);b.closePath();}
+  else{const r=s*0.2;b.moveTo(-h+r,-h);b.arcTo(h,-h,h,h,r);b.arcTo(h,h,-h,h,r);b.arcTo(-h,h,-h,-h,r);b.arcTo(-h,-h,h,-h,r);b.closePath();}}
+function drawBadge(b,badge,s,hollow){const h=s/2;badgePath(b,badge.shape,s);
+  if(hollow){b.lineWidth=1;b.strokeStyle=badge.bg;b.stroke();return;}
+  b.fillStyle=badge.bg;b.fill();
+  if(badge.shape==='snakes'){b.save();badgePath(b,'round',s);b.clip();b.fillStyle=badge.bg2;b.beginPath();b.moveTo(h,-h*0.2);b.lineTo(h,h);b.lineTo(-h,h);b.lineTo(-h,h*0.2);b.quadraticCurveTo(0,h*0.2,0,0);b.quadraticCurveTo(h*0.2,-h*0.2,h,-h*0.2);b.closePath();b.fill();b.restore();
+    b.fillStyle='#fff';b.beginPath();b.arc(-h*0.42,-h*0.55,s*0.06,0,TAU);b.fill();b.fillStyle=badge.bg;b.beginPath();b.arc(h*0.42,h*0.55,s*0.06,0,TAU);b.fill();}
+  else if(badge.shape==='gear'){for(let i=0;i<8;i++){b.save();b.rotate(i*Math.PI/4);b.fillRect(h*0.8,-s*0.09,s*0.2,s*0.18);b.restore();}}
+  else if(badge.shape==='atom'){b.strokeStyle=badge.fg;b.lineWidth=Math.max(0.8,s*0.06);for(let i=0;i<3;i++){b.beginPath();b.ellipse(0,0,h*0.8,h*0.3,i*Math.PI/3,0,TAU);b.stroke();}b.fillStyle=badge.fg;b.beginPath();b.arc(0,0,s*0.08,0,TAU);b.fill();}
+  else if(badge.shape==='chevron'){b.fillStyle=badge.bg2;b.beginPath();b.moveTo(-h*0.5,-h);b.lineTo(-h*0.2,-h);b.lineTo(0,-h*0.45);b.lineTo(h*0.2,-h);b.lineTo(h*0.5,-h);b.lineTo(0,h*0.05);b.closePath();b.fill();}
+  else if(badge.shape==='cup'){b.strokeStyle=badge.bg2;b.lineWidth=Math.max(0.8,s*0.07);b.beginPath();b.moveTo(-h*0.2,-h*0.8);b.quadraticCurveTo(h*0.15,-h*0.5,-h*0.2,-h*0.2);b.moveTo(h*0.2,-h*0.8);b.quadraticCurveTo(h*0.55,-h*0.5,h*0.2,-h*0.2);b.stroke();
+    b.fillStyle=badge.fg;b.fillRect(-h*0.6,0,s*0.6,h*0.6);b.strokeStyle=badge.fg;b.lineWidth=Math.max(0.8,s*0.06);b.beginPath();b.arc(h*0.05,h*0.3,h*0.28,-Math.PI/2,Math.PI/2);b.stroke();}
+  else if(badge.shape==='gem'){b.strokeStyle='rgba(255,255,255,.65)';b.lineWidth=Math.max(0.6,s*0.04);b.beginPath();b.moveTo(-h*0.87,-h*0.5);b.lineTo(h*0.87,-h*0.5);b.moveTo(-h*0.87,-h*0.5);b.lineTo(0,h);b.moveTo(h*0.87,-h*0.5);b.lineTo(0,h);b.moveTo(0,-h);b.lineTo(0,h);b.stroke();}
+  if(badge.text){const n=badge.text.length,px=Math.min(s*0.7,s*0.62/Math.max(1,n*0.55));
+    if(px>=5.5){b.fillStyle=badge.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(badge.text,0,badge.shape==='shield'?-s*0.08:s*0.02);}}}
+function badgeOf(f){const t=techOf(f);return t?BADGE[t.name]||null:null;}
 const BRAND_AT={};
 function hexHsl(hex){const n=parseInt(hex.slice(1),16),r=((n>>16)&255)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
   if(mx===mn)return[0,0,l];const d=mx-mn,s=l>0.5?d/(2-mx-mn):d/(mx+mn);let h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;return[h/6,s,l];}
 function hslHex(h,s,l){const q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};
   return '#'+[f(h+1/3),f(h),f(h-1/3)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');}
 // GitHub's colours sit on white: on the dark theme the darkest are lifted, on the light theme the brightest are brought down
-function brandOf(name){if(!name||!BRAND[name])return null;const key=name+'|'+(CC.dark?'d':'l');if(BRAND_AT[key])return BRAND_AT[key];
-  const [h,s,l]=hexHsl(BRAND[name]),L=CC.dark?Math.max(l,0.52):Math.min(l,0.56);return BRAND_AT[key]=hslHex(h,s,L);}
+function brandOf(name){const own=name&&((BADGE[name]&&BADGE[name].bg)||BRAND[name]);if(!own)return null;const key=name+'|'+(CC.dark?'d':'l');if(BRAND_AT[key])return BRAND_AT[key];
+  const [h,s,l]=hexHsl(own),L=CC.dark?Math.max(l,0.52):Math.min(l,0.56);return BRAND_AT[key]=hslHex(h,s,L);}
 function leafStroke(f,base){return brandOf((techOf(f)||{}).name)||darken(base,0.58);}
 // A limb takes the form of its main technology, by authored lines: a conifer limb fans narrowly, a palm or a willow fans
 // wide or lets its branches fall, and the bark takes that technology's tint (Niv, 2026-10-08)
@@ -112,21 +157,25 @@ function leafPath(b,g,len,halfW,px,py){const role=roleOf(g.f).role,w=halfW+py,L=
   b.moveTo(-px,0);b.quadraticCurveTo(len*0.4,w,L,0);b.quadraticCurveTo(len*0.4,-w,-px,0);b.closePath();}
 const TECH_NAMES={Makefile:['Make','scale'],GNUmakefile:['Make','scale'],Dockerfile:['Docker','scale'],Containerfile:['Docker','scale'],'CMakeLists.txt':['CMake','scale'],
   Gemfile:['Bundler','scale'],Rakefile:['Ruby','broad'],Podfile:['CocoaPods','scale'],Procfile:['Config','scale'],Justfile:['Just','scale'],Vagrantfile:['Vagrant','scale']};
-function techOf(f){const name=baseName(f.p),own=TECH_NAMES[name];if(own)return{name:own[0],habit:own[1]};return TECH[extOf(name).toLowerCase()]||null;}
+const ANGULAR=/\.(component|module|service|directive|pipe|guard|resolver|interceptor)(\.spec)?\.ts$/i;
+function techOf(f){const name=baseName(f.p),own=TECH_NAMES[name];if(own)return{name:own[0],habit:own[1]};
+  if(ANGULAR.test(name)||name==='angular.json')return{name:'Angular',habit:'frond'};return TECH[extOf(name).toLowerCase()]||null;}
 function habitOf(f){const t=techOf(f);return HABITS[t?t.habit:'broad'];}
 for(const n in TECH_NAMES)TECH_BY_NAME[TECH_NAMES[n][0]]=TECH_NAMES[n][1];
 const ratioOf=h=>h.ratio==null?LEAF_WID_RATIO:h.ratio;
 function habitLegend(){const by={};for(const e in TECH){const t=TECH[e];(by[t.habit]=by[t.habit]||[]).push(t.name);}
   const few=h=>[...new Set(by[h])].filter(n=>!n.includes('/')).slice(0,4).join(', ');
-  return 'wood = the colour of what a limb is mostly made of, leaf outline = its own file\'s, as GitHub colours each language · fill = git state<br>needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest<br>flat-sided leaf = header or declaration · toothed leaf = test';}
-function leafSize(f){const wr=ratioOf(habitOf(f));if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*wr,wr};
+  return 'a leaf is its technology\'s own icon: Angular\'s red A, TypeScript\'s blue TS, JavaScript\'s yellow JS, Python\'s blue and yellow, the C family\'s hexagons · wood = the icon colour of what a limb is mostly made of · ring = git state, faded = untouched · cut corner = header or declaration, tick = test<br>twig habits: needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest';}
+function leafSize(f){const bd=badgeOf(f),wr=bd?(bd.shape==='ellipse'?0.6:1):ratioOf(habitOf(f));if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*wr,wr};
   const len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,Math.sqrt(f.ln||0)));return{len,wid:len*wr,wr};}
 function visLeaves(files){return WRITTEN?files.filter(f=>f.kind==='authored'):files;}
 function leafJitter(f){const h=habitOf(f);return (h.ang+hash(f.p)*h.spread)*Math.PI/180;}
-function leafFootprint(f,wu){const sz=leafSize(f),a=sz.len/2*wu+PETIOLE_LEN*wu*habitOf(f).petiole,b=sz.wid/2*wu,jit=leafJitter(f);
+function leafFootprint(f,wu){const sz=leafSize(f),h=habitOf(f);if(badgeOf(f))return sz.len*wu*1.15;
+  const a=sz.len/2*wu+PETIOLE_LEN*wu*h.petiole,b=sz.wid/2*wu,jit=leafJitter(f);
   return 2*Math.sqrt((a*Math.cos(jit))**2+(b*Math.sin(jit))**2);}
+function gapOf(f,h){return LEAF_GAP_MIN*(badgeOf(f)?Math.max(h.gap,0.6):h.gap);}
 function leafZoneNeed(vis,wu){const side=[0,0],cnt=[0,0],gaps=[0,0];
-  vis.forEach((f,i)=>{const sd=i%2,h=habitOf(f),fp=leafFootprint(f,wu),gw=LEAF_GAP_MIN*wu*h.gap;side[sd]+=fp;
+  vis.forEach((f,i)=>{const sd=i%2,h=habitOf(f),fp=leafFootprint(f,wu),gw=gapOf(f,h)*wu;side[sd]+=fp;
     if(cnt[sd])gaps[sd]+=gw;else if(sd&&!h.pair)gaps[sd]+=(fp+gw)/2;cnt[sd]++;});
   return Math.max(side[0]+gaps[0],side[1]+gaps[1]);}
 function fitLeafZone(Lbase,need){const zoneBase=Lbase*(1-LEAF_ZONE_START);if(need<=zoneBase)return{L:Lbase,capped:false};
@@ -136,10 +185,10 @@ function strandLen(Lbase,need,key){const fz=fitLeafZone(Lbase,need);if(fz.capped
 function placeLeaves(files,x,y,ang,L,out,wu,ok){const vis=visLeaves(files),m=vis.length;if(!m)return;
   const zoneStart=L*LEAF_ZONE_START,zoneLen=L*(1-LEAF_ZONE_START),cum=[0,0];
   const fps=vis.map(f=>leafFootprint(f,wu)),hs=vis.map(habitOf),sumFP=[0,0],sumGap=[0,0],cnt=[0,0];
-  vis.forEach((f,i)=>{const sd=i%2,gw=LEAF_GAP_MIN*wu*hs[i].gap;sumFP[sd]+=fps[i];if(cnt[sd])sumGap[sd]+=gw;else if(sd&&!hs[i].pair)sumGap[sd]+=(fps[i]+gw)/2;cnt[sd]++;});
+  vis.forEach((f,i)=>{const sd=i%2,gw=gapOf(f,hs[i])*wu;sumFP[sd]+=fps[i];if(cnt[sd])sumGap[sd]+=gw;else if(sd&&!hs[i].pair)sumGap[sd]+=(fps[i]+gw)/2;cnt[sd]++;});
   const gapScale=[0,1].map(sd=>sumGap[sd]>0?Math.min(1,(zoneLen-sumFP[sd])/sumGap[sd]):1);
   let pairAt=null;
-  for(let i=0;i<m;i++){const f=vis[i],h=hs[i],sd=i%2,sz=leafSize(f),lenW=sz.len*wu,widW=sz.wid*wu,fp=fps[i],gapW=LEAF_GAP_MIN*wu*h.gap*gapScale[sd];
+  for(let i=0;i<m;i++){const f=vis[i],h=hs[i],sd=i%2,sz=leafSize(f),lenW=sz.len*wu,widW=sz.wid*wu,fp=fps[i],gapW=gapOf(f,h)*wu*gapScale[sd];
     if(cum[sd]>0)cum[sd]+=gapW;else if(sd&&!h.pair)cum[sd]=(fp+gapW)/2;let posAlong=zoneStart+cum[sd]+fp/2;cum[sd]+=fp;
     if(sd&&h.pair&&pairAt!==null){posAlong=pairAt;cum[sd]=Math.max(cum[sd],pairAt-zoneStart+fp/2);}
     pairAt=(!sd&&h.pair)?posAlong:null;
@@ -229,7 +278,19 @@ function fitBox(out,W,H){const box=bboxOf(out),s=scaleFor(box,W,H),pad=22,bw=(bo
 function darken(hex,f){const m=/^#?([0-9a-f]{6})$/i.exec(String(hex).trim());if(!m)return hex;const n=parseInt(m[1],16);
   return 'rgb('+Math.round(((n>>16)&255)*f)+','+Math.round(((n>>8)&255)*f)+','+Math.round((n&255)*f)+')';}
 function leafDim(f){const authored=f.kind==='authored',grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0);return !authored||((f.s==='D'||f.s==='F'||!filters[f.s])&&!grow);}
-function drawLeaf(b,g){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored';
+function drawBadgeLeaf(b,g,badge){const f=g.f,s=f.s,authored=f.kind==='authored',size=g.len;
+  const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),dim=leafDim(f),stale=authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0;
+  b.save();b.globalAlpha=(dim?0.5:1)*(stale?0.7:1);
+  b.strokeStyle=brandOf(techOf(f).name)||'#888';b.lineWidth=1;b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();
+  b.translate(g.x,g.y);drawBadge(b,badge,size,!authored);
+  const role=roleOf(f).role;
+  if(role==='interface'){b.save();b.globalCompositeOperation='destination-out';b.beginPath();b.moveTo(size/2,-size/2);b.lineTo(size*0.15,-size/2);b.lineTo(size/2,-size*0.15);b.closePath();b.fill();b.restore();}
+  if(role==='test'&&size>=12){b.strokeStyle=badge.fg||'#fff';b.lineWidth=Math.max(1,size*0.08);b.beginPath();b.moveTo(size*0.16,size*0.26);b.lineTo(size*0.28,size*0.4);b.lineTo(size*0.46,size*0.12);b.stroke();}
+  if(!dim){b.strokeStyle=grow?CC.A:CC[s];b.lineWidth=Math.max(1,size*0.07);badgePath(b,badge.shape,size*1.18);b.stroke();}
+  if(authored&&(f.ln||0)>WARN_LINES){b.strokeStyle=CC.D;b.lineWidth=2;badgePath(b,badge.shape,size*1.42);b.stroke();}
+  if(g.hotspot){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;badgePath(b,badge.shape,size*1.58);b.stroke();b.setLineDash([]);}
+  b.restore();}
+function drawLeaf(b,g){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored',badge=badgeOf(f);if(badge)return drawBadgeLeaf(b,g,badge);
   const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=leafStroke(f,base);
   const dim=leafDim(f),w1=!authored?1:(s==='F'?0.8:1.2);
   const stale=authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0,op=stale?0.55:1;
@@ -306,7 +367,10 @@ function aside(){const s=stats(DATA.files);let h='';for(const k of ORDER)if(k in
   madeOf();}
 function madeOf(){const node=(TREE&&sub(TREE,FOCUS))||TREE;if(!node)return;const tl=node.tl||{},total=Object.values(tl).reduce((a,b)=>a+b,0)||1;
   const rows=Object.keys(tl).filter(k=>k).sort((a,b)=>tl[b]-tl[a]).slice(0,8);
-  document.getElementById('madeof').innerHTML=rows.map(k=>'<span><i class="sw" style="background:'+(brandOf(k)||'var(--muted)')+';margin-right:6px"></i>'+esc(k)+'</span><b>'+Math.round(100*tl[k]/total)+'%</b>').join('')||'<span>nothing authored yet</span><b></b>';}
+  const box=document.getElementById('madeof');
+  box.innerHTML=rows.map(k=>'<span><canvas class="mini" width="32" height="32" data-tech="'+esc(k)+'"></canvas>'+esc(k)+'</span><b>'+Math.round(100*tl[k]/total)+'%</b>').join('')||'<span>nothing authored yet</span><b></b>';
+  for(const c of box.querySelectorAll('canvas.mini')){const k=c.dataset.tech,x=c.getContext('2d');x.setTransform(2,0,0,2,16,16);
+    if(BADGE[k])drawBadge(x,BADGE[k],13,false);else{x.fillStyle=brandOf(k)||'#888';x.beginPath();x.arc(0,0,4.5,0,TAU);x.fill();}}}
 function setFocus(p){FOCUS=p||null;TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();relayout();}
 const ZOOM_MIN=0.5,ZOOM_MAX=8,ZOOM_STEP=1.25;
 function zoomTo(ns,sx,sy){ns=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,ns));const s0=VIEW.s;VIEW.x=sx-(sx-VIEW.x)/s0*ns;VIEW.y=sy-(sy-VIEW.y)/s0*ns;VIEW.s=ns;paint();}
