@@ -14,7 +14,7 @@ same numbers the drawing is made of.
 - A branch's thickness is the lines it carries, base to tip.
 - Hollow leaves are generated, vendored or data files — present, not credited.
 - A leaf is its technology's own icon (Angular's red A shield, TypeScript's blue TS, JavaScript's yellow JS, Python's blue and yellow, the C family's hexagons, Rust's gear, Java's cup, Ruby's gem, React's atom, Vue's V); an unknown technology keeps the plain lens leaf. Size is still lines. Git state is a ring around the icon, and an untouched icon is faded. A limb's wood is the icon colour of what it is mostly made of. The "Made of" card lists the technologies with their icons and shares for the whole tree or the focused limb.
-- A file's role marks the icon: a header or declaration has a cut corner, a test a tick. Each technology family also keeps a twig habit (needles, pairs, fronds, scales, drooping, broad). The tip names a leaf's technology and role, and what a limb is mostly made of.
+- A file's role marks the icon: a header or declaration has a cut corner, a test a tick. Each technology family also keeps a twig habit (needles, pairs, fronds, scales, drooping, broad). The tip shows a leaf's icon and names its technology and role, and says what a limb is mostly made of. Zoomed in, a tree under 2,500 parts is redrawn as vectors so icons and letters stay crisp.
 - A red rim marks a file over the warn line; orange dashes mark a hotspot, churn times size.
 - A green tint marks growth since the start date; a halo marks anything touched in the last 60 s.
 - Hover a leaf, branch or twig for its name; click a branch to focus it, Escape to go up.

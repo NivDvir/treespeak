@@ -527,7 +527,22 @@ coloured shapes — a twig of red shields, a limb of blue hexagons; on focus the
 Measured: Gate E′ still passes with icon twigs (closest needle against scale 0.42 at 8 px, 0.38
 at 16); against 0.5.12 a broad-only grove differs in 101% of its inked pixels and gin in 156%.
 Gate E″, the role blades, measured the lens leaf's flat side and teeth; the icon's cut corner
-and tick are not measured, and that is recorded here as a gap rather than hidden. The habit is a function of
+and tick are not measured, and that is recorded here as a gap rather than hidden.
+
+**Niv's fourth word, the same day: this is the connection; keep going, the same but better.**
+The crowding was the first thing to measure. Icons are as wide as they are long, so far more
+twigs hit `LEAF_ZONE_CAP`; the obvious lever was the cap. Predicted: raising it from 2 to 2.5
+frees about a third of the capped strands on every corpus repository. Measured: django 1,827
+capped of 3,351 strands at 2 against 1,752 at 2.5 (−4%), react 518 against 441 (−15%), gin 3
+against 1, the small repositories unchanged. The cap is not the lever — a twig that holds
+twenty-four icons does not fit them in a quarter more length — so it stays at 2, and crowding
+is answered where the eye is instead: each icon gets a sticker's white rim (at half strength on the dark theme,
+where the dark icons of JSON, Markdown and Shell would otherwise vanish) and a soft shadow, small icons are drawn last so they sit on top, and a zoomed view of a tree under
+2,500 parts is drawn as vectors rather than a scaled bitmap, so the icons and their letters are
+crisp where they are read. With it: the two-tone shields the brands actually draw (Angular,
+HTML5, CSS3), wood tinted by the technology at 30% toward the neutral wood rather than painted
+solid, a darker edge on every limb, the warn ring thinner and closer, and the icon in the
+hover tip. The habit is a function of
 the file's name, so the lawfulness precondition stands: the same file sits the same way today
 and tomorrow.
 

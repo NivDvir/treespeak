@@ -16,8 +16,9 @@ any name is read, and a "Made of" card lists the technologies with their icons a
 whole tree or the focused limb. Within a technology a file's role marks the icon: a header or a
 declaration has a cut corner, a test a tick. Each technology family also keeps a twig habit
 (needles for the C family, pairs for the Java family, fronds for the web, scales for config,
-drooping for prose, broad for scripting). Hover a leaf and the tip names its technology and role;
-hover a limb and it says what the limb is mostly made of.
+drooping for prose, broad for scripting). Hover a leaf and the tip shows its icon and names its
+technology and role; hover a limb and it says what the limb is mostly made of. Zoom in and a tree
+under 2,500 parts is redrawn as vectors, so the icons and their letters stay crisp.
 
 On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with
