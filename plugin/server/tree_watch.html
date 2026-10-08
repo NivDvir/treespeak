@@ -1,8 +1,8 @@
 <!doctype html><meta charset="utf-8"><title>the tree, growing</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#fff;--wm:.45;--surface:#f7f7f9;--ink:#1d1d1f;--muted:#6b7280;--line:#e5e7eb;--wood:#8a6a4a;--orange:#f07a1d;--frozen:#c7cbd1;--added:#2f9e5f;--mod:#d98b13;--ren:#4b78c9;--del:#c0392b;--flight:#f07a1d;--tipbg:rgba(247,247,249,.9)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121214;--wm:.38;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}}
-:root[data-theme="dark"]{--bg:#121214;--wm:.38;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}
+:root{--bg:#fff;--wm:.45;--surface:#f7f7f9;--ink:#1d1d1f;--muted:#6b7280;--line:#e5e7eb;--wood:#8a6a4a;--bark-needle:#9e5a3a;--bark-paired:#7a7470;--bark-frond:#807a3c;--bark-scale:#5a4634;--bark-droop:#6c7c5e;--orange:#f07a1d;--frozen:#c7cbd1;--added:#2f9e5f;--mod:#d98b13;--ren:#4b78c9;--del:#c0392b;--flight:#f07a1d;--tipbg:rgba(247,247,249,.9)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121214;--wm:.38;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--bark-needle:#c87852;--bark-paired:#9f9a92;--bark-frond:#aaa058;--bark-scale:#8c7048;--bark-droop:#8ea07e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}}
+:root[data-theme="dark"]{--bg:#121214;--wm:.38;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--bark-needle:#c87852;--bark-paired:#9f9a92;--bark-frond:#aaa058;--bark-scale:#8c7048;--bark-droop:#8ea07e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}
 *{box-sizing:border-box} body{background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums} .wrap{max-width:1320px;margin:0 auto;padding:20px 22px 40px} header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 24px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px} h1{font-size:19px;font-weight:600;margin:0} .sub{color:var(--muted);font-size:13px}
 nav.crumb{margin:0 0 8px;font-size:13px;color:var(--muted)} nav.crumb button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;padding:2px 5px;border-radius:4px} nav.crumb button:hover{background:var(--surface)}
 .treestats{margin:0 0 8px;font-size:12px;color:var(--muted)}
@@ -37,7 +37,7 @@ const fmt=t=>t?new Date(t*1000).toLocaleString('en-GB',{day:'2-digit',month:'sho
 const baseName=p=>p.split('/').pop(),stemOf=p=>baseName(p).replace(/\.[^.]+$/,'');
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)/4294967296;}
 function wln(f){return f.kind==='authored'?(f.ln||0):0;}function wln0(f){return f.kind==='authored'?(f.ln0||0):0;}
-function build(files){const root={n:'root',p:'',d:{},f:[],c:0,h:0,st:{},ln:0,ln0:0,nw:0};for(const f of files){const parts=f.p.split('/');let node=root;const chain=[root];for(let i=0;i<parts.length-1;i++){const k=parts[i];node=node.d[k]||(node.d[k]={n:k,p:parts.slice(0,i+1).join('/'),d:{},f:[],c:0,h:0,st:{},ln:0,ln0:0,nw:0});chain.push(node);}node.f.push(f);for(const up of chain){up.c++;if(f.s!=='F')up.h=1;up.st[f.s]=(up.st[f.s]||0)+1;up.ln+=wln(f);up.ln0+=wln0(f);if((f.ln0||0)===0)up.nw++;}}return root;}
+function build(files){const root={n:'root',p:'',d:{},f:[],c:0,h:0,st:{},ln:0,ln0:0,nw:0,tl:{}};for(const f of files){const parts=f.p.split('/');let node=root;const chain=[root];for(let i=0;i<parts.length-1;i++){const k=parts[i];node=node.d[k]||(node.d[k]={n:k,p:parts.slice(0,i+1).join('/'),d:{},f:[],c:0,h:0,st:{},ln:0,ln0:0,nw:0,tl:{}});chain.push(node);}node.f.push(f);const tt=techOf(f),tn=tt?tt.name:'',tw=wln(f);for(const up of chain){up.c++;if(f.s!=='F')up.h=1;up.st[f.s]=(up.st[f.s]||0)+1;up.ln+=tw;up.ln0+=wln0(f);if((f.ln0||0)===0)up.nw++;if(tw)up.tl[tn]=(up.tl[tn]||0)+tw;}}return root;}
 function sub(root,path){if(!path)return root;let n=root;for(const k of path.split('/')){n=n.d[k];if(!n)return null;}return n;}
 function extOf(name){const i=name.lastIndexOf('.');return i>0?name.slice(i+1):'';}
 function splitRuns(files){const total=files.length,runCount=Math.ceil(total/LEAF_CAP),base=Math.floor(total/runCount),extra=total-base*runCount,out=[];let idx=0;
@@ -51,13 +51,13 @@ function groupLeaves(dirBase,files){if(files.length<=LEAF_CAP)return null;
     else groups.push({key:ext,label:dirBase+' · '+(ext||'no-ext'),files:list});}}
   else splitRuns(files).forEach((run,i)=>groups.push({key:'r'+i,label:rangeLabel(dirBase,run,''),files:run}));
   return groups;}
-function groupState(files){const st={};let hot=false,ln=0,ln0=0;for(const f of files){st[f.s]=(st[f.s]||0)+1;if(f.s!=='F')hot=true;ln+=wln(f);ln0+=wln0(f);}return{st,hot,ln,ln0};}
+function groupState(files){const st={},tl={};let hot=false,ln=0,ln0=0;for(const f of files){st[f.s]=(st[f.s]||0)+1;if(f.s!=='F')hot=true;const w=wln(f);ln+=w;ln0+=wln0(f);if(w){const tt=techOf(f),k=tt?tt.name:'';tl[k]=(tl[k]||0)+w;}}return{st,hot,ln,ln0,tl};}
 // Foliage habit: the technology a file is written in, read from its name, decides how its leaf sits on the twig — the angle it
 // leaves at, how narrow it is, how far the petiole holds it, how tight the row runs and whether leaves come in opposite pairs
 // (a ladder) or alternate (a zigzag, the second row starting half a step in). Length carries lines in every habit, so a needle
 // of 300 lines is as long as a broad leaf of 300 (Niv, 2026-10-08)
 const HABITS={broad:{name:'broad leaves',ang:35,spread:20,ratio:null,petiole:1,gap:1,pair:false},
-  needle:{name:'needles',ang:16,spread:10,ratio:0.16,petiole:0.4,gap:0.35,pair:false},
+  needle:{name:'needles',ang:16,spread:10,ratio:0.22,petiole:0.4,gap:0.35,pair:false},
   paired:{name:'paired leaves',ang:50,spread:12,ratio:0.42,petiole:0.8,gap:1.2,pair:true},
   frond:{name:'fronds',ang:72,spread:10,ratio:0.28,petiole:0.3,gap:0.3,pair:true},
   scale:{name:'scales',ang:12,spread:8,ratio:0.6,petiole:0,gap:0.15,pair:true},
@@ -65,20 +65,41 @@ const HABITS={broad:{name:'broad leaves',ang:35,spread:20,ratio:null,petiole:1,g
 const TECH={};
 for(const [habit,techs] of Object.entries({
   broad:{Python:'py pyi',Ruby:'rb rake gemspec',PHP:'php',Shell:'sh bash zsh fish',Perl:'pl pm',Lua:'lua',R:'r',Julia:'jl',Elixir:'ex exs',Erlang:'erl',PowerShell:'ps1',SQL:'sql'},
-  needle:{C:'c h','C++':'cc cpp cxx hpp hh hxx',Rust:'rs',Go:'go',Zig:'zig','Objective-C':'m mm',Assembly:'s asm',Fortran:'f f90 f95',CUDA:'cu cuh'},
+  needle:{C:'c','C/C++':'h','C++':'cc cpp cxx hpp hh hxx',Rust:'rs',Go:'go',Zig:'zig','Objective-C':'m mm',Assembly:'s asm',Fortran:'f f90 f95',CUDA:'cu cuh'},
   paired:{Java:'java',Kotlin:'kt kts','C#':'cs',Swift:'swift',Scala:'scala',Groovy:'groovy','F#':'fs',Dart:'dart'},
   frond:{JavaScript:'js mjs cjs jsx',TypeScript:'ts tsx mts cts',HTML:'html htm',CSS:'css',Vue:'vue',Svelte:'svelte',Astro:'astro',Sass:'scss sass',Less:'less'},
   scale:{JSON:'json jsonc json5',YAML:'yml yaml',TOML:'toml',XML:'xml xsd xsl plist',Config:'ini cfg conf env properties editorconfig',Lockfile:'lock',Gradle:'gradle',CMake:'cmake',Protobuf:'proto',GraphQL:'graphql gql',Data:'csv tsv'},
   droop:{Markdown:'md markdown mdx',reStructuredText:'rst',Text:'txt',AsciiDoc:'adoc asciidoc',LaTeX:'tex bib',Org:'org'}}))
   for(const [name,exts] of Object.entries(techs))for(const e of exts.split(' '))TECH[e]={name,habit};
+const TECH_BY_NAME={};for(const e in TECH)TECH_BY_NAME[TECH[e].name]=TECH[e].habit;
+// A limb takes the form of its main technology, by authored lines: a conifer limb fans narrowly, a palm or a willow fans
+// wide or lets its branches fall, and the bark takes that technology's tint (Niv, 2026-10-08)
+const FORM={broad:{fan:1,tilt:0},needle:{fan:0.65,tilt:0},paired:{fan:1,tilt:0},frond:{fan:1.2,tilt:0.15},scale:{fan:0.8,tilt:0},droop:{fan:1,tilt:0.35}};
+function dominant(tl){let best=null,most=0;for(const k of Object.keys(tl||{}).sort()){if(tl[k]>most){most=tl[k];best=k;}}
+  const h=best&&TECH_BY_NAME[best];return h?{name:best,habit:h}:null;}
+// Within a technology a file has a role, read from its name: a header or a declaration is a flat-sided leaf, a test a toothed one
+const IFACE_EXT={h:'header',hpp:'header',hh:'header',hxx:'header',pyi:'declaration',proto:'declaration',graphql:'declaration',gql:'declaration',idl:'declaration',thrift:'declaration',xsd:'declaration',wsdl:'declaration'};
+const TEST_DIRS=new Set(['test','tests','spec','specs','__tests__','testing']);
+const TEST_NAME=/^(test_.*\.py|.*_test\.(py|go|rb|exs|dart|c|cc|cpp|cxx)|.*_spec\.rb|.*\.(test|spec)\.(js|jsx|mjs|cjs|ts|tsx)|.*(Test|Tests|IT|Spec)\.(java|kt|scala|groovy)|.*Tests?\.(cs|swift)|.*Test\.php|tests?\.rs)$/;
+function roleOf(f){const parts=f.p.split('/'),name=parts[parts.length-1];
+  if(parts.slice(0,-1).some(s=>TEST_DIRS.has(s.toLowerCase()))||TEST_NAME.test(name))return{role:'test',word:'test'};
+  if(/\.d\.ts$/i.test(name))return{role:'interface',word:'declaration'};
+  const w=IFACE_EXT[extOf(name).toLowerCase()];return w?{role:'interface',word:w}:{role:'source',word:''};}
+function leafPath(b,g,len,halfW,px,py){const role=roleOf(g.f).role,w=halfW+py,L=len+px;b.beginPath();
+  if(role==='interface'){b.moveTo(-px,0);b.quadraticCurveTo(len*0.4,w,L,0);b.closePath();return;}
+  if(role==='test'){const N=10,tooth=Math.max(1.6,w*0.45),P=(t,s)=>{const u=1-t;return[u*u*(-px)+2*u*t*len*0.4+t*t*L,s*2*u*t*w];};
+    b.moveTo(-px,0);for(let i=1;i<N;i++){const [x,y]=P(i/N,1);b.lineTo(x,y+(i%2?tooth:0));}b.lineTo(L,0);
+    for(let i=N-1;i>=1;i--){const [x,y]=P(i/N,-1);b.lineTo(x,y-(i%2?tooth:0));}b.closePath();return;}
+  b.moveTo(-px,0);b.quadraticCurveTo(len*0.4,w,L,0);b.quadraticCurveTo(len*0.4,-w,-px,0);b.closePath();}
 const TECH_NAMES={Makefile:['Make','scale'],GNUmakefile:['Make','scale'],Dockerfile:['Docker','scale'],Containerfile:['Docker','scale'],'CMakeLists.txt':['CMake','scale'],
   Gemfile:['Bundler','scale'],Rakefile:['Ruby','broad'],Podfile:['CocoaPods','scale'],Procfile:['Config','scale'],Justfile:['Just','scale'],Vagrantfile:['Vagrant','scale']};
 function techOf(f){const name=baseName(f.p),own=TECH_NAMES[name];if(own)return{name:own[0],habit:own[1]};return TECH[extOf(name).toLowerCase()]||null;}
 function habitOf(f){const t=techOf(f);return HABITS[t?t.habit:'broad'];}
+for(const n in TECH_NAMES)TECH_BY_NAME[TECH_NAMES[n][0]]=TECH_NAMES[n][1];
 const ratioOf=h=>h.ratio==null?LEAF_WID_RATIO:h.ratio;
 function habitLegend(){const by={};for(const e in TECH){const t=TECH[e];(by[t.habit]=by[t.habit]||[]).push(t.name);}
-  const few=h=>[...new Set(by[h])].slice(0,4).join(', ');
-  return 'needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest';}
+  const few=h=>[...new Set(by[h])].filter(n=>!n.includes('/')).slice(0,4).join(', ');
+  return 'needles = '+few('needle')+' · pairs = '+few('paired')+' · fronds = '+few('frond')+' · scales = '+few('scale')+', config · drooping = '+few('droop')+' · broad = '+few('broad')+' and the rest<br>bark tint and spread = the limb\'s main technology · flat-sided leaf = header or declaration · toothed leaf = test';}
 function leafSize(f){const wr=ratioOf(habitOf(f));if(f.kind!=='authored')return{len:LEAF_LEN_MIN,wid:LEAF_LEN_MIN*wr,wr};
   const len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,Math.sqrt(f.ln||0)));return{len,wid:len*wr,wr};}
 function visLeaves(files){return WRITTEN?files.filter(f=>f.kind==='authored'):files;}
@@ -108,10 +129,10 @@ function placeLeaves(files,x,y,ang,L,out,wu,ok){const vis=visLeaves(files),m=vis
     const px=ax+petW*Math.cos(leafAng),py=ay+petW*Math.sin(leafAng);
     const cx=px+(lenW/2)*Math.cos(leafAng),cy=py+(lenW/2)*Math.sin(leafAng);
     out.push({t:'l',o:ok,p:f.p,f,x:cx,y:cy,ax,ay,px,py,ang:leafAng,len:lenW,wid:widW,wr:sz.wr,r:Math.max(lenW,widW)/2});}}
-function drawTwig(group,dirPath,key,bx,by,ang,parentLen,out,wu){const Lbase=Math.max(10,parentLen*0.55),{st,hot,ln,ln0}=groupState(group.files);
+function drawTwig(group,dirPath,key,bx,by,ang,parentLen,out,wu){const Lbase=Math.max(10,parentLen*0.55),{st,hot,ln,ln0,tl}=groupState(group.files),dom=dominant(tl);
   const vis=visLeaves(group.files),L=strandLen(Lbase,leafZoneNeed(vis,wu),key);
   const ex=bx+L*Math.cos(ang),ey=by+L*Math.sin(ang);
-  out.push({t:'g',k:key,p:dirPath,n:group.label,c:group.files.length,st,hot,ln,ln0,lb:ln,lt:0,files:group.files,x1:bx,y1:by,x2:ex,y2:ey,w:1,w2:1});
+  out.push({t:'g',k:key,p:dirPath,n:group.label,c:group.files.length,st,hot,ln,ln0,lb:ln,lt:0,files:group.files,tech:dom?dom.name:null,hb:dom?dom.habit:'broad',x1:bx,y1:by,x2:ex,y2:ey,w:1,w2:1});
   placeLeaves(group.files,bx,by,ang,L,out,wu,key);}
 function sameKeys(a,b){if(a.length!==b.length)return false;const s=new Set(a);for(const k of b)if(!s.has(k))return false;return true;}
 function orderItems(path,items,lnTotal){if(COUNTL)LSTAT.total++;const cached=LCACHE.get(path),keys=items.map(it=>it.key);
@@ -124,10 +145,11 @@ function layout(n,x,y,ang,depth,out,wu){
   const leafFiles=groups?[]:fs,L=strandLen(Lbase,leafZoneNeed(visLeaves(leafFiles),wu),n.p);
   const tx=x+L*Math.cos(ang),ty=y+L*Math.sin(ang);
   const kids=Object.keys(n.d).map(k=>({kind:'d',node:n.d[k],size:n.d[k].ln||0,key:n.d[k].p})),twigs=(groups||[]).map(g=>({kind:'g',group:g,size:groupState(g.files).ln,key:n.p+'::'+g.key}));
-  const items=orderItems(n.p,kids.concat(twigs),n.ln||0),SP=(depth===0?150:depth===1?90:60)*Math.PI/180;
-  out.push({t:'b',k:n.p,p:n.p,n:n.n,c:n.c,st:n.st,hot:!!n.h,ln:n.ln,ln0:n.ln0,nw:n.nw,lb:n.ln||0,lt:items.reduce((a,it)=>a+it.size,0),x1:x,y1:y,x2:tx,y2:ty,w:1,w2:1});
+  const dom=dominant(n.tl),hb=dom?dom.habit:'broad',form=FORM[hb];
+  const items=orderItems(n.p,kids.concat(twigs),n.ln||0),SP=(depth===0?150:depth===1?90:60)*Math.PI/180*form.fan;
+  out.push({t:'b',k:n.p,p:n.p,n:n.n,c:n.c,st:n.st,hot:!!n.h,ln:n.ln,ln0:n.ln0,nw:n.nw,lb:n.ln||0,lt:items.reduce((a,it)=>a+it.size,0),tech:dom?dom.name:null,hb,x1:x,y1:y,x2:tx,y2:ty,w:1,w2:1});
   placeLeaves(leafFiles,x,y,ang,L,out,wu,n.p);
-  items.forEach((it,i)=>{const a2=ang-SP/2+SP*((i*GOLDEN_DEG)%360)/360;
+  items.forEach((it,i)=>{let a2=ang-SP/2+SP*((i*GOLDEN_DEG)%360)/360;if(form.tilt)a2+=form.tilt*(a2<ang?-1:1);
     if(it.kind==='d')layout(it.node,tx,ty,a2,depth+1,out,wu);else drawTwig(it.group,n.p,it.key,tx,ty,a2,L,out,wu);});}
 const dpart=k=>k.split('::')[0];
 function related(a,b){if(a===b)return true;const A=dpart(a),B=dpart(b);if(A===B)return a===A||b===B;
@@ -195,20 +217,20 @@ function drawLeaf(b,g){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind
   b.save();b.globalAlpha=op;b.strokeStyle=dark;b.lineWidth=w1;
   b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();
   b.translate(g.px,g.py);b.rotate(g.ang);
-  b.beginPath();b.moveTo(0,0);b.quadraticCurveTo(len*0.4,halfW,len,0);b.quadraticCurveTo(len*0.4,-halfW,0,0);b.closePath();
+  leafPath(b,g,len,halfW,0,0);
   if(!dim){b.fillStyle=base;b.fill();}
   b.lineWidth=dim?w1:1;b.stroke();
   b.beginPath();b.moveTo(0,0);b.lineTo(len,0);b.lineWidth=1;b.stroke();
-  if(authored){const ln=f.ln||0;if(ln>WARN_LINES){b.beginPath();b.moveTo(0,0);b.quadraticCurveTo(len*0.4,halfW,len,0);b.quadraticCurveTo(len*0.4,-halfW,0,0);b.closePath();b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}}
-  if(g.hotspot){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;b.beginPath();b.moveTo(-2,0);b.quadraticCurveTo(len*0.4,halfW+3,len+2,0);b.quadraticCurveTo(len*0.4,-halfW-3,-2,0);b.closePath();b.stroke();b.setLineDash([]);}
+  if(authored){const ln=f.ln||0;if(ln>WARN_LINES){leafPath(b,g,len,halfW,0,0);b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}}
+  if(g.hotspot){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;leafPath(b,g,len,halfW,2,3);b.stroke();b.setLineDash([]);}
   b.restore();}
 function markHotspots(){const cand=HITS.filter(g=>g.t==='l'&&g.f.kind==='authored'&&(g.f.ch||0)>=2).sort((a,b)=>(b.f.ch*b.f.ln)-(a.f.ch*a.f.ln));
   const cut=cand.length?Math.min(cand.length,Math.max(3,Math.ceil(cand.length*0.05))):0,hot=cand.slice(0,cut);
   for(let i=0;i<cut;i++)hot[i].hotspot=true;
   for(const g of HITS){if(g.t==='b'){const h=hot.find(l=>l.f.p.startsWith(g.p?g.p+'/':''));g.hottest=h?baseName(h.f.p):null;}
     else if(g.t==='g'){const h=hot.find(l=>g.files&&g.files.includes(l.f));g.hottest=h?baseName(h.f.p):null;}}}
-function drawBase(b){b.lineCap='round';b.lineJoin='round';b.fillStyle=CC.wood;
-  for(const g of HITS){if(g.t!=='b'&&g.t!=='g')continue;const dim=g.t==='g'?0.7:1;
+function drawBase(b){b.lineCap='round';b.lineJoin='round';
+  for(const g of HITS){if(g.t!=='b'&&g.t!=='g')continue;const dim=g.t==='g'?0.7:1;b.fillStyle=CC.bark[g.hb]||CC.wood;
     const a=Math.atan2(g.y2-g.y1,g.x2-g.x1),nx=-Math.sin(a)/2,ny=Math.cos(a)/2;
     b.globalAlpha=(g.hot?1:0.38)*dim;b.beginPath();b.moveTo(g.x1+nx*g.w,g.y1+ny*g.w);b.lineTo(g.x2+nx*g.w2,g.y2+ny*g.w2);
     b.lineTo(g.x2-nx*g.w2,g.y2-ny*g.w2);b.lineTo(g.x1-nx*g.w,g.y1-ny*g.w);b.closePath();b.fill();}
@@ -225,7 +247,7 @@ function paint(){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,DPR,0
 // relayout did not, so it resumed a relaxation the cap had left unfinished and the same snapshot
 // drew differently every pass (2026-09-14)
 function relayout(){if(!DATA)return;LENF=new Map();const r=cv.getBoundingClientRect();W=Math.max(240,r.width);H=Math.max(240,r.height);DPR=devicePixelRatio||1;
-  cv.width=W*DPR;cv.height=H*DPR;CC={wood:cssv('wood'),accent:cssv('orange')};for(const k in KEY)CC[k]=cssv(KEY[k]);
+  cv.width=W*DPR;cv.height=H*DPR;CC={wood:cssv('wood'),accent:cssv('orange'),bark:{needle:cssv('bark-needle'),paired:cssv('bark-paired'),frond:cssv('bark-frond'),scale:cssv('bark-scale'),droop:cssv('bark-droop')}};for(const k in KEY)CC[k]=cssv(KEY[k]);
   TREE=build(DATA.files);let root=sub(TREE,FOCUS);if(!root){FOCUS=null;root=TREE;}
   LSTAT={hit:0,total:0};let s=SCALE_SEED,out=[];
   const run=()=>{CAPCOUNT=0;out=[];layout(root,0,0,-Math.PI/2,0,out,1/s);COUNTL=false;s=scaleFor(bboxOf(out),W,H);};
@@ -239,7 +261,7 @@ function hitTest(mx,my,reach){const lx=(mx-VIEW.x)/VIEW.s,ly=(my-VIEW.y)/VIEW.s;
 function subjectLine(f){let s=f.m||'';if(!s)return '';const dir=dirOf(f.p),pfx=s.startsWith(f.p+': ')?f.p+': ':(dir&&s.startsWith(dir+': ')?dir+': ':null);return pfx?s.slice(pfx.length):s;}
 function tallyHTML(st){return ORDER.filter(k=>k!=='F'&&st[k]).map(k=>'<span><i class="dot" style="background:'+CC[k]+'"></i>'+st[k]+'</span>').join('');}
 function lineNote(f){const ln=f.ln||0,ln0=f.ln0||0;if(f.s==='D')return'';
-  const c=f.ch?' · '+f.ch+(f.ch===1?' commit':' commits'):'',k=f.kind&&f.kind!=='authored'?' · '+f.kind:'',tech=techOf(f),tn=tech?' · '+tech.name:'';
+  const c=f.ch?' · '+f.ch+(f.ch===1?' commit':' commits'):'',k=f.kind&&f.kind!=='authored'?' · '+f.kind:'',tech=techOf(f),role=roleOf(f).word,tn=(tech||role)?' · '+[tech?tech.name:'',role].filter(Boolean).join(' '):'';
   if(ln0===0)return' · '+ln.toLocaleString()+' lines (+'+ln.toLocaleString()+' since start)'+tn+k+c;
   const d=ln-ln0;return' · '+ln.toLocaleString()+' lines ('+(d>=0?'+':'')+d.toLocaleString()+')'+tn+k+c;}
 function showTip(g,px,py){if(!g){tip.style.display='none';return;}
@@ -247,7 +269,7 @@ function showTip(g,px,py){if(!g){tip.style.display='none';return;}
   if(g.t==='l'){const f=g.f,dir=dirOf(f.p),name=f.p.split('/').pop(),subject=subjectLine(f);
     html='<div class="name">'+esc(name)+'</div><div class="path">'+esc(dir)+'</div><div class="state"><span><i class="dot" style="background:'+CC[f.s]+'"></i>'+NAMES[f.s]+lineNote(f)+'</span>'+(f.s==='F'?'':'<span class="when">'+ago(age(f))+'</span>')+'</div>'+(subject?'<div class="subject">'+esc(subject)+'</div>':'');
   }else{const label=g.t==='g'?g.n:(g.p?g.n:DATA.name),L=g.ln||0,G=L-(g.ln0||0);
-    html='<div class="name">'+esc(label)+'</div><div class="path">'+esc(g.p)+'</div><div class="files">'+g.c+' files · '+L.toLocaleString()+' authored lines ('+(G>=0?'+':'')+G.toLocaleString()+' since start)'+(g.hottest?' · hottest: '+esc(g.hottest):'')+'</div><div class="tally">'+tallyHTML(g.st||{})+'</div>';}
+    html='<div class="name">'+esc(label)+'</div><div class="path">'+esc(g.p)+'</div><div class="files">'+g.c+' files · '+L.toLocaleString()+' authored lines ('+(G>=0?'+':'')+G.toLocaleString()+' since start)'+(g.tech?' · mostly '+esc(g.tech):'')+(g.hottest?' · hottest: '+esc(g.hottest):'')+'</div><div class="tally">'+tallyHTML(g.st||{})+'</div>';}
   tip.innerHTML=html;tip.style.display='block';
   const r=cv.getBoundingClientRect();let left=px+14,top=py+14;tip.style.left=left+'px';tip.style.top=top+'px';
   const tw=tip.offsetWidth,th=tip.offsetHeight;if(left+tw>r.right)left=px-14-tw;if(top+th>r.bottom)top=py-14-th;
