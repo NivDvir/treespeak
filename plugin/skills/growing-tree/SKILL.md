@@ -13,8 +13,8 @@ same numbers the drawing is made of.
 - Branches are directories, leaves are files; a leaf's area is its written lines.
 - A branch's thickness is the lines it carries, base to tip.
 - Hollow leaves are generated, vendored or data files — present, not credited.
-- A leaf sits on its twig the way its technology does: needles for C, C++, Rust and Go; opposite pairs for Java, Kotlin, C# and Swift; fronds for JavaScript, TypeScript, HTML and CSS; scales hugging the twig for JSON, YAML and other config; drooping leaves for Markdown and prose; broad leaves for Python, Ruby, PHP and the rest. Length carries lines in every habit.
-- A limb takes the bark tint and the spread of its main technology (a C++ subtree is a red-brown conifer limb), and a file's role shows on its blade: a header or declaration is flat-sided, a test is toothed. The tip names a leaf's technology and role, and what a limb is mostly made of.
+- Every technology keeps the colour GitHub shows beside it (Python blue, JavaScript yellow, C++ pink, Rust tan, Go cyan, Java brown, Ruby dark red): a limb's wood is the colour of what it is mostly made of, a leaf's outline is its own file's colour, and the fill stays with git state. The "Made of" card lists the technologies with their colours and shares for the whole tree or the focused limb.
+- A file's role shows on its blade: a header or declaration is flat-sided, a test is toothed. Each technology family also has a foliage habit (needles for the C family, opposite pairs for the Java family, fronds for the web, scales for config, drooping leaves for prose, broad leaves for scripting); length carries lines in every habit. The tip names a leaf's technology and role, and what a limb is mostly made of.
 - A red rim marks a file over the warn line; orange dashes mark a hotspot, churn times size.
 - A green tint marks growth since the start date; a halo marks anything touched in the last 60 s.
 - Hover a leaf, branch or twig for its name; click a branch to focus it, Escape to go up.
