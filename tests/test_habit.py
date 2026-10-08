@@ -132,12 +132,14 @@ def test_a_limb_takes_its_main_technology_and_the_tips_name_it(browser, tmp_path
     pg.mouse.move(*at)
     pg.wait_for_timeout(300)
     leaf_tip = pg.evaluate("() => [HOVER && HOVER.f && HOVER.f.p, tip.textContent]")
-    bark = pg.evaluate("() => [CC.bark.needle, CC.bark.droop, CC.wood]")
+    made = pg.evaluate("() => [...document.querySelectorAll('#madeof span')].map(s => s.textContent)")
+    wood = pg.evaluate("() => [brandOf('C++'), brandOf('Markdown'), brandOf('Python'), brandOf(null)]")
     pg.close()
     assert not errs, errs
     assert limb_tip[0] == "src" and "mostly C++" in limb_tip[1]
     assert leaf_tip[0] == "src/core0.h" and "C/C++ header" in leaf_tip[1]
-    assert len(set(bark)) == 3 and all(re.fullmatch(r"#[0-9a-f]{6}", c) for c in bark)
+    assert made[:3] == ["C++", "Markdown", "C/C++"], made
+    assert len(set(wood[:3])) == 3 and all(re.fullmatch(r"#[0-9a-f]{6}", c) for c in wood[:3]) and wood[3] is None
 
 
 def test_a_conifer_limb_fans_narrower_than_a_broadleaf_one(browser, tmp_path):  # noqa: F811
@@ -150,3 +152,23 @@ def test_a_conifer_limb_fans_narrower_than_a_broadleaf_one(browser, tmp_path):  
         assert not errs, errs
         return got
     assert spread("cpp") < spread("py") * 0.8
+
+
+def test_the_brand_is_the_colour_github_shows_clamped_to_the_theme(browser, tmp_path):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("a.py", 100)]))
+    light = pg.evaluate("() => { CC.dark = false; for (const k in BRAND_AT) delete BRAND_AT[k]; return [brandOf('Python'), brandOf('JavaScript'), brandOf('Ruby'), hexHsl(brandOf('JavaScript'))[2]]; }")
+    dark = pg.evaluate("() => { CC.dark = true; for (const k in BRAND_AT) delete BRAND_AT[k]; return [brandOf('Python'), brandOf('JavaScript'), brandOf('Ruby'), hexHsl(brandOf('Ruby'))[2]]; }")
+    pg.close()
+    assert not errs, errs
+    # GitHub's Python blue has lightness 0.43: it stands on white as it is, and is lifted on the dark theme
+    assert light[0] == "#3572a5" and light[1] != "#f1e05a" and light[3] <= 0.57, light
+    assert dark[0] != "#3572a5" and dark[2] != "#701516" and dark[3] >= 0.51, dark
+    assert light[2] == "#701516" and dark[1] == "#f1e05a"
+
+
+def test_a_leaf_outline_is_its_files_colour_and_the_fill_stays_with_state(browser, tmp_path):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("src/a.py", 100), ("src/b.zzz", 100)]))
+    got = pg.evaluate("() => [leafStroke({p: 'src/a.py'}, CC.F), leafStroke({p: 'src/b.zzz'}, CC.F), brandOf('Python'), darken(CC.F, 0.58)]")
+    pg.close()
+    assert not errs, errs
+    assert got[0] == got[2] and got[1] == got[3]
