@@ -44,7 +44,7 @@ WB.LANG_BLADE={py:'lens',pyi:'lens',js:'drop',jsx:'drop',mjs:'drop',cjs:'drop',t
 WB.pathFor=(g,k)=>{if(WB.state.bladeBy!=='language')return WB.paths[k];const p=g.f.p,i=p.lastIndexOf('.');
  return WB.paths[WB.LANG_BLADE[i>0?p.slice(i+1).toLowerCase():'']]||WB.paths[k];};
 WB.frame=function(b,g,path){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored';
-  const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=darken(base,0.58);
+  const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=leafStroke(f,base);
   const dim=leafDim(f),w1=!authored?1:(s==='F'?0.8:1.2);
   const stale=WB.state.staleDim&&authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0;
   b.save();b.globalAlpha=stale?0.55:1;b.strokeStyle=dark;b.lineWidth=w1;
