@@ -5,15 +5,17 @@ growing plant — directories as branches, files as leaves sized by written line
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
 
-Each leaf sits on its twig the way its technology does, so a branch reads as what it is made of
-before any name is read: needles for C, C++, Rust and Go; opposite pairs for Java, Kotlin, C# and
-Swift; fronds for JavaScript, TypeScript, HTML and CSS; scales hugging the twig for JSON, YAML and
-other config; drooping leaves for Markdown and prose; broad leaves for Python, Ruby, PHP and the
-rest. Length still carries lines in every habit. A limb takes the bark tint and the spread of its
-main technology, so a C++ subtree is a red-brown conifer limb before any leaf is read, and within a
+Every technology keeps the colour developers already know it by, the one GitHub shows beside each
+language: Python blue, JavaScript yellow, TypeScript blue, C++ pink, Rust tan, Go cyan, Java brown,
+Ruby dark red. A limb's wood is the colour of what the limb is mostly made of, so a Go service is a
+cyan limb and its docs a Markdown-blue one before any name is read; a leaf's outline is its own
+file's colour, while the fill stays with git state, so growth still reads. A "Made of" card lists
+the technologies with their colours and shares, for the whole tree or the focused limb. Within a
 technology a file's role shows on the blade: a header or a declaration is flat-sided, a test is
-toothed. Hover a leaf and the tip names its technology and role; hover a limb and it says what the
-limb is mostly made of.
+toothed. Each technology family also has a foliage habit (needles for the C family, opposite
+pairs for the Java family, fronds for the web, scales for config, drooping leaves for prose, broad
+leaves for scripting), and length carries lines in every habit. Hover a leaf and the tip names its
+technology and role; hover a limb and it says what the limb is mostly made of.
 
 On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with

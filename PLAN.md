@@ -153,9 +153,10 @@ Everything below is measured, not asserted.
 | Gate E fails at that scale, and at every scale to 34 px | closest pair 0.03 apart at 8 px; 0.15–0.18 from 20 to 34 px, against a bar of 0.25 |
 | Gate F′ is built and dry-checked, not sat | 12 pairs, substance crosses a directory in 73–100% of files; `--dry` returns VOID as pre-registered |
 | Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.59 at 16 px), bar 0.25; predicted closest broad against paired near 0.35 |
-| Six bark tints read as different woods | closest pair 10.5 dE2000 light (wood against needle) and 10.8 dark (wood against scale), bar 8.0; predicted scale against wood near 10 |
+| Six botanical bark tints read as different woods, and as nothing | closest pair 10.5 dE2000; Niv could not link any of them to any technology, and they are gone |
+| The brand colours are given, and one pair sits close | GitHub's colours for the twelve major technologies: 1 of 66 pairs under 8.0 dE2000, Python against TypeScript at 4.5; predicted at least three, with that pair the closest |
 | A file's role is told on the blade at focus scale, not at the tree's | at 34 px every role pair in every habit is at least 0.27 apart; at 16 px the needle header against source is 0.15; first run failed at both scales and the needle was widened from 0.16 to 0.22 |
-| The habit, the bark and the roles moved every corpus canvas, and a broad-only grove by a half step and its teeth | 0.5.12 against 0.5.13: a broad-only grove differs in 16% of its inked pixels, requests 107%, gin 202%, the twigs re-spacing rather than the leaves alone |
+| The habit, the brand and the roles moved every canvas | 0.5.12 against 0.5.13: a broad-only grove differs in 104% of its inked pixels (every outline is Python blue now), requests 130%, gin 202%, the twigs re-spacing rather than the leaves alone |
 
 ---
 
@@ -475,7 +476,34 @@ additions, each a function of file names alone:
 
 One stability note: a limb's dominant technology can flip when a mixed directory's balance
 tips, and the limb's fan with it. That is a reshuffle the lawfulness measurement did not cover;
-it is rare, it is deterministic, and it is recorded here rather than hidden. The habit is a function of
+it is rare, it is deterministic, and it is recorded here rather than hidden.
+
+**Niv's review of the second cut, the same day: still not legible, and the reason is the one
+that matters.** "What I brought you was only an example of the endless languages, each with its
+own brand and its own associative links." He could not link any part of any tree to any
+technology — and he was right to ask whether I had checked, because I had measured whether the
+twigs were *distinguishable* and never whether anyone could *associate* them. A needle says
+nothing about Rust; a red-brown bark says nothing about C++. Both were codes I invented, with
+no anchor in anything a reader already carries.
+
+The anchor that exists is the technology's own brand: the colour GitHub shows beside every
+language, which every developer has seen on every repository page. So the third cut puts that
+colour where the eye lands. A limb's wood is the colour of what the limb is mostly made of
+(Python blue, Go cyan, TypeScript blue, C++ pink, Rust tan, Java brown, Ruby dark red); a
+leaf's outline is its own file's colour; the fill stays with git state, so growth still reads;
+and a "Made of" card lists the technologies with their colours and shares, for the whole tree
+or the focused limb, the way GitHub's language bar does. The colours are clamped per theme
+(the brightest brought down on white, the darkest lifted on dark). The six botanical bark
+tints are gone. The habits stay as texture and the roles as blade marks.
+
+This reverses the plan's own finding that "hue cannot name the language" (the settled table,
+2026-09-14). That finding was true of what it measured: brand hues do not separate well enough
+to identify a *repository* to a cold reader, and 0.00 bits over twelve Python packages. It was
+never about naming a technology to a reader who already knows the colours. `lab/ladder.py
+--bark` now measures the brands as given: among the twelve major technologies, 1 of 66 pairs
+sits under 8.0 dE2000, Python against TypeScript at 4.5, where the Made-of card names them;
+the prediction said at least three pairs, so the brands separate better than the plan had
+feared. The habit is a function of
 the file's name, so the lawfulness precondition stands: the same file sits the same way today
 and tomorrow.
 
