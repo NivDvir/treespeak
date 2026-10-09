@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT / "plugin" / "server"))
 import tree_watch
 from growing_tree import Config, Tree
 
-NUMERIC = ["GOLDEN_DEG", "LEAF_CAP", "WARN_LINES", "LEAF_LEN_MIN", "LEAF_LEN_MAX", "LEAF_WID_RATIO", "LEAF_GAP_MIN",
+NUMERIC = ["TROPISM", "LEAF_CAP", "WARN_LINES", "LEAF_LEN_MIN", "LEAF_LEN_MAX", "LEAF_WID_RATIO", "LEAF_GAP_MIN",
            "LEAF_ZONE_START", "LEAF_ZONE_CAP", "PETIOLE_LEN", "SCALE_SEED", "LEN_LO", "LEN_HI", "LEN_PASSES",
            "TIP_ANG", "TIP_ZONE", "TRUNK_W", "TAP_DRIFT", "TAP_REACH"]
 JS = ("registry.js", "apply.js", "touch.js", "ui.js")

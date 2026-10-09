@@ -18,7 +18,7 @@ const WB_REALMS = [
   {id:'jitterSpread', label:'jitter spread °', kind:'wb', min:0, max:60, step:1, def:20}]},
  {id:'wood', title:'Wood', slot:'left', args:[
   {id:'TRUNK_W', label:'trunk width', kind:'global', min:4, max:40, step:1, def:18},
-  {id:'GOLDEN_DEG', label:'branch angle °', kind:'global', min:90, max:180, step:0.5, def:137.507764},
+  {id:'TROPISM', label:'tropism', kind:'global', min:0, max:0.6, step:0.05, def:0.15},
   {id:'TIP_ANG', label:'tip angle °', kind:'global', min:5, max:60, step:1, def:30, to:'deg'},
   {id:'TIP_ZONE', label:'tip zone', kind:'global', min:0, max:1, step:0.05, def:0.7},
   {id:'LEN_LO', label:'strand lo', kind:'global', min:0.3, max:1, step:0.05, def:0.7},

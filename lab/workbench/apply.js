@@ -6,7 +6,7 @@ WB.hex=v=>/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():'#888888';
 WB.rule=(k,css)=>{if(css)WB.rules[k]=css;else delete WB.rules[k];WB.sheet.textContent=Object.values(WB.rules).join('');};
 WB.queue=()=>{if(WB.raf)return;WB.raf=requestAnimationFrame(()=>{WB.raf=0;relayout();});};
 // the page's numbers are script-level let, not window properties: each one needs a named setter (2026-09-12)
-WB.globals={GOLDEN_DEG:v=>GOLDEN_DEG=v,LEAF_CAP:v=>LEAF_CAP=v,WARN_LINES:v=>WARN_LINES=v,LEAF_LEN_MIN:v=>LEAF_LEN_MIN=v,
+WB.globals={TROPISM:v=>TROPISM=v,LEAF_CAP:v=>LEAF_CAP=v,WARN_LINES:v=>WARN_LINES=v,LEAF_LEN_MIN:v=>LEAF_LEN_MIN=v,
  LEAF_LEN_MAX:v=>LEAF_LEN_MAX=v,LEAF_WID_RATIO:v=>LEAF_WID_RATIO=v,LEAF_GAP_MIN:v=>LEAF_GAP_MIN=v,LEAF_ZONE_START:v=>LEAF_ZONE_START=v,
  LEAF_ZONE_CAP:v=>LEAF_ZONE_CAP=v,PETIOLE_LEN:v=>PETIOLE_LEN=v,SCALE_SEED:v=>SCALE_SEED=v,LEN_LO:v=>LEN_LO=v,LEN_HI:v=>LEN_HI=v,
  LEN_PASSES:v=>LEN_PASSES=v,TIP_ANG:v=>TIP_ANG=v,TIP_ZONE:v=>TIP_ZONE=v,TRUNK_W:v=>TRUNK_W=v,
@@ -93,7 +93,7 @@ WB.applyRecipe=function(o){o=o||{};const wb=o.wb||{};
 leafJitter=f=>{const h=habitOf(f);return (h.ang+(WB.state.jitterBase-35)+hash(f.p)*(h.spread+(WB.state.jitterSpread-20)))*Math.PI/180;};
 const WB_HABIT_OF=habitOf;
 habitOf=f=>WB.state.habit==='by technology'?WB_HABIT_OF(f):HABITS[WB.state.habit];
-fitBox=function(out,W,H){const box=bboxOf(out),s=scaleFor(box,W,H),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
+fitBox=function(out,W,H,s){const box=bboxOf(out),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
   const mid=(W-bw)/2,fit=WB.state.fit;
   const ox=(fit==='centre'?mid:fit==='left'?pad:Math.max(mid,W-pad-bw))-box.x0*s,oy=H-pad-box.y1*s;
   let trunk=0;for(const g of out)if(g.t!=='l')trunk=Math.max(trunk,g.lb||0);const cw=(TRUNK_W-1)/Math.sqrt(Math.max(1,trunk));
