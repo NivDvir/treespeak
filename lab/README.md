@@ -30,6 +30,8 @@ At default values the workbench canvas is byte-identical to the product's. `test
 enforces it. Since 0.5.13 the product places each leaf by its technology's habit (and since 0.5.14 draws it as its branded blade), so the jitter
 knobs are deltas on the habit's own angle and spread, and `width ratio` reaches only the broad
 habit of a technology without a brand. The `lens` blade is the product's own `drawLeaf`, which
+measures, with `lab/stability.py`, what a day's work does: one file added to the busiest
+directory, the share of leaves moved and limbs turned, and whether relayout is a fixed point. It
 draws a known technology as its branded blade (the lens at twice the half-width, in the brand's
 colours, with its mark, or the brand's own polygon where it has one) and the rest as the lens; the other seven blades are lab shapes drawn
 for every leaf, roles and brands aside.

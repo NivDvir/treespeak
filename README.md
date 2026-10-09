@@ -23,7 +23,12 @@ keeps a twig habit (needles for the C family, pairs for the Java family, fronds 
 scales for config, drooping for prose, broad for scripting). Hover a leaf and the tip shows its
 leaf and names its technology and role; hover a limb and it says what the limb is mostly made of.
 Zoom in and a tree under 2,500 parts is redrawn as vectors, so the leaves and their letters stay
-crisp.
+crisp. A directory's children fan out as a leader and sectors: the heaviest continues the
+parent's line, the rest alternate to either side by rank, each with room proportional to the
+square root of its file count, so a chain of single directories goes straight and a big subtree
+gets a big sector. A day's work turns no limb: each child's place is kept until the directory
+grows by a tenth, a newcomer takes the fan's edge, and the drawing keeps its scale while it
+still fits.
 
 On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with

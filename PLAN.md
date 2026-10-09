@@ -145,6 +145,8 @@ Everything below is measured, not asserted.
 | Quantile edges are nearly stable at scale | dropping one of 110 moves 1 of 12, where one of 22 moved 10 |
 | `relayout` was not a fixed point | fixed in 0.5.11: stagger's factors are cleared per layout; all 18 first frames unchanged |
 | The drawing is lawful under a day's work | one file added to the busiest directory moved 3% of sinatra's leaves and 0% of chi's by >2px, median 0.2 and 0.9 px, against a predicted 50% |
+| The fan of 0.5.17 turns no limb under a day's work | `lab/stability.py`, one file added to the busiest directory: limbs turned by a degree or more 0% on all six corpus repositories (the golden fan turned 11.6% of express's and 5.6% of gin's); leaves moved >2 px django 0.9%, express 0.0%, flask 7.8%, gin 15.4%, react 2.3%, requests 10.4% (golden: 1.4, 9.9, 0.0, 4.6, 0.5, 12.8); median move under 0.6 px everywhere; relayout a fixed point on every snapshot |
+| A proportional fan re-cut whole fans | the first cut, with sectors re-proportioned whenever a sibling appeared, moved 100% of express's and 87% of gin's leaves and turned 44% of gin's limbs; with places cached by key no limb turned, but gin still moved 100% by a median 35 px through the fit rescaling the drawing after the foliage repulsion re-cut two big twigs; the kept scale brought it to 15.4% |
 | Gate 0 as built is void | the control scored 17%, below a four-way guess; three design errors, all recorded |
 | Gate C as rebuilt cannot be passed by anything | 92 of 110 shape codes are singletons: H(state bin \| code) is 0.05–0.11 bits for all five channels; one structural channel at a time, `recency` keeps 1.20–1.38 of its 1.41 |
 | The chroma ladder holds with four steps | lightness fixed at the `frozen` token's, hue the `added` green's; neighbours light 19.8 / 9.7 / 7.0, dark 12.8 / 7.6 / 5.8 dE2000, floor 3.0 |
@@ -609,6 +611,38 @@ of a limb and not around its ends, so a knee shows no ring. The layout is untouc
 leaf or joint moves. Predicted: under 5% of canvas pixels differ on every corpus repository,
 all at ends and knees. Measured by `lab/pixeldiff.py`: requests 0.6%, gin 0.9%, express 1.0%,
 flask 1.1%, django 3.6%, react 4.3%.
+
+**Niv's eighth word, 2026-10-09: "Try to improve the mathematics of how the tree spreads in
+space."** The old fan gave every child of a directory a slot on a golden-angle sequence
+across the spread, regardless of its size, and the biggest child always took the fan's edge,
+so a chain of single directories (`src/app/...`) turned by half the spread at every level and
+curled into a spiral, and a huge subtree got the room of a tiny one. The fan of 0.5.17 is a
+leader and sectors: children are ordered by lines, the heaviest continues the parent's line,
+the rest alternate to either side by rank, and each takes a sector of the spread proportional
+to the square root of its file count. A single child goes straight. A mild tropism pulls
+every limb a sixth of the way toward up, so deep side limbs do not droop below the
+horizontal. The spread per depth (150°, 90°, 60°, times the habit's fan) and the outward tilt
+of fronds and drooping foliage are unchanged.
+
+The stability ruling of 2026-09-15 is the constraint, and this cut was measured against it
+three times before it held, all recorded in `lab/stability.py`'s docstring. The first
+proportional fan re-proportioned every sector whenever a sibling appeared, and the leader
+could change hands: one new file moved 100% of express's leaves and 87% of gin's. So each
+child's place in the fan is now cached by key beside the order, a known child keeps its place
+until the directory's lines change by a tenth, and a newcomer takes the fan's outer edge on
+the side with fewer children; group keys are `ext:index` always, so a new extension in a
+directory of one extension renames nothing. With that no limb turned anywhere, but gin still
+moved 100% by a median 35 px, and not through the fan: the newcomer's foliage changed the
+order in which the repulsion settles the two big `go` twigs, one grew, and the fit shrank the
+whole drawing by 7%. So the scale is kept between layouts: the fit is computed afresh every
+time, the drawing is placed at 92% of it, and the previous scale is kept while the drawing
+still fits and is not under 78% of the fit. The fixed point holds because the fit never reads
+the kept scale. Measured against the golden fan's baseline, by the same tool on the same
+day: no limb turns on any corpus repository (the golden fan turned 11.6% of express's and
+5.6% of gin's); leaves moved more than 2 px django 0.9% (was 1.4), express 0.0% (9.9), flask
+7.8% (0.0), gin 15.4% (4.6), react 2.3% (0.5), requests 10.4% (12.8), the median move under
+0.6 px everywhere. Gin's and flask's shares are the newcomer twig and the neighbours the
+repulsion re-settles, not a rescale; they are recorded as they are.
 
 The habit and the blade are a function of
 the file's name, so the lawfulness precondition stands: the same file sits the same way today
