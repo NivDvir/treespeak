@@ -157,6 +157,7 @@ Everything below is measured, not asserted.
 | The brand colours are given, and one pair sits close | GitHub's colours for the twelve major technologies: 1 of 66 pairs under 8.0 dE2000, Python against TypeScript at 4.5; predicted at least three, with that pair the closest |
 | A file's role is told on the blade at focus scale, not at the tree's | at 34 px every role pair in every habit is at least 0.27 apart; at 16 px the needle header against source is 0.15; first run failed at both scales and the needle was widened from 0.16 to 0.22. The branded blade, at twice the half-width, clears every pair at both scales: needle header against source 0.26 at 16 px, closest at 34 px 0.36 |
 | The icons moved every canvas | 0.5.12 against 0.5.13: a broad-only grove differs in 101% of its inked pixels (every leaf is a Python icon now), requests 123%, gin 156%, the twigs re-spacing for icons as wide as they are long |
+| Rounded limbs change only the ends | 0.5.15 against 0.5.16 by `lab/pixeldiff.py` at dpr 1: requests 0.6%, gin 0.9%, express 1.0%, flask 1.1%, django 3.6%, react 4.3% of canvas pixels differ, all at segment ends and knees; predicted under 5% everywhere and no leaf moved, since `drawBase` alone changed |
 | The lens drew at half its nominal width | the quadratic's peak is half its control offset, so a leaf of `wid` was inked `wid/2` wide while the layout spaced it and the hit test caught it at `wid`; found 2026-10-08 when a brand test counted half the pixels it expected; the branded blade is drawn at the nominal width, the lens leaf of an unknown technology is left as measured |
 
 ---
@@ -594,6 +595,20 @@ Predicted: Gate E′ and Gate E″ unchanged, since neither gate's files carry a
 Measured: E′ 0.63 at 8 px and 0.52 at 16, E″ on the branded blade 0.26 and 0.36, as before.
 Not measured, and recorded as a gap: the polygon blades' role marks (the tick, the cut corner)
 and the polygons themselves against the lens at 8 px.
+
+**Niv's seventh word, 2026-10-09: "Much better! And the branches themselves — can't you make
+them with slightly rounder corners, or a bit less sharp?"** Every limb segment was a tapered
+quad with square ends, so a child leaving its parent left a notch on one side and a sharp
+wedge on the other, and every tip was a cut end. Now a segment is a tapered capsule: a
+semicircle of the base width at the base and of the tip width at the tip, so a child's rounded
+base sits in its parent's rounded tip and every joint is a smooth knee, and the trunk's foot
+and every twig's end are rounded. Because the wood is translucent (38% unless the limb is
+hot), the overlaps at the knees would darken, so the wood of one colour and one alpha is
+filled in a single pass and overlaps count once; the darker edge line stays on the two sides
+of a limb and not around its ends, so a knee shows no ring. The layout is untouched: not one
+leaf or joint moves. Predicted: under 5% of canvas pixels differ on every corpus repository,
+all at ends and knees. Measured by `lab/pixeldiff.py`: requests 0.6%, gin 0.9%, express 1.0%,
+flask 1.1%, django 3.6%, react 4.3%.
 
 The habit and the blade are a function of
 the file's name, so the lawfulness precondition stands: the same file sits the same way today

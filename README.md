@@ -12,7 +12,8 @@ two eyes, the C family's blues, Rust's gear, Go's cyan, Java's cup, Ruby's gem, 
 Vue's V, and some sixty more; a file of a technology the viewer does not know is the plain lens
 leaf. A brand that already has a leaf-like shape of its own keeps it, hung from the stalk by its
 flat edge and turned with the twig like every other leaf: Angular's, HTML5's and CSS3's shields,
-Vue's V, Ruby's gem. Size is still lines. Git state is the leaf's outline (green added, orange modified, blue
+Vue's V, Ruby's gem. Size is still lines. The wood itself ends in rounded caps, so every joint is
+a smooth knee rather than a notch. Git state is the leaf's outline (green added, orange modified, blue
 moved, red deleted) and an untouched leaf is faded, so growth still reads. A limb's wood takes
 the brand colour of what the limb is mostly made of, so an Angular app is a red tree with a blue
 Python limb before any name is read, and a "Made of" card draws each technology's leaf beside its
