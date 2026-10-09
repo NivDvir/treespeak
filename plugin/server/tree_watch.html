@@ -319,12 +319,14 @@ function markHotspots(){const cand=HITS.filter(g=>g.t==='l'&&g.f.kind==='authore
 function blend(a,c,f){const A=parseInt(a.slice(1),16),C=parseInt(c.slice(1),16),m=(x,y)=>Math.round(x*(1-f)+y*f);
   return '#'+[16,8,0].map(sh=>m((A>>sh)&255,(C>>sh)&255).toString(16).padStart(2,'0')).join('');}
 function woodOf(tech){const own=brandOf(tech);return own?blend(own,CC.wood,0.3):CC.wood;}
-function drawBase(b){b.lineCap='round';b.lineJoin='round';
-  for(const g of HITS){if(g.t!=='b'&&g.t!=='g')continue;const dim=g.t==='g'?0.7:1,wood=woodOf(g.tech);b.fillStyle=wood;
-    const a=Math.atan2(g.y2-g.y1,g.x2-g.x1),nx=-Math.sin(a)/2,ny=Math.cos(a)/2;
-    b.globalAlpha=(g.hot?1:0.38)*dim;b.beginPath();b.moveTo(g.x1+nx*g.w,g.y1+ny*g.w);b.lineTo(g.x2+nx*g.w2,g.y2+ny*g.w2);
-    b.lineTo(g.x2-nx*g.w2,g.y2-ny*g.w2);b.lineTo(g.x1-nx*g.w,g.y1-ny*g.w);b.closePath();b.fill();
-    if(g.w>2.5){b.strokeStyle=darken(wood,0.72);b.lineWidth=0.6;b.stroke();}}
+function segGeom(g){const a=Math.atan2(g.y2-g.y1,g.x2-g.x1),nx=-Math.sin(a)/2,ny=Math.cos(a)/2;return{a,nx,ny};}
+function segPath(b,g){const {a,nx,ny}=segGeom(g),h=Math.PI/2;b.moveTo(g.x1+nx*g.w,g.y1+ny*g.w);b.lineTo(g.x2+nx*g.w2,g.y2+ny*g.w2);
+  b.arc(g.x2,g.y2,g.w2/2,a+h,a-h,true);b.lineTo(g.x1-nx*g.w,g.y1-ny*g.w);b.arc(g.x1,g.y1,g.w/2,a-h,a+h,true);b.closePath();}
+function segSides(b,g){const {nx,ny}=segGeom(g);b.moveTo(g.x1+nx*g.w,g.y1+ny*g.w);b.lineTo(g.x2+nx*g.w2,g.y2+ny*g.w2);b.moveTo(g.x2-nx*g.w2,g.y2-ny*g.w2);b.lineTo(g.x1-nx*g.w,g.y1-ny*g.w);}
+function drawBase(b){b.lineCap='round';b.lineJoin='round';const groups=new Map();
+  for(const g of HITS){if(g.t!=='b'&&g.t!=='g')continue;const key=woodOf(g.tech)+'|'+((g.hot?1:0.38)*(g.t==='g'?0.7:1));if(!groups.has(key))groups.set(key,[]);groups.get(key).push(g);}
+  for(const [key,segs] of groups){const [wood,alpha]=key.split('|');b.globalAlpha=+alpha;b.fillStyle=wood;b.beginPath();for(const g of segs)segPath(b,g);b.fill();
+    b.strokeStyle=darken(wood,0.72);b.lineWidth=0.6;b.beginPath();for(const g of segs)if(g.w>2.5)segSides(b,g);b.stroke();}
   b.globalAlpha=1;const leaves=HITS.filter(g=>g.t==='l').sort((p,q)=>q.len-p.len);for(const g of leaves)drawLeaf(b,g);}
 function halos(){const t=Date.now()/1000;
   for(const g of HITS){if(g.t!=='l'||g.f.kind!=='authored')continue;const a=age(g.f);if(a>60)continue;
