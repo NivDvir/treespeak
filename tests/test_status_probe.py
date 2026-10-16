@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 SERVER_DIR = Path(__file__).resolve().parents[1] / "plugin" / "server"
-VENV = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".the-growing-tree" / "venv" / "bin" / "python"
+VENV = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".treespeak" / "venv" / "bin" / "python"
 PORT = 8787
 
 pytestmark = pytest.mark.skipif(
@@ -48,7 +48,7 @@ def run_external_status(repo):
 
 def test_a_viewer_answering_with_the_configured_trunk_counts_as_external(make_repo):
     repo = make_repo("sapling")
-    repo.write(".growing-tree.json", json.dumps({"port": PORT}))
+    repo.write(".treespeak.json", json.dumps({"port": PORT}))
     repo.commit("seed", "2026-09-01 10:00")
     httpd = fake_viewer("sapling")
     try:
@@ -60,7 +60,7 @@ def test_a_viewer_answering_with_the_configured_trunk_counts_as_external(make_re
 
 def test_a_viewer_answering_with_a_different_name_is_not_this_repos(make_repo):
     repo = make_repo("sapling")
-    repo.write(".growing-tree.json", json.dumps({"port": PORT}))
+    repo.write(".treespeak.json", json.dumps({"port": PORT}))
     repo.commit("seed", "2026-09-01 10:00")
     httpd = fake_viewer("some-other-repo")
     try:

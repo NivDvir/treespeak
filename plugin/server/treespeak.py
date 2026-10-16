@@ -1,4 +1,4 @@
-"""Configuration and the git snapshot behind the growing-tree viewer."""
+"""Configuration and the git snapshot behind the Treespeak viewer."""
 import fnmatch, hashlib, json, math, os, subprocess, threading, time
 
 KIND_KEYS = ("names", "suffixes", "segments", "prefixes")
@@ -19,8 +19,17 @@ def count_lines(b):
     n = b.count(b"\n"); return n if b.endswith(b"\n") else n + 1
 def repo_id(repo):
     return os.path.basename(repo) + "-" + hashlib.sha1(os.path.realpath(repo).encode()).hexdigest()[:12]
+# the project was the-growing-tree until 0.6.0; its state dir moves once, the venv inside with it,
+# since bin/python finds the pyvenv.cfg beside itself (2026-10-16)
+def state_root():
+    home = os.path.expanduser("~")
+    root, old = os.path.join(home, ".treespeak"), os.path.join(home, ".the-growing-tree")
+    if os.path.isdir(old) and not os.path.exists(root):
+        try: os.rename(old, root)
+        except OSError: pass
+    return root
 def state_dir(repo):
-    return os.path.join(os.path.expanduser("~"), ".the-growing-tree", repo_id(repo))
+    return os.path.join(state_root(), repo_id(repo))
 def remembered_start(repo):
     path = os.path.join(state_dir(repo), "start")
     try:
@@ -52,7 +61,9 @@ class Config:
                              capture_output=True, text=True)
         if top.returncode: raise SystemExit("not a git repository: " + os.path.abspath(repo))
         repo = top.stdout.strip()
-        path = config_path or os.path.join(repo, ".growing-tree.json")
+        path = config_path or os.path.join(repo, ".treespeak.json")
+        # a repository configured before 0.6.0 keeps its .growing-tree.json (2026-10-16)
+        if not config_path and not os.path.exists(path): path = os.path.join(repo, ".growing-tree.json")
         raw = {}
         if os.path.exists(path):
             with open(path, encoding="utf-8") as fh: raw = json.load(fh)

@@ -36,7 +36,7 @@ def png_size(data):
     return list(struct.unpack(">II", data[16:24]))
 
 def test_bare_hides_the_chrome_and_clears_the_background(browser, tmp_path):  # noqa: F811
-    ctx, pg, errs = opened(browser, page_at(tmp_path), "?bare=1", init="localStorage.setItem('gt.treelist','1')")
+    ctx, pg, errs = opened(browser, page_at(tmp_path), "?bare=1", init="localStorage.setItem('treespeak.treelist','1')")
     shown = pg.evaluate("sels => sels.filter(s => document.querySelector(s).getClientRects().length > 0)", CHROME)
     mounted = pg.evaluate("() => !!document.getElementById('treelist')")
     backs = pg.evaluate("() => [document.documentElement, document.body, cv].map(e => getComputedStyle(e).backgroundColor)")
@@ -47,7 +47,7 @@ def test_bare_hides_the_chrome_and_clears_the_background(browser, tmp_path):  # 
     assert backs == [CLEAR] * 3
 
 def test_the_file_list_still_mounts_from_storage_without_bare(browser, tmp_path):  # noqa: F811
-    ctx, pg, errs = opened(browser, page_at(tmp_path), init="localStorage.setItem('gt.treelist','1')")
+    ctx, pg, errs = opened(browser, page_at(tmp_path), init="localStorage.setItem('treespeak.treelist','1')")
     mounted = pg.evaluate("() => !!document.getElementById('treelist')")
     ctx.close()
     assert not errs and mounted
@@ -99,7 +99,7 @@ def test_an_inbound_message_lights_clears_and_focuses(browser, tmp_path, served)
     pg.goto(served + "/tree.html?bare=1&host=" + served)
     pg.wait_for_function("() => document.documentElement.dataset.ready === '1'")
     leaf = pg.evaluate("() => HITS.find(g => g.t === 'l').p")
-    post = "m => window.postMessage(Object.assign({type: 'growing-tree'}, m), '*')"
+    post = "m => window.postMessage(Object.assign({type: 'treespeak'}, m), '*')"
     pg.evaluate(post, {"action": "hover", "path": leaf})
     pg.wait_for_function("p => HOVER && HOVER.p === p", arg=leaf)
     lit = pg.evaluate("() => [tip.style.display, tip.querySelector('.name').textContent]")
@@ -116,7 +116,7 @@ def test_an_inbound_message_lights_clears_and_focuses(browser, tmp_path, served)
 def framed(browser, tmp_path, base, query):  # noqa: F811
     page_at(tmp_path)
     (tmp_path / "host.html").write_text(
-        '<!doctype html><script>window.got=[];addEventListener("message",e=>{if(e.data&&e.data.type==="growing-tree")'
+        '<!doctype html><script>window.got=[];addEventListener("message",e=>{if(e.data&&e.data.type==="treespeak")'
         'got.push(e.data);});</script><iframe id="f" src="%s/tree.html?bare=1%s" style="width:900px;height:600px;border:0"></iframe>'
         % (base, query), encoding="utf-8")
     ctx = browser.new_context(viewport={"width": 1000, "height": 700})
@@ -128,7 +128,7 @@ def framed(browser, tmp_path, base, query):  # noqa: F811
                          if base.startswith("http") else "() => true")
     return ctx, pg, errs
 
-TELL = "m => document.getElementById('f').contentWindow.postMessage(Object.assign({type: 'growing-tree'}, m), '*')"
+TELL = "m => document.getElementById('f').contentWindow.postMessage(Object.assign({type: 'treespeak'}, m), '*')"
 
 def test_the_bridge_talks_to_the_host_it_names(browser, tmp_path, served):  # noqa: F811
     ctx, pg, errs = framed(browser, tmp_path, served, "&host=" + served)
@@ -148,7 +148,7 @@ def test_the_bridge_talks_to_the_host_it_names(browser, tmp_path, served):  # no
     ctx.close()
     assert not errs, errs
     ready = [m for m in got if m["event"] == "ready"]
-    assert ready == [{"type": "growing-tree", "event": "ready", "name": SNAP["name"], "tracked": SNAP["tracked"]}]
+    assert ready == [{"type": "treespeak", "event": "ready", "name": SNAP["name"], "tracked": SNAP["tracked"]}]
     hovers = [(m["path"], m["kind"]) for m in got if m["event"] == "hover"]
     assert hovers[:2] == [(leaf, "leaf"), (twig, "branch")]
     shot = [m for m in got if m["event"] == "export"][0]["dataURL"]
@@ -215,3 +215,16 @@ def test_the_png_button_leaves_the_canvas_box_where_main_puts_it(browser, tmp_pa
     ctx.close()
     assert not errs, errs
     assert with_button == without
+
+def test_the_tab_reads_treespeak_before_data_and_the_trunk_after(browser, tmp_path):  # noqa: F811
+    bare = tmp_path / "nodata.html"
+    bare.write_text(pathlib.Path(tree_watch.PAGE_PATH).read_text(encoding="utf-8"), encoding="utf-8")
+    titles = []
+    for path in (bare, page_at(tmp_path)):
+        ctx = browser.new_context()
+        pg = ctx.new_page()
+        pg.goto(path.as_uri())
+        pg.wait_for_timeout(300)
+        titles.append(pg.title())
+        ctx.close()
+    assert titles == ["Treespeak", SNAP["name"] + " · Treespeak"]

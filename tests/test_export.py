@@ -28,18 +28,18 @@ def test_png_writes_the_drawing_at_its_scale_and_leaves_no_server(sapling, tmp_p
     out = tmp_path / "tree.png"
     done = subprocess.run([sys.executable, tree_watch.__file__, "--repo", str(sapling), "--png", str(out),
                            "--width", "640", "--height", "400", "--scale", "2", "--theme", "dark", "--focus", "src"],
-                          env=dict(os.environ, GROWING_TREE_BROWSER=CHROMIUM), capture_output=True, text=True, timeout=180)
+                          env=dict(os.environ, TREESPEAK_BROWSER=CHROMIUM), capture_output=True, text=True, timeout=180)
     assert done.returncode == 0, done.stderr
     assert png_size(out) == [1280, 800]
 
 def test_png_without_a_browser_exits_2_and_writes_nothing(sapling, tmp_path):
     out = tmp_path / "tree.png"
     done = subprocess.run([sys.executable, tree_watch.__file__, "--repo", str(sapling), "--png", str(out)],
-                          env=dict(os.environ, GROWING_TREE_BROWSER="/nonexistent", PATH=""),
+                          env=dict(os.environ, TREESPEAK_BROWSER="/nonexistent", PATH=""),
                           capture_output=True, text=True, timeout=60)
     assert done.returncode == 2
     lines = done.stderr.strip().splitlines()
-    assert len(lines) == 1 and "GROWING_TREE_BROWSER" in lines[0] and "PNG button" in lines[0]
+    assert len(lines) == 1 and "TREESPEAK_BROWSER" in lines[0] and "PNG button" in lines[0]
     assert not out.exists()
 
 DRIVER = '''
@@ -66,19 +66,19 @@ def export(sapling, tmp_path, browser, out="-"):
     driver = tmp_path / "export_driver.py"
     driver.write_text(DRIVER)
     done = subprocess.run([str(VENV), str(driver), str(SERVER), str(sapling), out],
-                          env=dict(os.environ, GROWING_TREE_BROWSER=browser), capture_output=True, text=True, timeout=180)
+                          env=dict(os.environ, TREESPEAK_BROWSER=browser), capture_output=True, text=True, timeout=180)
     assert done.returncode == 0, done.stderr
     return json.loads(json.loads(done.stdout.strip().splitlines()[-1]))
 
 def test_tree_export_without_a_browser_says_so(sapling, tmp_path):
     got = export(sapling, tmp_path, "/nonexistent")
-    assert set(got) == {"error", "hint"} and "GROWING_TREE_BROWSER" in got["error"]
+    assert set(got) == {"error", "hint"} and "TREESPEAK_BROWSER" in got["error"]
 
 @needs_chromium
 def test_tree_export_writes_under_the_state_dir_by_default(sapling, tmp_path, home):
     got = export(sapling, tmp_path, CHROMIUM)
     assert set(got) == {"path", "width", "height", "bytes"}, got
-    assert got["path"].startswith(str(home / ".the-growing-tree")) and got["path"].endswith("tree.png")
+    assert got["path"].startswith(str(home / ".treespeak")) and got["path"].endswith("tree.png")
     assert [got["width"], got["height"]] == png_size(got["path"]) == [640, 400]
     assert got["bytes"] == os.path.getsize(got["path"])
     assert not (sapling / "tree.png").exists()

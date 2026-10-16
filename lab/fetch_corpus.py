@@ -1,9 +1,9 @@
-"""Clone a fixed corpus of public repos, snapshot each with growing_tree, and settle it for the lab."""
+"""Clone a fixed corpus of public repos, snapshot each with treespeak, and settle it for the lab."""
 import argparse, datetime, json, pathlib, shutil, statistics, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "plugin" / "server"))
-from growing_tree import Config, Tree
+from treespeak import Config, Tree
 
 CORPUS = [
  ("requests",  "psf/requests",       "flat micro-library",  "one package, two levels, a few dozen leaves"),
@@ -72,7 +72,7 @@ def fetch_one(name, slug, archetype, note, out, max_mb):
         try:
             snap = Tree(Config.load(str(clone_dir), None, None, None)).snapshot()
         except Exception as e:
-            # growing_tree's cat-file parsing chokes on paths with spaces (e.g. express test fixtures)
+            # treespeak's cat-file parsing chokes on paths with spaces (e.g. express test fixtures)
             print("SKIP %s: snapshot failed: %s" % (name, e)); return None
         ht = int(git_out(clone_dir, "log", "-1", "--format=%ct"))
         sha = git_out(clone_dir, "rev-parse", "HEAD")

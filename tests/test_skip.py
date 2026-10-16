@@ -1,4 +1,4 @@
-from growing_tree import Config
+from treespeak import Config
 
 def test_keep_rescues_a_baseline_under_a_skipped_prefix(reticle_config):
     cfg = reticle_config

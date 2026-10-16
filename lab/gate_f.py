@@ -46,7 +46,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lab import browser  # puts the product's server directory on the path
 import tree_watch
-from growing_tree import Config, Tree
+from treespeak import Config, Tree
 from channels import CORPUS2, docs_in
 
 OUT = browser.OUTCOMES / "gate_f"

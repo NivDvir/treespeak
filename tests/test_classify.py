@@ -1,4 +1,4 @@
-from growing_tree import Config
+from treespeak import Config
 
 def default_config(make_repo):
     repo = make_repo()

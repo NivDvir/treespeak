@@ -3,7 +3,7 @@
      Every gate verdict here was run in lab/, and a claim without a measurement behind it does
      not belong in the settled table. Started 2026-09-14, current as of 2026-10-07. -->
 
-# the-growing-tree — strategy and staged plan (2026-09-14)
+# Treespeak — strategy and staged plan (2026-09-14)
 
 ## The vision
 
@@ -58,6 +58,10 @@ programmers too, on normal against scrambled programs. See KNOWLEDGE_BASE.md sec
 precisely the thing the chess effect is *not* about — but being lawful enough to be learned,
 so that an anomaly in it is felt. Sections A to E of the knowledge base measure the first.
 Nothing collected before 2026-09-15 measured the second.
+
+Zheng and Meister's review (KNOWLEDGE_BASE G6, added 2026-10-16) puts the number on it: about
+ten bits per second, whatever the task. The drawing cannot raise the rate; it can only change
+the unit the rate is spent on.
 
 ### What the vision rests on now that Gate A has failed
 

@@ -71,7 +71,7 @@ figcaption{color:var(--muted);font-size:12px;margin-top:5px}
 """
 
 def index_html(stamp, repo, sections, shots):
-    out = ["<title>the-growing-tree lab · trial %s</title>" % esc(stamp), "<style>%s</style>" % CSS,
+    out = ["<title>Treespeak lab · trial %s</title>" % esc(stamp), "<style>%s</style>" % CSS,
            "<main><h1>%s · lab trial</h1>" % esc(repo),
            '<p class="stamp">%s UTC · %d strategies · %d renders</p>' % (esc(stamp), len(sections), shots)]
     for s in sections:
@@ -93,7 +93,7 @@ def main():
     ap.add_argument("--themes", default="light,dark")
     ap.add_argument("--out")
     args = ap.parse_args()
-    from growing_tree import Config, Tree
+    from treespeak import Config, Tree
     import tree_watch
     from playwright.sync_api import sync_playwright
 

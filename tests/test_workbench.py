@@ -55,7 +55,7 @@ def browser():
 
 def built(tmp_path):
     if not CACHE:
-        from growing_tree import Config, Tree
+        from treespeak import Config, Tree
         base = tree_watch.static_page(Tree(Config.load(str(ROOT), None, None, None)).snapshot())
         CACHE["product"], CACHE["bench"] = base, workbench.build_page(base, True)
     out = []

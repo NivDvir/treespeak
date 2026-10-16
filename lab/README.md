@@ -1,4 +1,4 @@
-# lab/ — the-growing-tree laboratory
+# lab/ — the Treespeak laboratory
 
 ## What the lab is
 

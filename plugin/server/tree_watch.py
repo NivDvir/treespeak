@@ -1,7 +1,7 @@
 """Serve the repo's file tree, colour-coded by git state, live over SSE."""
 import argparse, json, os, pathlib, platform, shutil, subprocess, sys, tempfile, threading, time
 import http.server, urllib.parse
-from growing_tree import Config, Tree
+from treespeak import Config, Tree
 PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tree_watch.html")
 STATE = {"data": None, "hash": None, "version": 0}
 LOCK = threading.Lock()
@@ -51,10 +51,10 @@ BROWSERS_MAC = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                 "/Applications/Chromium.app/Contents/MacOS/Chromium")
 BROWSERS_PATH = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
 BROWSER_LAB = "/opt/pw-browsers/chromium"
-NO_BROWSER = ("no Chrome or Chromium found: set GROWING_TREE_BROWSER to one, "
+NO_BROWSER = ("no Chrome or Chromium found: set TREESPEAK_BROWSER to one, "
               "or use the PNG button on the page")
 def find_browser():
-    named = os.environ.get("GROWING_TREE_BROWSER")
+    named = os.environ.get("TREESPEAK_BROWSER")
     if named: return named if os.access(named, os.X_OK) else None
     if platform.system() == "Darwin":
         for path in BROWSERS_MAC:
