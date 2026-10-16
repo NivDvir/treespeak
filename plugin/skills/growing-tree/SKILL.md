@@ -5,8 +5,8 @@ description: This skill should be used when the user asks to see the repo as a t
 
 # The growing tree
 
-A live drawing of a git repository as a plant, plus four MCP tools that read the
-same numbers the drawing is made of.
+A live drawing of a git repository as a plant, plus five MCP tools that read the
+same numbers the drawing is made of, or write the drawing to a file.
 
 ## What the picture shows
 
@@ -30,8 +30,20 @@ same numbers the drawing is made of.
 - `tree_snapshot(repo, facts, files)` — the facts alone: summary, fat files, thin and
   fat directories, hotspots, grown and new since start. Use for every architecture
   question. It never starts a server.
+- `tree_export(repo, path, width, height, scale, theme, focus)` — write the drawing to a PNG
+  and return its path, size and bytes. By default the file is `tree.png` under the repo's state
+  dir, never inside the repository. Needs a Chrome or Chromium on the machine (or
+  `GROWING_TREE_BROWSER`); without one it returns an error and a hint.
 
 Read facts through `tree_snapshot`. Never scrape the page or the `/data` route.
+
+## Embedding
+
+The page with `?bare=1` is the canvas alone on a transparent background, to lie under a list
+that already exists; `theme=light|dark` and `focus=<directory>` set the theme and the focus.
+In a frame it talks to its parent over `postMessage` (`type: 'growing-tree'`): the parent sends
+`hover`, `clear`, `focus` and `export` actions, the page sends `hover`, `focus` and `ready`
+events. The README's "Embedding the drawing under another interface" has the whole protocol.
 
 ## `.growing-tree.json` at the repository root
 

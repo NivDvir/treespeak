@@ -73,6 +73,12 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 | `--config` | Config file elsewhere than `<repo>/.growing-tree.json`. |
 | `--facts` | Print the facts JSON and exit, no server. |
 | `--static` | Print a self-contained snapshot page, data inlined and no live updates, and exit, no server. Redirect it to a file. |
+| `--png` | Write the drawing to this PNG file through a headless Chrome and exit, no server left running. |
+| `--width` | With `--png`: the window width in CSS pixels; default `1600`. |
+| `--height` | With `--png`: the window height in CSS pixels; default `1000`. |
+| `--scale` | With `--png`: the pixel ratio; default `2`, so the file is `width*scale` by `height*scale`. |
+| `--theme` | With `--png`: `light` or `dark`; default the system's. |
+| `--focus` | With `--png`: start focused on this directory. |
 
 ## The MCP tools
 
@@ -80,6 +86,49 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 - `tree_status(repo)` — running or not, on which port, what it last drew; also sees a viewer a launcher or a hand-run command already started on the repo's configured port.
 - `tree_stop(repo)` — stop the viewer this plugin started.
 - `tree_snapshot(repo, facts, files)` — the facts alone, without a server.
+- `tree_export(repo, path, width, height, scale, theme, focus)` — write the drawing to a PNG; by default `tree.png` under the repo's state dir, never into the repository.
+
+## Embedding the drawing under another interface
+
+The drawing is meant to sit behind a list that already exists, a file browser or a repository
+page. Open the page with `?bare=1` and it shows the canvas alone: no header, breadcrumb, counts,
+cards, zoom buttons or file tree, and a transparent background, so only wood, leaves and marks
+are drawn over whatever is underneath. Hover, click to focus, Escape and Tab still work. The same
+query works on a `--static` page opened from a file.
+
+| Query | Meaning |
+|---|---|
+| `bare=1` | The canvas alone, on a transparent background. |
+| `theme=light` or `theme=dark` | Force the theme; without it the page follows the system. |
+| `focus=<directory>` | Start focused on that directory, as a click on it would. |
+| `scale=<number>` | The pixel ratio of the PNG button's file; default the screen's. |
+
+A page in a frame talks to its parent with `postMessage`. Every message carries
+`type: 'growing-tree'`.
+
+The parent sends:
+
+- `{type: 'growing-tree', action: 'hover', path}` lights the leaf or branch at `path`, as a mouse hover would.
+- `{type: 'growing-tree', action: 'clear'}` clears the hover.
+- `{type: 'growing-tree', action: 'focus', path}` focuses that directory.
+- `{type: 'growing-tree', action: 'export', format: 'png', scale}` asks for the canvas; the page answers the sender with `{type: 'growing-tree', event: 'export', dataURL}`.
+
+The page sends its parent:
+
+- `{type: 'growing-tree', event: 'hover', path, kind}` whenever the hover changes; `kind` is `'leaf'`, `'branch'`, `'twig'` or `null`.
+- `{type: 'growing-tree', event: 'focus', path}` whenever the focus changes.
+- `{type: 'growing-tree', event: 'ready', name, tracked}` once, after the first snapshot is drawn.
+
+The page posts with target origin `'*'`. It is served on loopback and its messages carry nothing
+beyond file names and counts.
+
+To get a picture instead, the `PNG` button beside the zoom buttons downloads the canvas as
+`<trunk name>.png`, on the page's background colour (transparent with `bare=1`). From the
+command line, `--png <file>` writes the bare drawing and exits; for Claude, `tree_export` does the
+same. Both need a Chrome or Chromium on the machine; none is bundled. They look for
+`GROWING_TREE_BROWSER` first, then Chrome or Chromium in `/Applications` on macOS, then
+`google-chrome`, `google-chrome-stable`, `chromium` and `chromium-browser` on the PATH. Without one,
+`--png` exits with status 2 and `tree_export` returns an error; the page's button still works.
 
 ## `.growing-tree.json` at a repository's root
 
