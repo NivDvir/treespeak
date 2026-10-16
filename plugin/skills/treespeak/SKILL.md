@@ -53,7 +53,7 @@ events. The README's "Embedding the drawing under another interface" has the who
 |---|---|---|
 | `port` | `8770` | Port the viewer listens on. |
 | `start` | first run, remembered under the state dir | Growth is measured from this `YYYY-MM-DD HH:MM`. |
-| `trunk` | the repo folder name | Name on the trunk and in the page title. |
+| `trunk` | the repo folder name | Name on the trunk; the browser tab reads `<trunk> · Treespeak`. |
 | `skip` | `[]` | Path prefixes left out entirely. |
 | `skip_segments` | `node_modules`, `dist`, `build`, `.build`, `.angular`, `target`, `venv`, `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache` | Directory names left out at any depth. |
 | `keep` | `[]` | Globs rescued from `skip` and `skip_segments`. |
