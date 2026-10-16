@@ -31,7 +31,7 @@ const LEN_LO=0.7,LEN_HI=1.4,LEN_PASSES=4,TIP_ANG=30*Math.PI/180,TIP_ZONE=0.7,TRU
 let DATA=null,OFFSET=0,FOCUS=null,SCALE_KEPT=0,HITS=[],BASE=null,HOVER=null,TREE=null,HIT_AT=new Map(),TWIG_OF=new Map(),FILE_AT=new Map(),TABI=-1,CC={},VIEW={s:1,x:0,y:0},DPR=1,W=0,H=0,drag=null,pts=new Map(),pinchD=0,pinchS=1,wasDrag=false,LCACHE=new Map(),LENF=new Map(),COUNTL=false,LSTAT={hit:0,total:0},WRITTEN=true,CAPCOUNT=0;window.__view=VIEW;
 const cv=document.getElementById('cv'),X=cv.getContext('2d'),tip=document.getElementById('tip'),connlost=document.getElementById('connlost'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const QS=new URLSearchParams(location.search),BARE=QS.get('bare')==='1';if(BARE)document.documentElement.classList.add('bare');if(/^(light|dark)$/.test(QS.get('theme')||''))document.documentElement.dataset.theme=QS.get('theme');
-const toHost=m=>{if(window.parent!==window)window.parent.postMessage(Object.assign({type:'growing-tree'},m),'*');};
+const toHost=m=>{if(window.parent!==window)window.parent.postMessage(Object.assign({type:'treespeak'},m),'*');};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nowSrv=()=>Date.now()/1000-OFFSET,cssv=k=>getComputedStyle(document.body).getPropertyValue('--'+k).trim(),TAU=Math.PI*2;
 const age=f=>(f.s==='D'||!f.mt)?1e9:Math.max(0,nowSrv()-f.mt);
@@ -442,8 +442,8 @@ const sameHit=(a,b)=>!!a&&!!b&&(a.t==='l'?b.t==='l'&&a.f.p===b.f.p:a.p===b.p);
 let TOLD='null|null';
 function hover(g,px,py){if(g===null&&COARSE&&!TAPOWN)return;HOVER=g;const kind=g?(g.t==='l'?'leaf':g.t==='g'?'twig':'branch'):null,told=kind+'|'+(g?g.p:null);if(told!==TOLD){TOLD=told;toHost({event:'hover',path:g?g.p:null,kind});}showTip(g,px,py);paint();treelist.mark(g);}
 const treelist={el:null,mounted:false,expanded:new Set(['']),last:null,
-  init(){document.getElementById('treelist-toggle').addEventListener('click',()=>this.toggle(!this.mounted));let on=false;try{on=localStorage.getItem('gt.treelist')==='1';}catch(e){}if(on&&!BARE)this.toggle(true);},
-  toggle(on){if(on)this.mount();else this.unmount();document.getElementById('treelist-toggle').setAttribute('aria-pressed',String(this.mounted));try{localStorage.setItem('gt.treelist',this.mounted?'1':'0');}catch(e){}},
+  init(){document.getElementById('treelist-toggle').addEventListener('click',()=>this.toggle(!this.mounted));let on=false;try{on=localStorage.getItem('treespeak.treelist')==='1';}catch(e){}if(on&&!BARE)this.toggle(true);},
+  toggle(on){if(on)this.mount();else this.unmount();document.getElementById('treelist-toggle').setAttribute('aria-pressed',String(this.mounted));try{localStorage.setItem('treespeak.treelist',this.mounted?'1':'0');}catch(e){}},
   mount(){if(this.mounted)return;const wrap=document.querySelector('.cvwrap');this.el=document.createElement('nav');this.el.id='treelist';this.el.setAttribute('aria-label','file tree');this.bind();wrap.insertBefore(this.el,wrap.firstChild);wrap.classList.add('listing');this.mounted=true;this.render();relayout();},
   unmount(){if(!this.mounted)return;this.el.closest('.cvwrap').classList.remove('listing');this.el.remove();this.el=null;this.last=null;this.mounted=false;relayout();},
   inside(p){return !FOCUS||p===FOCUS||p.startsWith(FOCUS+'/');},
@@ -492,9 +492,9 @@ function exportCanvas(scale){const s=+scale>0?+scale:(devicePixelRatio||1),dpr=D
   const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const o=out.getContext('2d');if(!BARE){o.fillStyle=cssv('surface');o.fillRect(0,0,out.width,out.height);}o.drawImage(cv,0,0);
   DPR=dpr;BASE=base;HOVER=hov;cv.width=W*dpr;cv.height=H*dpr;paint();return out;}
 function hostLight(path){const g=path==null?null:HIT_AT.get(path)||TWIG_OF.get(path)||null;if(g){const a=anchorOf(g);hover(g,a.x,a.y);}else{TAPOWN=true;hover(null);TAPOWN=false;}}
-addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='growing-tree'||!m.action)return;
+addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='treespeak'||!m.action)return;
   if(m.action==='hover')hostLight(m.path);else if(m.action==='clear')hostLight(null);else if(m.action==='focus')setFocus(m.path);
-  else if(m.action==='export'&&e.source&&DATA)e.source.postMessage({type:'growing-tree',event:'export',dataURL:exportCanvas(m.scale).toDataURL('image/png')},'*');});
+  else if(m.action==='export'&&e.source&&DATA)e.source.postMessage({type:'treespeak',event:'export',dataURL:exportCanvas(m.scale).toDataURL('image/png')},'*');});
 controls();treelist.init();if(QS.get('focus'))setFocus(QS.get('focus'));fetch('/data').then(r=>r.json()).then(receive);const es=new EventSource('/events');es.onmessage=e=>receive(JSON.parse(e.data));
 es.onerror=()=>{connlost.hidden=false;cv.classList.add('dim');};
 setInterval(paint,250);setInterval(()=>{if(DATA)aside();},1000);
