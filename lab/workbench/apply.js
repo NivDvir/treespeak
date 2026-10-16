@@ -6,7 +6,7 @@ WB.hex=v=>/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():'#888888';
 WB.rule=(k,css)=>{if(css)WB.rules[k]=css;else delete WB.rules[k];WB.sheet.textContent=Object.values(WB.rules).join('');};
 WB.queue=()=>{if(WB.raf)return;WB.raf=requestAnimationFrame(()=>{WB.raf=0;relayout();});};
 // the page's numbers are script-level let, not window properties: each one needs a named setter (2026-09-12)
-WB.globals={GOLDEN_DEG:v=>GOLDEN_DEG=v,LEAF_CAP:v=>LEAF_CAP=v,WARN_LINES:v=>WARN_LINES=v,LEAF_LEN_MIN:v=>LEAF_LEN_MIN=v,
+WB.globals={TROPISM:v=>TROPISM=v,LEAF_CAP:v=>LEAF_CAP=v,WARN_LINES:v=>WARN_LINES=v,LEAF_LEN_MIN:v=>LEAF_LEN_MIN=v,
  LEAF_LEN_MAX:v=>LEAF_LEN_MAX=v,LEAF_WID_RATIO:v=>LEAF_WID_RATIO=v,LEAF_GAP_MIN:v=>LEAF_GAP_MIN=v,LEAF_ZONE_START:v=>LEAF_ZONE_START=v,
  LEAF_ZONE_CAP:v=>LEAF_ZONE_CAP=v,PETIOLE_LEN:v=>PETIOLE_LEN=v,SCALE_SEED:v=>SCALE_SEED=v,LEN_LO:v=>LEN_LO=v,LEN_HI:v=>LEN_HI=v,
  LEN_PASSES:v=>LEN_PASSES=v,TIP_ANG:v=>TIP_ANG=v,TIP_ZONE:v=>TIP_ZONE=v,TRUNK_W:v=>TRUNK_W=v,
@@ -19,7 +19,8 @@ WB.wb={
  panelWidth:(v,d)=>{WB.rule('panel',d?'':'#treelist{max-width:'+v+'%}');},
  filetree:v=>{if(treelist.mounted!==v)treelist.toggle(v);}};
 WB.paths={
- lens:(b,len,hw,px,py)=>{b.beginPath();b.moveTo(-px,0);b.quadraticCurveTo(len*0.4,hw+py,len+px,0);b.quadraticCurveTo(len*0.4,-hw-py,-px,0);b.closePath();},
+ // the product's own blade, which follows the file's role: a header or declaration is flat-sided, a test is toothed (2026-10-08)
+ lens:(b,len,hw,px,py,g)=>leafPath(b,g,len,hw,px,py),
  ellipse:(b,len,hw,px,py)=>{b.beginPath();b.ellipse(len/2,0,len/2+px,hw+py,0,0,TAU);},
  needle:(b,len,hw,px,py)=>{const w=hw*0.5;b.beginPath();b.moveTo(-px,0);b.quadraticCurveTo(len*0.5,w+py,len+px,0);b.quadraticCurveTo(len*0.5,-w-py,-px,0);b.closePath();},
  drop:(b,len,hw,px,py)=>{const w=hw+py,L=len+px;b.beginPath();b.moveTo(L,0);b.bezierCurveTo(len*0.45,w,-px,w*0.86,-px,0);b.bezierCurveTo(-px,-w*0.86,len*0.45,-w,L,0);b.closePath();},
@@ -43,20 +44,23 @@ WB.LANG_BLADE={py:'lens',pyi:'lens',js:'drop',jsx:'drop',mjs:'drop',cjs:'drop',t
 WB.pathFor=(g,k)=>{if(WB.state.bladeBy!=='language')return WB.paths[k];const p=g.f.p,i=p.lastIndexOf('.');
  return WB.paths[WB.LANG_BLADE[i>0?p.slice(i+1).toLowerCase():'']]||WB.paths[k];};
 WB.frame=function(b,g,path){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored';
-  const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=darken(base,0.58);
+  const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=leafStroke(f,base);
   const dim=leafDim(f),w1=!authored?1:(s==='F'?0.8:1.2);
   const stale=WB.state.staleDim&&authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0;
   b.save();b.globalAlpha=stale?0.55:1;b.strokeStyle=dark;b.lineWidth=w1;
   b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();
   b.translate(g.px,g.py);b.rotate(g.ang);
-  path(b,len,halfW,0,0);
+  path(b,len,halfW,0,0,g);
   if(!dim){b.fillStyle=base;b.fill();}
   b.lineWidth=dim?w1:1;b.stroke();
   b.beginPath();b.moveTo(0,0);b.lineTo(len,0);b.lineWidth=1;b.stroke();
-  if(authored&&(f.ln||0)>WARN_LINES){path(b,len,halfW,0,0);b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}
-  if(g.hotspot&&WB.state.hotspotDashes){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;path(b,len,halfW,2,3);b.stroke();b.setLineDash([]);}
+  if(authored&&(f.ln||0)>WARN_LINES){path(b,len,halfW,0,0,g);b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}
+  if(g.hotspot&&WB.state.hotspotDashes){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;path(b,len,halfW,2,3,g);b.stroke();b.setLineDash([]);}
   b.restore();};
-WB.blades={};for(const k in WB.paths)WB.blades[k]=(b,g)=>WB.frame(b,g,WB.pathFor(g,k));
+// the product's own drawLeaf draws a known technology as its icon; the lens blade is that, untouched, so the bare bench
+// still draws the product byte for byte, and the other blades are lab shapes for the leaves alone (2026-10-08)
+const WB_DRAW_LEAF=drawLeaf;
+WB.blades={};for(const k in WB.paths)WB.blades[k]=k==='lens'?WB_DRAW_LEAF:(b,g)=>WB.frame(b,g,WB.pathFor(g,k));
 for(const r of WB_REALMS)for(const a of r.args){WB.args[a.id]=a;WB.def[a.id]=a.kind==='css'?WB.hex(''):a.def;WB.state[a.id]=WB.def[a.id];}
 WB.set=function(id,v){const a=WB.args[id];if(!a)return;
   if(a.step!==undefined)v=+v;
@@ -85,13 +89,16 @@ WB.applyRecipe=function(o){o=o||{};const wb=o.wb||{};
   const cols=(o.colors||{})[WB.theme()]||{};for(const k in cols)WB.set(k,cols[k]);
   for(const k in wb)WB.set(k,wb[k]);
   if(WB.onsync)WB.onsync();};
-leafJitter=f=>(WB.state.jitterBase+hash(f.p)*WB.state.jitterSpread)*Math.PI/180;
-fitBox=function(out,W,H){const box=bboxOf(out),s=scaleFor(box,W,H),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
+// the jitter knobs are deltas on the habit's own angle and spread, so at their defaults every habit draws as the product does (2026-10-08)
+leafJitter=f=>{const h=habitOf(f);return (h.ang+(WB.state.jitterBase-35)+hash(f.p)*(h.spread+(WB.state.jitterSpread-20)))*Math.PI/180;};
+const WB_HABIT_OF=habitOf;
+habitOf=f=>WB.state.habit==='by technology'?WB_HABIT_OF(f):HABITS[WB.state.habit];
+fitBox=function(out,W,H,s){const box=bboxOf(out),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
   const mid=(W-bw)/2,fit=WB.state.fit;
   const ox=(fit==='centre'?mid:fit==='left'?pad:Math.max(mid,W-pad-bw))-box.x0*s,oy=H-pad-box.y1*s;
   let trunk=0;for(const g of out)if(g.t!=='l')trunk=Math.max(trunk,g.lb||0);const cw=(TRUNK_W-1)/Math.sqrt(Math.max(1,trunk));
   for(const g of out){if(g.t==='l'){g.ax=g.ax*s+ox;g.ay=g.ay*s+oy;g.px=g.px*s+ox;g.py=g.py*s+oy;
-    g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*LEAF_WID_RATIO;g.r=Math.max(g.len,g.wid)/2;
+    g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*g.wr;g.r=Math.max(g.len,g.wid)/2;
     g.x=g.px+g.len/2*Math.cos(g.ang);g.y=g.py+g.len/2*Math.sin(g.ang);
   }else{g.x1=g.x1*s+ox;g.y1=g.y1*s+oy;g.x2=g.x2*s+ox;g.y2=g.y2*s+oy;g.w=1+cw*Math.sqrt(Math.max(0,g.lb));g.w2=1+cw*Math.sqrt(Math.max(0,g.lt));}}};
 drawLeaf=WB.blades.lens;

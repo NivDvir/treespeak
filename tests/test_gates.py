@@ -147,6 +147,6 @@ def test_the_eight_blades_are_registered_and_drawn():
     import gate_e
     for name in gate_e.BLADES:
         assert "'%s'" % name in registry
-        assert re.search(r"^ %s:\(b,len,hw,px,py\)=>" % name, apply, re.M), name
+        assert re.search(r"^ %s:\(b,len,hw,px,py(,g)?\)=>" % name, apply, re.M), name
     for blade in re.findall(r":'([a-z]+)'", apply.split("WB.LANG_BLADE=")[1].split(";")[0]):
         assert blade in gate_e.BLADES

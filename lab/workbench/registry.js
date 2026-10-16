@@ -4,6 +4,8 @@ const WB_REALMS = [
   {id:'corpus', label:'drawn repo', kind:'data', def:'live',
    options:['live'].concat(WB_ENTRIES.map(e=>e.name)),
    text:WB_ENTRIES.reduce((m,e)=>(m[e.name]=e.title+' · '+e.archetype,m),{live:'this repo, live'})}]},
+ {id:'habit', title:'Habit', slot:'left', args:[
+  {id:'habit', label:'habit', kind:'wb', options:['by technology','broad','needle','paired','frond','scale','droop'], def:'by technology'}]},
  {id:'leaf', title:'Leaf', slot:'left', args:[
   {id:'blade', label:'blade', kind:'fn', options:['lens','ellipse','needle','drop','oak','heart','maple','serrate'], def:'lens'},
   {id:'bladeBy', label:'blade by', kind:'wb', options:['one','language'], def:'one'},
@@ -16,7 +18,7 @@ const WB_REALMS = [
   {id:'jitterSpread', label:'jitter spread °', kind:'wb', min:0, max:60, step:1, def:20}]},
  {id:'wood', title:'Wood', slot:'left', args:[
   {id:'TRUNK_W', label:'trunk width', kind:'global', min:4, max:40, step:1, def:18},
-  {id:'GOLDEN_DEG', label:'branch angle °', kind:'global', min:90, max:180, step:0.5, def:137.507764},
+  {id:'TROPISM', label:'tropism', kind:'global', min:0, max:0.6, step:0.05, def:0.15},
   {id:'TIP_ANG', label:'tip angle °', kind:'global', min:5, max:60, step:1, def:30, to:'deg'},
   {id:'TIP_ZONE', label:'tip zone', kind:'global', min:0, max:1, step:0.05, def:0.7},
   {id:'LEN_LO', label:'strand lo', kind:'global', min:0.3, max:1, step:0.05, def:0.7},

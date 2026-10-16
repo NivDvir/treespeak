@@ -4,6 +4,7 @@
     python3 lab/ladder.py --steps 3
     python3 lab/ladder.py --recipes       one workbench recipe per step, as JSON
     python3 lab/ladder.py --write         the same, as lab/strategies/state_chroma_<k>/strategy.json
+    python3 lab/ladder.py --bark          how far apart the brand colours of the major technologies sit, in dE2000
 
 The settled table says what colour may do if it does anything at all: one hue with a magnitude,
 fixed lightness, chroma only, three to four steps at least three just-noticeable differences
@@ -29,6 +30,14 @@ accepts that cost for a three-to-four-level state read on canopy mass. What it c
 lightness variation, which the identity band rides on ("a constant hue is harmless but its
 lightness is not"). Thin limbs stay out of it: below about twenty arc minutes a field falls
 into small-field tritanopia and the chroma is not seen anyway.
+
+The bark (Niv's word, 2026-10-08, twice): a limb takes the colour of its main technology, and
+the colour is the one developers already know it by, GitHub's language colour. Six botanical
+tints were tried first and read as nothing. `--bark` reads the BRAND table from the page and
+measures the pairwise CIEDE2000 of the twelve most common technologies, as shown on the light
+theme. There is no bar to pass: the brands are given, and where two sit close the Made-of card
+names them. Pre-registered expectation: at least three of the 66 pairs fall under 8.0, the
+closest Python against TypeScript, two blues, near 5.
 """
 
 import argparse, json, math, pathlib, re
@@ -169,6 +178,53 @@ def tokens(page_text=None):
         out[theme] = {"frozen": found["frozen"], "added": found["added"]}
     return out
 
+def all_tokens(page_text=None):
+    """Every colour token per theme, from the product page's own :root lines."""
+    text = page_text if page_text is not None else PAGE.read_text(encoding="utf-8")
+    out = {}
+    for theme, rx in (("light", r"^:root\{([^}]*)\}"), ("dark", r':root\[data-theme="dark"\]\{([^}]*)\}')):
+        m = re.search(rx, text, re.M)
+        if not m:
+            raise SystemExit("tree_watch.html carries no %s :root block" % theme)
+        out[theme] = dict(re.findall(r"--([a-z-]+):(#[0-9a-fA-F]{6})", m.group(1)))
+    return out
+
+MAJOR = ("Python", "JavaScript", "TypeScript", "C", "C++", "Rust", "Go", "Java", "Kotlin", "C#", "Swift", "Ruby")
+CLOSE = 8.0
+
+def brands(page_text=None):
+    """The BRAND table as the page carries it: technology name to hex."""
+    text = page_text if page_text is not None else PAGE.read_text(encoding="utf-8")
+    m = re.search(r"const BRAND=\{(.*?)\};", text, re.S)
+    if not m:
+        raise SystemExit("tree_watch.html carries no BRAND table")
+    return {k.strip().strip("'"): v for k, v in re.findall(r"([A-Za-z#+/'. -]+?):'(#[0-9a-fA-F]{6})'", m.group(1))}
+
+def bark():
+    found = brands()
+    missing = [k for k in MAJOR if k not in found]
+    if missing:
+        raise SystemExit("the page's BRAND table lacks %s" % ", ".join(missing))
+    print("%-11s" % "" + "".join("%7s" % k[:6] for k in MAJOR))
+    pairs = []
+    for a in MAJOR:
+        row = []
+        for b in MAJOR:
+            if a == b:
+                row.append("%7s" % "-")
+            else:
+                d = distance(found[a], found[b])
+                row.append("%7.1f" % d)
+                if MAJOR.index(a) < MAJOR.index(b):
+                    pairs.append((d, a, b))
+        print("%-11s%s" % (a, "".join(row)))
+    pairs.sort()
+    close = [p for p in pairs if p[0] < CLOSE]
+    print("\n%d of %d pairs under %.1f dE2000: %s" % (len(close), len(pairs), CLOSE,
+          ", ".join("%s/%s %.1f" % (a, b, d) for d, a, b in close) or "none"))
+    print("BRAND  closest pair %s / %s at %.1f dE2000; the brands are given, and the Made-of card names them where they sit close"
+          % (pairs[0][1], pairs[0][2], pairs[0][0]))
+
 # ---------------------------------------------------------------- the ladder
 
 def ladder(frozen_hex, added_hex, steps=4):
@@ -214,7 +270,11 @@ def main():
     ap.add_argument("--steps", type=int, default=4)
     ap.add_argument("--recipes", action="store_true")
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--bark", action="store_true")
     args = ap.parse_args()
+    if args.bark:
+        bark()
+        return
     if args.steps < 3 or args.steps > 4:
         raise SystemExit("the settled table says three or four steps")
     ladders, toks = build(args.steps)

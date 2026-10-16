@@ -145,6 +145,8 @@ Everything below is measured, not asserted.
 | Quantile edges are nearly stable at scale | dropping one of 110 moves 1 of 12, where one of 22 moved 10 |
 | `relayout` was not a fixed point | fixed in 0.5.11: stagger's factors are cleared per layout; all 18 first frames unchanged |
 | The drawing is lawful under a day's work | one file added to the busiest directory moved 3% of sinatra's leaves and 0% of chi's by >2px, median 0.2 and 0.9 px, against a predicted 50% |
+| The fan of 0.5.17 turns no limb under a day's work | `lab/stability.py`, one file added to the busiest directory: limbs turned by a degree or more 0% on all six corpus repositories (the golden fan turned 11.6% of express's and 5.6% of gin's); leaves moved >2 px django 0.9%, express 0.0%, flask 7.8%, gin 15.4%, react 2.3%, requests 10.4% (golden: 1.4, 9.9, 0.0, 4.6, 0.5, 12.8); median move under 0.6 px everywhere; relayout a fixed point on every snapshot |
+| A proportional fan re-cut whole fans | the first cut, with sectors re-proportioned whenever a sibling appeared, moved 100% of express's and 87% of gin's leaves and turned 44% of gin's limbs; with places cached by key no limb turned, but gin still moved 100% by a median 35 px through the fit rescaling the drawing after the foliage repulsion re-cut two big twigs; the kept scale brought it to 15.4% |
 | Gate 0 as built is void | the control scored 17%, below a four-way guess; three design errors, all recorded |
 | Gate C as rebuilt cannot be passed by anything | 92 of 110 shape codes are singletons: H(state bin \| code) is 0.05–0.11 bits for all five channels; one structural channel at a time, `recency` keeps 1.20–1.38 of its 1.41 |
 | The chroma ladder holds with four steps | lightness fixed at the `frozen` token's, hue the `added` green's; neighbours light 19.8 / 9.7 / 7.0, dark 12.8 / 7.6 / 5.8 dE2000, floor 3.0 |
@@ -152,6 +154,13 @@ Everything below is measured, not asserted.
 | The canopy scale is the clamp floor | every corpus repository's median leaf length after `fitBox` is 8.0 px at 1280×900, q3 at most 13.7 |
 | Gate E fails at that scale, and at every scale to 34 px | closest pair 0.03 apart at 8 px; 0.15–0.18 from 20 to 34 px, against a bar of 0.25 |
 | Gate F′ is built and dry-checked, not sat | 12 pairs, substance crosses a directory in 73–100% of files; `--dry` returns VOID as pre-registered |
+| Six foliage habits are told apart on a twig at 8 px | closest pair needle against scale at 0.65 (0.59 at 16 px) with lens leaves, 0.42 (0.38) once the leaves are icons, 0.63 (0.52) once they are branded blades, bar 0.25; predicted closest broad against paired near 0.35 |
+| Six botanical bark tints read as different woods, and as nothing | closest pair 10.5 dE2000; Niv could not link any of them to any technology, and they are gone |
+| The brand colours are given, and one pair sits close | GitHub's colours for the twelve major technologies: 1 of 66 pairs under 8.0 dE2000, Python against TypeScript at 4.5; predicted at least three, with that pair the closest |
+| A file's role is told on the blade at focus scale, not at the tree's | at 34 px every role pair in every habit is at least 0.27 apart; at 16 px the needle header against source is 0.15; first run failed at both scales and the needle was widened from 0.16 to 0.22. The branded blade, at twice the half-width, clears every pair at both scales: needle header against source 0.26 at 16 px, closest at 34 px 0.36 |
+| The icons moved every canvas | 0.5.12 against 0.5.13: a broad-only grove differs in 101% of its inked pixels (every leaf is a Python icon now), requests 123%, gin 156%, the twigs re-spacing for icons as wide as they are long |
+| Rounded limbs change only the ends | 0.5.15 against 0.5.16 by `lab/pixeldiff.py` at dpr 1: requests 0.6%, gin 0.9%, express 1.0%, flask 1.1%, django 3.6%, react 4.3% of canvas pixels differ, all at segment ends and knees; predicted under 5% everywhere and no leaf moved, since `drawBase` alone changed |
+| The lens drew at half its nominal width | the quadratic's peak is half its control offset, so a leaf of `wid` was inked `wid/2` wide while the layout spaced it and the hit test caught it at `wid`; found 2026-10-08 when a brand test counted half the pixels it expected; the branded blade is drawn at the nominal width, the lens leaf of an unknown technology is left as measured |
 
 ---
 
@@ -419,6 +428,226 @@ changes, and that is a drawing change. And four of the eight are the lab's own f
 two pairs of them near-twins even at 34 px; eight that separate at 20 px can probably be
 drawn, but that would not rescue the stage at 8.
 
+**Resolved as habit, not outline (Niv's word, 2026-10-08; shipped in 0.5.13).** The outline
+needed the leaf to be readable and at 8 px it is not. What is readable at 8 px is the twig: how
+its leaves sit on it. So technology, read from the file's name alone, now decides the leaf's
+*habit* — the angle it leaves the twig at, how narrow it is, how far the petiole holds it, how
+tight the row runs, and whether leaves come in opposite pairs. Six habits: broad (Python, Ruby,
+PHP, Shell and the rest), needle (C, C++, Rust, Go), paired (Java, Kotlin, C#, Swift), frond
+(JavaScript, TypeScript, HTML, CSS), scale (JSON, YAML and config), droop (Markdown and prose).
+Length carries lines in every habit, hue stays with state, the legend names the six, and the tip
+names the technology.
+
+One thing the first measurement overturned: the 0.5.12 layout ran its two rows from the same
+station, so equal leaves already sat in opposite pairs, and "pairs for Java" would have named
+what every twig did. The alternate habits (broad, needle, droop) now start their second row half
+a step in, a zigzag against the ladder of the paired ones (paired, frond, scale — cypress scales
+are decussate pairs). That half step is the whole of what a broad-only repository sees against
+0.5.12: 13% of its inked pixels, against a prediction of "most". On the corpus the twigs re-space
+and every canvas moves (requests 106% of its inked pixels, react 154%, gin 179%).
+
+Gate E′, pre-registered: a twelve-leaf twig per habit, drawn by the product's own `placeLeaves`
+and `drawLeaf` at 8 px, all 15 pairs at least 0.25 apart by the Jaccard distance of their ink.
+Predicted: every pair clears it, the closest broad against paired near 0.35. Measured: every
+pair clears it, the closest **needle against scale at 0.65** (0.60 at 16 px; 0.61 before the
+zigzag), broad against paired at 0.77 — the prediction had the margin wrong by a factor of two
+and the pair wrong, because a row's rhythm changes a twig's ink more than a leaf's angle does.
+
+**Niv's review of the first cut, the same day: not legible.** From the whole tree he could not
+tell which limb was the C++ project, and a header and its source looked the same. Both are
+right: at 8 px a leaf's habit is a texture, not a sign, and the limbs carried nothing. Three
+additions, each a function of file names alone:
+
+- **The limb shows its main technology.** Every node tallies authored lines per technology; the
+  one with most lines gives the limb its bark tint (six tokens per theme, the product's wood
+  among them: pine red-brown for needles, grey for pairs, olive for fronds, dark brown for
+  scales, grey-green for drooping) and its form (a conifer limb fans at 0.65 of the span, a
+  frond limb at 1.2 with a slight outward tilt, a willow limb lets its branches fall by 0.35
+  rad). `lab/ladder.py --bark`, pre-registered at 8.0 dE2000 between every pair: measured
+  closest 10.5 light and 10.8 dark, the predicted pair (scale against wood) right in the dark
+  theme.
+- **The role shows on the blade.** A header or a declaration (.h, .hpp, .pyi, .d.ts, .proto
+  and kin) is a flat-sided leaf; a test (a test directory, or a test name in the language's own
+  convention) is a toothed one; a source file is the habit's whole leaf. Gate E″,
+  pre-registered at 0.25 between every role pair at 34 px, the focus scale: the first run
+  failed at both 16 and 34 px (needle header against source 0.08 at 16, needle test against
+  source 0.20 at 34, droop test 0.24 at 16); the needle ratio went from 0.16 to 0.22 and a
+  tooth got a 1.6 px floor; the second run passes at 34 px (needle pairs 0.29 and 0.27) and
+  still fails the needle header at 16 px (0.15), which the pre-registration had predicted.
+- **The tips say it in words.** A leaf's tip names its technology and role ("C/C++ header",
+  "Python test"); a limb's tip says what it is mostly made of ("mostly C++"); the legend names
+  the bark rule and the two blade marks.
+
+One stability note: a limb's dominant technology can flip when a mixed directory's balance
+tips, and the limb's fan with it. That is a reshuffle the lawfulness measurement did not cover;
+it is rare, it is deterministic, and it is recorded here rather than hidden.
+
+**Niv's review of the second cut, the same day: still not legible, and the reason is the one
+that matters.** "What I brought you was only an example of the endless languages, each with its
+own brand and its own associative links." He could not link any part of any tree to any
+technology — and he was right to ask whether I had checked, because I had measured whether the
+twigs were *distinguishable* and never whether anyone could *associate* them. A needle says
+nothing about Rust; a red-brown bark says nothing about C++. Both were codes I invented, with
+no anchor in anything a reader already carries.
+
+The anchor that exists is the technology's own brand: the colour GitHub shows beside every
+language, which every developer has seen on every repository page. So the third cut puts that
+colour where the eye lands. A limb's wood is the colour of what the limb is mostly made of
+(Python blue, Go cyan, TypeScript blue, C++ pink, Rust tan, Java brown, Ruby dark red); a
+leaf's outline is its own file's colour; the fill stays with git state, so growth still reads;
+and a "Made of" card lists the technologies with their colours and shares, for the whole tree
+or the focused limb, the way GitHub's language bar does. The colours are clamped per theme
+(the brightest brought down on white, the darkest lifted on dark). The six botanical bark
+tints are gone. The habits stay as texture and the roles as blade marks.
+
+This reverses the plan's own finding that "hue cannot name the language" (the settled table,
+2026-09-14). That finding was true of what it measured: brand hues do not separate well enough
+to identify a *repository* to a cold reader, and 0.00 bits over twelve Python packages. It was
+never about naming a technology to a reader who already knows the colours. `lab/ladder.py
+--bark` now measures the brands as given: among the twelve major technologies, 1 of 66 pairs
+sits under 8.0 dE2000, Python against TypeScript at 4.5, where the Made-of card names them;
+the prediction said at least three pairs, so the brands separate better than the plan had
+feared.
+
+**Niv's review of the third cut, the same day: "What's the problem with making leaves that look
+like Angular's icon? A rectangular leaf with the red A. Can't you combine the two worlds
+visually?"** No problem at all, and it is the answer the colour alone was circling. The fourth
+cut makes a leaf *be* the technology's icon, drawn the way the brand draws it: Angular's red
+shield with the white A, TypeScript's blue TS square, JavaScript's yellow JS, Python's blue and
+yellow pair with the two eyes, the C family's hexagons (C, C++, C#, and `.h` for a header),
+Rust's gear, Go's cyan rounded square, Java's cup with its steam, Ruby's gem, React's atom,
+Vue's V, HTML5's and CSS3's shields, Shell's `$_`, Markdown's M↓, JSON's braces — some sixty
+icons, from a table of shape, colours and letters that any technology can join in one line.
+Angular is found by its own file names (`*.component.ts`, `*.service.ts` and kin, `angular.json`)
+and React by `.jsx`/`.tsx`. An icon is as wide as it is long and stands upright on its stalk,
+so its room on the twig is its own width and the twigs re-space for it. Size is still lines.
+Git state is a ring around the icon (green added, orange modified, blue moved, red deleted), an
+untouched icon is faded, the red warn ring and the hotspot dashes follow the icon's own shape,
+a header's icon has a cut corner and a test's a tick. A technology the viewer does not know
+keeps the lens leaf. The icon's colour is also the wood of a limb mostly made of it, and the
+Made-of card draws the icons beside the shares. At the whole tree's 8 px the icons read as
+coloured shapes — a twig of red shields, a limb of blue hexagons; on focus the letters come in.
+
+Measured: Gate E′ still passes with icon twigs (closest needle against scale 0.42 at 8 px, 0.38
+at 16); against 0.5.12 a broad-only grove differs in 101% of its inked pixels and gin in 156%.
+Gate E″, the role blades, measured the lens leaf's flat side and teeth; the icon's cut corner
+and tick are not measured, and that is recorded here as a gap rather than hidden.
+
+**Niv's fourth word, the same day: this is the connection; keep going, the same but better.**
+The crowding was the first thing to measure. Icons are as wide as they are long, so far more
+twigs hit `LEAF_ZONE_CAP`; the obvious lever was the cap. Predicted: raising it from 2 to 2.5
+frees about a third of the capped strands on every corpus repository. Measured: django 1,827
+capped of 3,351 strands at 2 against 1,752 at 2.5 (−4%), react 518 against 441 (−15%), gin 3
+against 1, the small repositories unchanged. The cap is not the lever — a twig that holds
+twenty-four icons does not fit them in a quarter more length — so it stays at 2, and crowding
+is answered where the eye is instead: each icon gets a sticker's white rim (at half strength on the dark theme,
+where the dark icons of JSON, Markdown and Shell would otherwise vanish) and a soft shadow, small icons are drawn last so they sit on top, and a zoomed view of a tree under
+2,500 parts is drawn as vectors rather than a scaled bitmap, so the icons and their letters are
+crisp where they are read. With it: the two-tone shields the brands actually draw (Angular,
+HTML5, CSS3), wood tinted by the technology at 30% toward the neutral wood rather than painted
+solid, a darker edge on every limb, the warn ring thinner and closer, and the icon in the
+hover tip.
+
+**Niv's fifth word, the same day: "Can't you give these icons a more delicate shape, like
+leaves in nature, and turn them so they join the tree at the right angle?"** The fifth cut keeps
+everything the icon carried and gives it back to the leaf. A known technology's leaf is the
+product's own lens blade — a natural leaf on its petiole, turned at its habit's angle, the one
+every unknown file always had — painted in the brand's colours: a two-tone brand splits along
+the midrib (Angular's two reds, Python's blue and yellow, HTML5's and CSS3's two tones), a thin
+midrib in the mark's colour runs base to tip, and the brand's mark sits on the blade: its
+letters along the blade, flipped when the blade points left so they never read upside down, or
+its pictorial mark (Rust's gear, React's atom, Java's cup, Ruby's gem, Vue's V, Python's two
+eyes) upright at the blade's centre. Git state is the blade's outline rather than a ring; the
+warn rim and the hotspot dashes follow the blade; a header's blade is the half leaf and a test's
+the toothed one, the two shapes Gate E″ already measured, so the gap the fourth cut recorded
+closes. The brand shapes (shield, hexagon, square, gear outline) are gone from the table; it
+keeps colours, letters and marks. The twig habits keep their angles, spread, pairing and gaps,
+and the branded blade keeps its habit's width floored at the broad ratio so a glyph fits; its
+footprint is the leaf's own again, so twigs re-space back toward 0.5.12. The Made-of card and the
+tip draw the same leaf. In the whole tree the letters are below the 5.5 px threshold and the
+brand reads as colour and leaf; on focus and zoom the letters come in.
+
+Found on the way, and recorded in the settled table: the lens leaf had always been inked at
+half its nominal width. The branded blade is drawn at the nominal width, which is what the
+layout spaced and the hit test caught all along.
+
+Predicted before running: Gate E′ passes with the closest pair between 0.42 and 0.65, since the
+blades are wider than the lens and narrower than an icon; Gate E″ passes at both scales for the
+branded blade, the needle header at 16 px included. Measured: Gate E′ closest pair needle against
+scale 0.63 at 8 px, 0.52 at 16; Gate E″ on the branded blade 0.26 for the needle header at 16 px,
+0.36 the closest pair at 34 px, every pair clear.
+
+**Niv's sixth word, the same day, with the icon cut's Angular twig attached: "When the brand
+already supplies a leaf-like polygon it is associated with, as Angular's, that should be kept
+in the botanical transformation as well. The only issue with these leaves is the angle at
+which they are displayed, unrelated to their connection point to the branch."** So a brand
+may own its blade. Five do: Angular's, HTML5's and CSS3's shields, Vue's V and Ruby's gem are
+drawn as their own polygon in blade coordinates — the flat edge at the petiole, the point at
+the tip — and hang from the stalk at the habit's angle exactly as the lens blades do, which is
+the one thing the icon cut got wrong. The polygon keeps the brand's proportion (shield 0.85 of
+its length wide, V 0.9, gem 0.8) so its footprint on the twig is its own, has no midrib, splits
+its two tones the way the icon does, and its letters and marks stand as they stand on the icon,
+feet toward the point, so an A on a shield that points down-left reads as Angular's A turned
+with its leaf; when the leaf points up the letter is turned a half-turn, so it is never more
+than a quarter-turn from upright and an inverted A never reads as Vue's V. A header's shield has the cut corner and a test's the tick, as on the icon; the
+other brands keep the lens with its half leaf and teeth. The Made-of card and the tip hang the
+same polygon.
+
+Predicted: Gate E′ and Gate E″ unchanged, since neither gate's files carry a polygon brand.
+Measured: E′ 0.63 at 8 px and 0.52 at 16, E″ on the branded blade 0.26 and 0.36, as before.
+Not measured, and recorded as a gap: the polygon blades' role marks (the tick, the cut corner)
+and the polygons themselves against the lens at 8 px.
+
+**Niv's seventh word, 2026-10-09: "Much better! And the branches themselves — can't you make
+them with slightly rounder corners, or a bit less sharp?"** Every limb segment was a tapered
+quad with square ends, so a child leaving its parent left a notch on one side and a sharp
+wedge on the other, and every tip was a cut end. Now a segment is a tapered capsule: a
+semicircle of the base width at the base and of the tip width at the tip, so a child's rounded
+base sits in its parent's rounded tip and every joint is a smooth knee, and the trunk's foot
+and every twig's end are rounded. Because the wood is translucent (38% unless the limb is
+hot), the overlaps at the knees would darken, so the wood of one colour and one alpha is
+filled in a single pass and overlaps count once; the darker edge line stays on the two sides
+of a limb and not around its ends, so a knee shows no ring. The layout is untouched: not one
+leaf or joint moves. Predicted: under 5% of canvas pixels differ on every corpus repository,
+all at ends and knees. Measured by `lab/pixeldiff.py`: requests 0.6%, gin 0.9%, express 1.0%,
+flask 1.1%, django 3.6%, react 4.3%.
+
+**Niv's eighth word, 2026-10-09: "Try to improve the mathematics of how the tree spreads in
+space."** The old fan gave every child of a directory a slot on a golden-angle sequence
+across the spread, regardless of its size, and the biggest child always took the fan's edge,
+so a chain of single directories (`src/app/...`) turned by half the spread at every level and
+curled into a spiral, and a huge subtree got the room of a tiny one. The fan of 0.5.17 is a
+leader and sectors: children are ordered by lines, the heaviest continues the parent's line,
+the rest alternate to either side by rank, and each takes a sector of the spread proportional
+to the square root of its file count. A single child goes straight. A mild tropism pulls
+every limb a sixth of the way toward up, so deep side limbs do not droop below the
+horizontal. The spread per depth (150°, 90°, 60°, times the habit's fan) and the outward tilt
+of fronds and drooping foliage are unchanged.
+
+The stability ruling of 2026-09-15 is the constraint, and this cut was measured against it
+three times before it held, all recorded in `lab/stability.py`'s docstring. The first
+proportional fan re-proportioned every sector whenever a sibling appeared, and the leader
+could change hands: one new file moved 100% of express's leaves and 87% of gin's. So each
+child's place in the fan is now cached by key beside the order, a known child keeps its place
+until the directory's lines change by a tenth, and a newcomer takes the fan's outer edge on
+the side with fewer children; group keys are `ext:index` always, so a new extension in a
+directory of one extension renames nothing. With that no limb turned anywhere, but gin still
+moved 100% by a median 35 px, and not through the fan: the newcomer's foliage changed the
+order in which the repulsion settles the two big `go` twigs, one grew, and the fit shrank the
+whole drawing by 7%. So the scale is kept between layouts: the fit is computed afresh every
+time, the drawing is placed at 92% of it, and the previous scale is kept while the drawing
+still fits and is not under 78% of the fit. The fixed point holds because the fit never reads
+the kept scale. Measured against the golden fan's baseline, by the same tool on the same
+day: no limb turns on any corpus repository (the golden fan turned 11.6% of express's and
+5.6% of gin's); leaves moved more than 2 px django 0.9% (was 1.4), express 0.0% (9.9), flask
+7.8% (0.0), gin 15.4% (4.6), react 2.3% (0.5), requests 10.4% (12.8), the median move under
+0.6 px everywhere. Gin's and flask's shares are the newcomer twig and the neighbours the
+repulsion re-settles, not a rescale; they are recorded as they are.
+
+The habit and the blade are a function of
+the file's name, so the lawfulness precondition stands: the same file sits the same way today
+and tomorrow.
+
 ### Stage F′ — the scrambled control (five minutes, after real exposure)
 
 The old Stage F was a masked 12-AFC: pick which repository this plant is. It tested naming.
@@ -504,7 +733,8 @@ when the output is identical to the pixel (his ruling, 2026-09-13).
 - `python3 lab/gate0.py --dry` — the harness itself, before any human sits it.
 - `lab/channels.py --gatec`, `lab/ladder.py`, `lab/gate_d.py` — no browser; after any channel,
   token or rule change.
-- `lab/gate_e.py`, and `--scan` — the blades against the corpus's canopy scale.
+- `lab/gate_e.py`, and `--scan` — the blades against the corpus's canopy scale; `--habits` — the six
+  foliage habits on a twig, after any change to `HABITS` or `placeLeaves`.
 - `python3 lab/gate_f.py --dry` — the scrambled control's harness, before any human sits it.
 - Gates 0 and A through F above, in order. Any change under `plugin/` also needs a version bump in
   `plugin/.claude-plugin/plugin.json`.

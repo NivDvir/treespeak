@@ -5,6 +5,31 @@ growing plant — directories as branches, files as leaves sized by written line
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
 
+A leaf wears its technology's brand: a natural leaf on its stalk, turned at its habit's angle,
+painted in the brand's colours with the brand's mark along the blade — Angular's red leaf with
+the white A, TypeScript's blue TS, JavaScript's yellow JS, Python's blue-and-yellow leaf with the
+two eyes, the C family's blues, Rust's gear, Go's cyan, Java's cup, Ruby's gem, React's atom,
+Vue's V, and some sixty more; a file of a technology the viewer does not know is the plain lens
+leaf. A brand that already has a leaf-like shape of its own keeps it, hung from the stalk by its
+flat edge and turned with the twig like every other leaf: Angular's, HTML5's and CSS3's shields,
+Vue's V, Ruby's gem. Size is still lines. The wood itself ends in rounded caps, so every joint is
+a smooth knee rather than a notch. Git state is the leaf's outline (green added, orange modified, blue
+moved, red deleted) and an untouched leaf is faded, so growth still reads. A limb's wood takes
+the brand colour of what the limb is mostly made of, so an Angular app is a red tree with a blue
+Python limb before any name is read, and a "Made of" card draws each technology's leaf beside its
+share, for the whole tree or the focused limb. Within a technology a file's role shapes the blade:
+a header or a declaration is a half leaf, a test has a toothed edge. Each technology family also
+keeps a twig habit (needles for the C family, pairs for the Java family, fronds for the web,
+scales for config, drooping for prose, broad for scripting). Hover a leaf and the tip shows its
+leaf and names its technology and role; hover a limb and it says what the limb is mostly made of.
+Zoom in and a tree under 2,500 parts is redrawn as vectors, so the leaves and their letters stay
+crisp. A directory's children fan out as a leader and sectors: the heaviest continues the
+parent's line, the rest alternate to either side by rank, each with room proportional to the
+square root of its file count, so a chain of single directories goes straight and a big subtree
+gets a big sector. A day's work turns no limb: each child's place is kept until the directory
+grows by a tenth, a newcomer takes the fan's edge, and the drawing keeps its scale while it
+still fits.
+
 On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with
 a mouse. A tap on empty ground clears. The tip stays inside the drawing box on every side.
