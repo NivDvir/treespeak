@@ -1,15 +1,15 @@
-"""MCP tools that start, stop, inspect, read and export the growing-tree viewer."""
+"""MCP tools that start, stop, inspect, read and export the Treespeak viewer."""
 import json, logging, os, signal, socket, struct, subprocess, sys, time
 import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from growing_tree import Config, Tree, state_dir
+from treespeak import Config, Tree, state_dir
 import tree_watch
 from mcp.server.fastmcp import FastMCP
 
 logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
-mcp = FastMCP("growing-tree")
+mcp = FastMCP("treespeak")
 WATCH = str(Path(__file__).parent / "tree_watch.py")
 TREES = {}
 
@@ -182,7 +182,7 @@ def tree_export(repo: str | None = None, path: str | None = None, width: int = 1
         return repo
     if not tree_watch.find_browser():
         return {"error": tree_watch.NO_BROWSER,
-                "hint": "install Chrome or Chromium, or set GROWING_TREE_BROWSER to its binary"}
+                "hint": "install Chrome or Chromium, or set TREESPEAK_BROWSER to its binary"}
     standing = status_of(repo)
     data = probe(standing["port"]) if standing["running"] else None
     if data is None:
