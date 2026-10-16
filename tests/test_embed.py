@@ -36,7 +36,7 @@ def png_size(data):
     return list(struct.unpack(">II", data[16:24]))
 
 def test_bare_hides_the_chrome_and_clears_the_background(browser, tmp_path):  # noqa: F811
-    ctx, pg, errs = opened(browser, page_at(tmp_path), "?bare=1", init="localStorage.setItem('gt.treelist','1')")
+    ctx, pg, errs = opened(browser, page_at(tmp_path), "?bare=1", init="localStorage.setItem('treespeak.treelist','1')")
     shown = pg.evaluate("sels => sels.filter(s => document.querySelector(s).getClientRects().length > 0)", CHROME)
     mounted = pg.evaluate("() => !!document.getElementById('treelist')")
     backs = pg.evaluate("() => [document.documentElement, document.body, cv].map(e => getComputedStyle(e).backgroundColor)")
@@ -47,7 +47,7 @@ def test_bare_hides_the_chrome_and_clears_the_background(browser, tmp_path):  # 
     assert backs == [CLEAR] * 3
 
 def test_the_file_list_still_mounts_from_storage_without_bare(browser, tmp_path):  # noqa: F811
-    ctx, pg, errs = opened(browser, page_at(tmp_path), init="localStorage.setItem('gt.treelist','1')")
+    ctx, pg, errs = opened(browser, page_at(tmp_path), init="localStorage.setItem('treespeak.treelist','1')")
     mounted = pg.evaluate("() => !!document.getElementById('treelist')")
     ctx.close()
     assert not errs and mounted
@@ -83,7 +83,7 @@ def test_theme_and_focus_come_from_the_query(browser, tmp_path):  # noqa: F811
 def test_an_inbound_message_lights_clears_and_focuses(browser, tmp_path):  # noqa: F811
     ctx, pg, errs = opened(browser, page_at(tmp_path), "?bare=1")
     leaf = pg.evaluate("() => HITS.find(g => g.t === 'l').p")
-    post = "m => window.postMessage(Object.assign({type: 'growing-tree'}, m), '*')"
+    post = "m => window.postMessage(Object.assign({type: 'treespeak'}, m), '*')"
     pg.evaluate(post, {"action": "hover", "path": leaf})
     pg.wait_for_function("p => HOVER && HOVER.p === p", arg=leaf)
     lit = pg.evaluate("() => [tip.style.display, tip.querySelector('.name').textContent]")
@@ -100,7 +100,7 @@ def test_an_inbound_message_lights_clears_and_focuses(browser, tmp_path):  # noq
 def test_the_bridge_talks_to_a_parent_frame(browser, tmp_path):  # noqa: F811
     inner = page_at(tmp_path)
     host = tmp_path / "host.html"
-    host.write_text('<!doctype html><script>window.got=[];addEventListener("message",e=>{if(e.data&&e.data.type==="growing-tree")'
+    host.write_text('<!doctype html><script>window.got=[];addEventListener("message",e=>{if(e.data&&e.data.type==="treespeak")'
                     'got.push(e.data);});</script><iframe id="f" src="%s?bare=1" style="width:900px;height:600px;border:0"></iframe>'
                     % inner.as_uri(), encoding="utf-8")
     ctx = browser.new_context(viewport={"width": 1000, "height": 700})
@@ -112,7 +112,7 @@ def test_the_bridge_talks_to_a_parent_frame(browser, tmp_path):  # noqa: F811
     frame = pg.frames[1]
     leaf = frame.evaluate("() => HITS.find(g => g.t === 'l').p")
     twig = frame.evaluate("() => (HITS.find(g => g.t === 'b' && g.p) || {}).p")
-    tell = "m => document.getElementById('f').contentWindow.postMessage(Object.assign({type: 'growing-tree'}, m), '*')"
+    tell = "m => document.getElementById('f').contentWindow.postMessage(Object.assign({type: 'treespeak'}, m), '*')"
     pg.evaluate(tell, {"action": "hover", "path": leaf})
     pg.wait_for_function("p => got.some(m => m.event === 'hover' && m.path === p)", arg=leaf)
     pg.evaluate(tell, {"action": "hover", "path": twig})
@@ -125,7 +125,7 @@ def test_the_bridge_talks_to_a_parent_frame(browser, tmp_path):  # noqa: F811
     ctx.close()
     assert not errs, errs
     ready = [m for m in got if m["event"] == "ready"]
-    assert ready == [{"type": "growing-tree", "event": "ready", "name": SNAP["name"], "tracked": SNAP["tracked"]}]
+    assert ready == [{"type": "treespeak", "event": "ready", "name": SNAP["name"], "tracked": SNAP["tracked"]}]
     hovers = [(m["path"], m["kind"]) for m in got if m["event"] == "hover"]
     assert hovers[:2] == [(leaf, "leaf"), (twig, "branch")]
     shot = [m for m in got if m["event"] == "export"][0]["dataURL"]

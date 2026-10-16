@@ -22,7 +22,7 @@ TARGETS = """(()=>{cv.scrollIntoView({block:'center'});const r=cv.getBoundingCli
          west:on(ls[0].x,ls[0].y),east:on(ls[ls.length-1].x,ls[ls.length-1].y)};})()"""
 
 def snapshot():
-    from growing_tree import Config, Tree
+    from treespeak import Config, Tree
     return Tree(Config.load(str(ROOT), None, None, None)).snapshot()
 
 def touched(browser, tmp_path, page, name):  # noqa: F811

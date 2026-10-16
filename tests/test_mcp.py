@@ -6,7 +6,7 @@ import pytest
 
 SERVER = Path(__file__).resolve().parents[1] / "plugin" / "server" / "tree_mcp.py"
 WATCH = Path(__file__).resolve().parents[1] / "plugin" / "server" / "tree_watch.py"
-VENV = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".the-growing-tree" / "venv" / "bin" / "python"
+VENV = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".treespeak" / "venv" / "bin" / "python"
 PORT = 8784
 EXTERNAL_PORT = 8786
 
@@ -92,7 +92,7 @@ asyncio.run(main())
 def external(make_repo, tmp_path):
     repo = make_repo("sapling-ext")
     repo.write("src/app.py", "line\n" * 5)
-    repo.write(".growing-tree.json", json.dumps({"port": EXTERNAL_PORT}))
+    repo.write(".treespeak.json", json.dumps({"port": EXTERNAL_PORT}))
     repo.commit("planted", "2026-09-01 10:00")
     viewer = subprocess.Popen([sys.executable, str(WATCH), "--repo", str(repo.path.resolve()),
                                "--port", str(EXTERNAL_PORT)],

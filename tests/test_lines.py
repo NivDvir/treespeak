@@ -1,4 +1,4 @@
-from growing_tree import count_lines
+from treespeak import count_lines
 
 def test_empty_is_no_lines():
     assert count_lines(b"") == 0

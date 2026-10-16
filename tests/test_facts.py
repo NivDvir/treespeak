@@ -1,7 +1,7 @@
 import os
 
 import pytest
-from growing_tree import Config, Tree
+from treespeak import Config, Tree
 
 START = "2026-09-05 17:40"
 

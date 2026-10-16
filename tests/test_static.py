@@ -2,7 +2,7 @@ import json, re, subprocess, sys
 from pathlib import Path
 
 import pytest
-from growing_tree import Config, Tree
+from treespeak import Config, Tree
 import tree_watch
 
 @pytest.fixture

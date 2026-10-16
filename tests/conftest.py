@@ -60,8 +60,8 @@ RETICLE_RULES = {
 
 @pytest.fixture
 def reticle_config(make_repo):
-    from growing_tree import Config
+    from treespeak import Config
     repo = make_repo("reticle-access")
-    repo.write(".growing-tree.json", json.dumps(RETICLE_RULES))
+    repo.write(".treespeak.json", json.dumps(RETICLE_RULES))
     repo.commit("seed", "2026-09-01 10:00")
     return Config.load(str(repo.path))
