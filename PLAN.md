@@ -59,6 +59,10 @@ precisely the thing the chess effect is *not* about — but being lawful enough 
 so that an anomaly in it is felt. Sections A to E of the knowledge base measure the first.
 Nothing collected before 2026-09-15 measured the second.
 
+Zheng and Meister's review (KNOWLEDGE_BASE G6, added 2026-10-16) puts the number on it: about
+ten bits per second, whatever the task. The drawing cannot raise the rate; it can only change
+the unit the rate is spent on.
+
 ### What the vision rests on now that Gate A has failed
 
 Three claims survived the adversarial review, and none of them needs change to beat structure:

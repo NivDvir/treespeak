@@ -385,3 +385,26 @@ Three things follow for the design, and they are sharper than anything in A-D:
 3. **What the drawing must carry is the configuration, not the datum.** A1's ranking still
    governs any quantity a reader must *compare*. It says nothing about whether a whole shape can
    be held in mind, which is the claim here.
+
+### G6. The reader's throughput is about ten bits per second, whatever the task
+**Claim:** Measured across very different tasks — typing, speech, reading, memory sport,
+blindfolded speed-cubing, video-game play — the information rate of human behaviour comes out
+near 10 bits per second, against a sensory inflow the authors put near 10^9 bits per second.
+They argue that the "outer" sensory brain is massively parallel while the "inner" brain that
+decides what to do is serial, and that this is why thought feels slow and single-threaded.
+**Evidence:** THEORY. A review and an argument built on measurements it compiles from others'
+experiments; it runs no new study.
+**Source:** Zheng, J. & Meister, M., "The Unbearable Slowness of Being: Why do we live at
+10 bits/s?", *Neuron* 113(2), 2025, 192-204. https://doi.org/10.1016/j.neuron.2024.11.008
+Preprint: https://arxiv.org/abs/2408.10234
+**Why it matters here:** the budget is fixed and small. Code written by an assistant arrives
+faster than ten bits per second can read it line by line, and no display raises the rate. What a
+display can change is the unit the rate is spent on: G1-G3 say a trained reader spends it on
+configurations, not on pieces, so a chunk read at ten bits per second covers far more code than
+a line does. That is the whole case for a lawful drawing, and it names the limit of the bet:
+nothing here shows a drawing is a better unit than text, only that the unit, not the rate, is
+what is open to design. It is also the measured fact behind the line the project is named for
+(CLAUDE.md, ruling of 2026-10-16): the human at bits per second is the tree.
+**What it does not establish:** the paper is about behaviour and decision, not about reading
+pictures or code, and the figure is a review's estimate across tasks, not a measurement on
+programmers.
