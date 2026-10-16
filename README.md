@@ -130,6 +130,12 @@ same. Both need a Chrome or Chromium on the machine; none is bundled. They look 
 `google-chrome`, `google-chrome-stable`, `chromium` and `chromium-browser` on the PATH. Without one,
 `--png` exits with status 2 and `tree_export` returns an error; the page's button still works.
 
+Both draw a snapshot, not the live page. The live page keeps an event stream open, and
+headless Chrome's virtual clock waits on any open fetch, so a screenshot of it would never be
+taken; the export serves the snapshot page, without the stream, on a free loopback port for the
+length of the shot. When a viewer already runs, `tree_export` draws what that viewer last served.
+The window is passed to Chrome as `--window-size=W,H`: Chrome misreads the `WxH` form.
+
 ## `.growing-tree.json` at a repository's root
 
 | Key | Default | Meaning |
