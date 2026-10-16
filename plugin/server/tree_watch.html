@@ -15,9 +15,11 @@ nav.crumb{margin:0 0 8px;font-size:13px;color:var(--muted)} nav.crumb button{fon
 aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:12px} .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px} .card h2{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600} .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px} .kv canvas.mini{width:20px;height:20px;vertical-align:-5px;margin-right:4px} .kv b{font-weight:600}
 .recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px} .recent li{display:flex;gap:6px;align-items:baseline;font-size:12px} .recent button{font:inherit;border:none;background:none;color:var(--ink);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0;flex:1} .recent button:hover{text-decoration:underline} .recent .age{color:var(--muted);font-size:11px;flex:none}
 .ctl{display:flex;flex-wrap:wrap;gap:6px} button.pill{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px} button.pill[aria-pressed="false"]{opacity:.45} .sw{width:9px;height:9px;border-radius:50%;display:inline-block} .foot{color:var(--muted);font-size:11.5px;margin-top:16px}
+.zoomctl button[data-x]{font:600 8.5px/1 sans-serif}
+html.bare,html.bare body{background:transparent} html.bare .wrap{max-width:none;padding:0} html.bare header,html.bare .crumbrow,html.bare .treestats,html.bare .connlost,html.bare aside,html.bare .foot,html.bare .zoomctl{display:none} html.bare .layout{display:block} html.bare #cv{height:100vh;background:transparent;border:none;border-radius:0}
 </style>
 <div class="wrap"><header><h1 id="title"></h1><span class="sub" id="stamp"></span></header>
-<div class="layout"><div><div class="crumbrow"><nav class="crumb" id="crumb"></nav><button id="treelist-toggle" class="pill" aria-pressed="false">file tree</button></div><div class="treestats" id="treestats"></div><div class="connlost" id="connlost" hidden>connection lost, retrying</div><div class="cvwrap"><canvas id="cv" tabindex="0"></canvas><div class="zoomctl" id="zoomctl"><button aria-label="zoom in" data-z="in">+</button><button aria-label="zoom out" data-z="out">&minus;</button><button aria-label="fit" data-z="fit">&#8862;</button></div></div></div>
+<div class="layout"><div><div class="crumbrow"><nav class="crumb" id="crumb"></nav><button id="treelist-toggle" class="pill" aria-pressed="false">file tree</button></div><div class="treestats" id="treestats"></div><div class="connlost" id="connlost" hidden>connection lost, retrying</div><div class="cvwrap"><canvas id="cv" tabindex="0"></canvas><div class="zoomctl" id="zoomctl"><button aria-label="zoom in" data-z="in">+</button><button aria-label="zoom out" data-z="out">&minus;</button><button aria-label="fit" data-z="fit">&#8862;</button><button aria-label="download PNG" data-x="png">PNG</button></div></div></div>
 <aside><div class="card"><h2>Counts</h2><div class="kv" id="counts"></div></div><div class="card"><h2>Since start</h2><div class="kv" id="since"></div></div><div class="card"><h2>Last 60 s</h2><ul class="recent" id="recent"></ul></div><div class="card"><h2>Show</h2><div class="ctl" id="ctl"></div><div class="legend-note" id="legendnote"></div></div><div class="card"><h2>Made of</h2><div class="kv" id="madeof"></div></div></aside></div>
 <div class="foot">Hover a leaf, branch or twig for its name. Click a branch or twig to zoom in, Escape to go up. The file tree button lists the same files beside the drawing; hover either side.</div></div>
 <div class="tip" id="tip"></div>
@@ -28,6 +30,9 @@ const LEAF_LEN_MIN=8,LEAF_LEN_MAX=34,LEAF_WID_RATIO=0.42,LEAF_GAP_MIN=3,LEAF_ZON
 const LEN_LO=0.7,LEN_HI=1.4,LEN_PASSES=4,TIP_ANG=30*Math.PI/180,TIP_ZONE=0.7,TRUNK_W=18,TAP_DRIFT=18,TAP_REACH=12;
 let DATA=null,OFFSET=0,FOCUS=null,SCALE_KEPT=0,HITS=[],BASE=null,HOVER=null,TREE=null,HIT_AT=new Map(),TWIG_OF=new Map(),FILE_AT=new Map(),TABI=-1,CC={},VIEW={s:1,x:0,y:0},DPR=1,W=0,H=0,drag=null,pts=new Map(),pinchD=0,pinchS=1,wasDrag=false,LCACHE=new Map(),LENF=new Map(),COUNTL=false,LSTAT={hit:0,total:0},WRITTEN=true,CAPCOUNT=0;window.__view=VIEW;
 const cv=document.getElementById('cv'),X=cv.getContext('2d'),tip=document.getElementById('tip'),connlost=document.getElementById('connlost'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const QS=new URLSearchParams(location.search),BARE=QS.get('bare')==='1';if(BARE)document.documentElement.classList.add('bare');if(/^(light|dark)$/.test(QS.get('theme')||''))document.documentElement.dataset.theme=QS.get('theme');
+const HOST=(h=>{if(!h)return null;try{return new URL(h).origin;}catch(e){return h==='null'?'null':null;}})(QS.get('host')),HOST_TO=HOST==='null'?'*':HOST;
+const toHost=m=>{if(HOST&&window.parent!==window)window.parent.postMessage(Object.assign({type:'growing-tree'},m),HOST_TO);};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nowSrv=()=>Date.now()/1000-OFFSET,cssv=k=>getComputedStyle(document.body).getPropertyValue('--'+k).trim(),TAU=Math.PI*2;
 const age=f=>(f.s==='D'||!f.mt)?1e9:Math.max(0,nowSrv()-f.mt);
@@ -399,7 +404,7 @@ function madeOf(){const node=(TREE&&sub(TREE,FOCUS))||TREE;if(!node)return;const
   box.innerHTML=rows.map(k=>'<span><canvas class="mini" width="40" height="40" data-tech="'+esc(k)+'"></canvas>'+esc(k)+'</span><b>'+Math.round(100*tl[k]/total)+'%</b>').join('')||'<span>nothing authored yet</span><b></b>';
   for(const c of box.querySelectorAll('canvas.mini')){const k=c.dataset.tech,x=c.getContext('2d');x.setTransform(2,0,0,2,0,0);
     if(BADGE[k])drawBrandMini(x,BADGE[k],20);else{x.setTransform(2,0,0,2,10,10);x.fillStyle=brandOf(k)||'#888';x.beginPath();x.arc(0,0,4.5,0,TAU);x.fill();}}}
-function setFocus(p){FOCUS=p||null;TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();SCALE_KEPT=0;relayout();}
+function setFocus(p){const was=FOCUS;FOCUS=p||null;if(FOCUS!==was)toHost({event:'focus',path:FOCUS});TABI=-1;hover(null);VIEW.s=1;VIEW.x=0;VIEW.y=0;LCACHE=new Map();SCALE_KEPT=0;relayout();}
 const ZOOM_MIN=0.5,ZOOM_MAX=8,ZOOM_STEP=1.25;
 function zoomTo(ns,sx,sy){ns=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,ns));const s0=VIEW.s;VIEW.x=sx-(sx-VIEW.x)/s0*ns;VIEW.y=sy-(sy-VIEW.y)/s0*ns;VIEW.s=ns;paint();}
 function zoomBy(f,sx,sy){zoomTo(VIEW.s*f,sx,sy);}
@@ -421,6 +426,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientR
 cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect();if(!hitTest(e.clientX-r.left,e.clientY-r.top))resetView();});
 cv.addEventListener('click',()=>{if(wasDrag){wasDrag=false;return;}if(HOVER&&HOVER.t!=='l')setFocus(HOVER.p);});
 document.getElementById('zoomctl').addEventListener('click',e=>{const b=e.target.closest('button[data-z]');if(!b)return;if(b.dataset.z==='in')zoomBy(ZOOM_STEP,W/2,H/2);else if(b.dataset.z==='out')zoomBy(1/ZOOM_STEP,W/2,H/2);else resetView();});
+document.querySelector('#zoomctl [data-x="png"]').addEventListener('click',()=>{if(DATA)exportCanvas(QS.get('scale')).toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=DATA.name+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},'image/png');});
 document.addEventListener('click',e=>{const b=e.target.closest('nav.crumb [data-p], .recent [data-p]');if(b)setFocus(b.dataset.p);});
 addEventListener('keydown',e=>{if(e.key==='Escape'){setFocus(FOCUS?dirOf(FOCUS):null);}
   else if(e.key==='Tab'){const bs=HITS.filter(g=>g.t==='b'||g.t==='g');if(!bs.length)return;e.preventDefault();TABI=(TABI+(e.shiftKey?-1:1)+bs.length)%bs.length;const a=anchorOf(bs[TABI]);hover(bs[TABI],a.x,a.y);}
@@ -434,9 +440,10 @@ function anchorOf(g){const r=cv.getBoundingClientRect(),x=g.t==='l'?g.x:(g.x1+g.
 let COARSE=false,TAPFROM=null,TAPOWN=false;
 const sameHit=(a,b)=>!!a&&!!b&&(a.t==='l'?b.t==='l'&&a.f.p===b.f.p:a.p===b.p);
 // touch has no leaving the element: the lift fires pointerleave, and its hover(null) wiped the tap (2026-09-12)
-function hover(g,px,py){if(g===null&&COARSE&&!TAPOWN)return;HOVER=g;showTip(g,px,py);paint();treelist.mark(g);}
+let TOLD='null|null';
+function hover(g,px,py){if(g===null&&COARSE&&!TAPOWN)return;HOVER=g;const kind=g?(g.t==='l'?'leaf':g.t==='g'?'twig':'branch'):null,told=kind+'|'+(g?g.p:null);if(told!==TOLD){TOLD=told;toHost({event:'hover',path:g?g.p:null,kind});}showTip(g,px,py);paint();treelist.mark(g);}
 const treelist={el:null,mounted:false,expanded:new Set(['']),last:null,
-  init(){document.getElementById('treelist-toggle').addEventListener('click',()=>this.toggle(!this.mounted));let on=false;try{on=localStorage.getItem('gt.treelist')==='1';}catch(e){}if(on)this.toggle(true);},
+  init(){document.getElementById('treelist-toggle').addEventListener('click',()=>this.toggle(!this.mounted));let on=false;try{on=localStorage.getItem('gt.treelist')==='1';}catch(e){}if(on&&!BARE)this.toggle(true);},
   toggle(on){if(on)this.mount();else this.unmount();document.getElementById('treelist-toggle').setAttribute('aria-pressed',String(this.mounted));try{localStorage.setItem('gt.treelist',this.mounted?'1':'0');}catch(e){}},
   mount(){if(this.mounted)return;const wrap=document.querySelector('.cvwrap');this.el=document.createElement('nav');this.el.id='treelist';this.el.setAttribute('aria-label','file tree');this.bind();wrap.insertBefore(this.el,wrap.firstChild);wrap.classList.add('listing');this.mounted=true;this.render();relayout();},
   unmount(){if(!this.mounted)return;this.el.closest('.cvwrap').classList.remove('listing');this.el.remove();this.el=null;this.last=null;this.mounted=false;relayout();},
@@ -478,8 +485,18 @@ function receive(d){connlost.hidden=true;cv.classList.remove('dim');DATA=d;
   if(d.cfg){LEAF_CAP=d.cfg.leaf_cap||LEAF_CAP;WARN_LINES=d.cfg.warn_lines||WARN_LINES;}
   document.title=d.name+' tree';document.getElementById('title').textContent=d.name+' · the tree, growing';
   document.getElementById('legendnote').innerHTML='red rim = over '+WARN_LINES+' lines<br>orange dashes = hotspot, changed often and large<br>'+habitLegend();
-  OFFSET=Date.now()/1000-d.generated;relayout();aside();}
-controls();treelist.init();fetch('/data').then(r=>r.json()).then(receive);const es=new EventSource('/events');es.onmessage=e=>receive(JSON.parse(e.data));
+  OFFSET=Date.now()/1000-d.generated;relayout();aside();
+  if(!document.documentElement.dataset.ready){document.documentElement.dataset.ready='1';toHost({event:'ready',name:d.name,tracked:d.tracked});}}
+// the export swaps the backing store and the base for one synchronous pass, so no frame shows it; toBlob copies the bitmap before it returns (2026-10-16)
+function exportCanvas(scale){const s=+scale>0?+scale:(devicePixelRatio||1),dpr=DPR,base=BASE,hov=HOVER;HOVER=null;DPR=s;cv.width=W*s;cv.height=H*s;
+  if(base){BASE=document.createElement('canvas');BASE.width=W*s;BASE.height=H*s;const b=BASE.getContext('2d');b.setTransform(s,0,0,s,0,0);drawBase(b);}paint();
+  const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const o=out.getContext('2d');if(!BARE){o.fillStyle=cssv('surface');o.fillRect(0,0,out.width,out.height);}o.drawImage(cv,0,0);
+  DPR=dpr;BASE=base;HOVER=hov;cv.width=W*dpr;cv.height=H*dpr;paint();return out;}
+function hostLight(path){const g=path==null?null:HIT_AT.get(path)||TWIG_OF.get(path)||null;if(g){const a=anchorOf(g);hover(g,a.x,a.y);}else{TAPOWN=true;hover(null);TAPOWN=false;}}
+addEventListener('message',e=>{const m=e.data;if(!HOST||e.origin!==HOST||!m||m.type!=='growing-tree'||!m.action)return;
+  if(m.action==='hover')hostLight(m.path);else if(m.action==='clear')hostLight(null);else if(m.action==='focus')setFocus(m.path);
+  else if(m.action==='export'&&e.source&&DATA)e.source.postMessage({type:'growing-tree',event:'export',dataURL:exportCanvas(m.scale).toDataURL('image/png')},HOST_TO);});
+controls();treelist.init();if(QS.get('focus'))setFocus(QS.get('focus'));fetch('/data').then(r=>r.json()).then(receive);const es=new EventSource('/events');es.onmessage=e=>receive(JSON.parse(e.data));
 es.onerror=()=>{connlost.hidden=false;cv.classList.add('dim');};
 setInterval(paint,250);setInterval(()=>{if(DATA)aside();},1000);
 </script>

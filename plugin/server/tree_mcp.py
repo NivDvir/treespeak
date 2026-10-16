@@ -1,10 +1,11 @@
-"""MCP tools that start, stop, inspect and read the growing-tree viewer."""
-import json, logging, os, signal, socket, subprocess, sys, time
+"""MCP tools that start, stop, inspect, read and export the growing-tree viewer."""
+import json, logging, os, signal, socket, struct, subprocess, sys, time
 import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from growing_tree import Config, Tree, state_dir
+import tree_watch
 from mcp.server.fastmcp import FastMCP
 
 logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
@@ -171,6 +172,33 @@ def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = Fal
     if files:
         out["files"] = snap["files"]
     return out
+
+@mcp.tool()
+def tree_export(repo: str | None = None, path: str | None = None, width: int = 1600, height: int = 1000,
+                scale: int = 2, theme: str | None = None, focus: str | None = None) -> dict:
+    """Write the drawing to a PNG file through a headless Chrome on this machine; by default under the repo's state dir."""
+    repo = resolve_repo(repo)
+    if isinstance(repo, dict):
+        return repo
+    if not tree_watch.find_browser():
+        return {"error": tree_watch.NO_BROWSER,
+                "hint": "install Chrome or Chromium, or set GROWING_TREE_BROWSER to its binary"}
+    standing = status_of(repo)
+    data = probe(standing["port"]) if standing["running"] else None
+    if data is None:
+        tree = TREES.get(repo)
+        if tree is None:
+            tree = TREES[repo] = Tree(Config.load(repo))
+        data = tree.snapshot()
+    out = os.path.abspath(path or os.path.join(state_dir(repo), "tree.png"))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    failed = tree_watch.export_png(data, out, width, height, scale, theme, focus)
+    if failed:
+        return {"error": failed, "hint": "the page's PNG button exports the same drawing from a browser"}
+    with open(out, "rb") as fh:
+        head = fh.read(24)
+    w, h = struct.unpack(">II", head[16:24])
+    return {"path": out, "width": w, "height": h, "bytes": os.path.getsize(out)}
 
 if __name__ == "__main__":
     mcp.run()

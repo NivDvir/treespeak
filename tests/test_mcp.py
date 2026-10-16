@@ -51,8 +51,8 @@ def run(make_repo, tmp_path):
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout.strip().splitlines()[-1])
 
-def test_the_server_offers_the_four_tools(run):
-    assert run["tools"] == ["tree_snapshot", "tree_start", "tree_status", "tree_stop"]
+def test_the_server_offers_the_five_tools(run):
+    assert run["tools"] == ["tree_export", "tree_snapshot", "tree_start", "tree_status", "tree_stop"]
 
 def test_the_viewer_starts_and_stops(run):
     assert run["before"]["running"] is False
