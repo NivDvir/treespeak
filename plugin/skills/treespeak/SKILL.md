@@ -41,7 +41,9 @@ Read facts through `tree_snapshot`. Never scrape the page or the `/data` route.
 
 The page with `?bare=1` is the canvas alone on a transparent background, to lie under a list
 that already exists; `theme=light|dark` and `focus=<directory>` set the theme and the focus.
-In a frame it talks to its parent over `postMessage` (`type: 'treespeak'`): the parent sends
+With `host=<origin>` it talks to a parent of that origin over `postMessage` (`type: 'treespeak'`),
+and without `host` it says and hears nothing; `host=null` is for a host opened from a file and is
+the weakest setting. The parent sends
 `hover`, `clear`, `focus` and `export` actions, the page sends `hover`, `focus` and `ready`
 events. The README's "Embedding the drawing under another interface" has the whole protocol.
 

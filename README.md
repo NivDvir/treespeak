@@ -104,8 +104,9 @@ query works on a `--static` page opened from a file.
 | `theme=light` or `theme=dark` | Force the theme; without it the page follows the system. |
 | `focus=<directory>` | Start focused on that directory, as a click on it would. |
 | `scale=<number>` | The pixel ratio of the PNG button's file; default the screen's. |
+| `host=<origin>` | The one origin the bridge below talks to, e.g. `https://github.com`; without it the bridge is off. |
 
-A page in a frame talks to its parent with `postMessage`. Every message carries
+A page in a frame named by `host` talks to its parent with `postMessage`. Every message carries
 `type: 'treespeak'`.
 
 The parent sends:
@@ -121,8 +122,10 @@ The page sends its parent:
 - `{type: 'treespeak', event: 'focus', path}` whenever the focus changes.
 - `{type: 'treespeak', event: 'ready', name, tracked}` once, after the first snapshot is drawn.
 
-The page posts with target origin `'*'`. It is served on loopback and its messages carry nothing
-beyond file names and counts.
+Without `host` the bridge is off: the page posts nothing, not even `ready`, and ignores every
+message. With `host` it posts only to that origin and hears only messages from it, so another
+website that frames the page learns nothing. `host=null` is for a host page opened from a file,
+whose origin is `null`; it is the weakest setting, since any page with a `null` origin can talk to it.
 
 To get a picture instead, the `PNG` button beside the zoom buttons downloads the canvas as
 `<trunk name>.png`, on the page's background colour (transparent with `bare=1`). From the

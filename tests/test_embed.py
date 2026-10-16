@@ -1,4 +1,4 @@
-import json, pathlib, struct, subprocess, sys
+import functools, http.server, json, pathlib, struct, subprocess, sys, threading
 
 import pytest
 import tree_watch
@@ -80,8 +80,24 @@ def test_theme_and_focus_come_from_the_query(browser, tmp_path):  # noqa: F811
     assert not errs, errs
     assert got == ["light", False, "src/requests", True]
 
-def test_an_inbound_message_lights_clears_and_focuses(browser, tmp_path):  # noqa: F811
-    ctx, pg, errs = opened(browser, page_at(tmp_path), "?bare=1")
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+@pytest.fixture
+def served(tmp_path):
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(tmp_path)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield "http://127.0.0.1:%d" % server.server_address[1]
+    server.shutdown(); server.server_close()
+
+def test_an_inbound_message_lights_clears_and_focuses(browser, tmp_path, served):  # noqa: F811
+    page_at(tmp_path)
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+    pg = ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(served + "/tree.html?bare=1&host=" + served)
+    pg.wait_for_function("() => document.documentElement.dataset.ready === '1'")
     leaf = pg.evaluate("() => HITS.find(g => g.t === 'l').p")
     post = "m => window.postMessage(Object.assign({type: 'treespeak'}, m), '*')"
     pg.evaluate(post, {"action": "hover", "path": leaf})
@@ -97,29 +113,36 @@ def test_an_inbound_message_lights_clears_and_focuses(browser, tmp_path):  # noq
     assert lit == ["block", leaf.split("/")[-1]]
     assert gone == "none"
 
-def test_the_bridge_talks_to_a_parent_frame(browser, tmp_path):  # noqa: F811
-    inner = page_at(tmp_path)
-    host = tmp_path / "host.html"
-    host.write_text('<!doctype html><script>window.got=[];addEventListener("message",e=>{if(e.data&&e.data.type==="treespeak")'
-                    'got.push(e.data);});</script><iframe id="f" src="%s?bare=1" style="width:900px;height:600px;border:0"></iframe>'
-                    % inner.as_uri(), encoding="utf-8")
+def framed(browser, tmp_path, base, query):  # noqa: F811
+    page_at(tmp_path)
+    (tmp_path / "host.html").write_text(
+        '<!doctype html><script>window.got=[];addEventListener("message",e=>{if(e.data&&e.data.type==="treespeak")'
+        'got.push(e.data);});</script><iframe id="f" src="%s/tree.html?bare=1%s" style="width:900px;height:600px;border:0"></iframe>'
+        % (base, query), encoding="utf-8")
     ctx = browser.new_context(viewport={"width": 1000, "height": 700})
     pg = ctx.new_page()
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.goto(host.as_uri())
+    pg.goto(base + "/host.html")
+    pg.wait_for_function("() => document.getElementById('f').contentDocument?.documentElement.dataset.ready === '1'"
+                         if base.startswith("http") else "() => true")
+    return ctx, pg, errs
+
+TELL = "m => document.getElementById('f').contentWindow.postMessage(Object.assign({type: 'treespeak'}, m), '*')"
+
+def test_the_bridge_talks_to_the_host_it_names(browser, tmp_path, served):  # noqa: F811
+    ctx, pg, errs = framed(browser, tmp_path, served, "&host=" + served)
     pg.wait_for_function("() => got.some(m => m.event === 'ready')")
     frame = pg.frames[1]
     leaf = frame.evaluate("() => HITS.find(g => g.t === 'l').p")
     twig = frame.evaluate("() => (HITS.find(g => g.t === 'b' && g.p) || {}).p")
-    tell = "m => document.getElementById('f').contentWindow.postMessage(Object.assign({type: 'treespeak'}, m), '*')"
-    pg.evaluate(tell, {"action": "hover", "path": leaf})
+    pg.evaluate(TELL, {"action": "hover", "path": leaf})
     pg.wait_for_function("p => got.some(m => m.event === 'hover' && m.path === p)", arg=leaf)
-    pg.evaluate(tell, {"action": "hover", "path": twig})
+    pg.evaluate(TELL, {"action": "hover", "path": twig})
     pg.wait_for_function("p => got.some(m => m.event === 'hover' && m.path === p)", arg=twig)
-    pg.evaluate(tell, {"action": "focus", "path": twig})
+    pg.evaluate(TELL, {"action": "focus", "path": twig})
     pg.wait_for_function("p => got.some(m => m.event === 'focus' && m.path === p)", arg=twig)
-    pg.evaluate(tell, {"action": "export", "format": "png", "scale": 1})
+    pg.evaluate(TELL, {"action": "export", "format": "png", "scale": 1})
     pg.wait_for_function("() => got.some(m => m.event === 'export')")
     got = pg.evaluate("() => got")
     ctx.close()
@@ -130,6 +153,30 @@ def test_the_bridge_talks_to_a_parent_frame(browser, tmp_path):  # noqa: F811
     assert hovers[:2] == [(leaf, "leaf"), (twig, "branch")]
     shot = [m for m in got if m["event"] == "export"][0]["dataURL"]
     assert shot.startswith("data:image/png;base64,")
+
+@pytest.mark.parametrize("query", ["", "&host=https://github.com", "&host=not a url"])
+def test_without_the_right_host_the_bridge_is_silent_and_deaf(browser, tmp_path, served, query):  # noqa: F811
+    ctx, pg, errs = framed(browser, tmp_path, served, query)
+    frame = pg.frames[1]
+    leaf = frame.evaluate("() => HITS.find(g => g.t === 'l').p")
+    pg.evaluate(TELL, {"action": "hover", "path": leaf})
+    pg.evaluate(TELL, {"action": "export", "format": "png", "scale": 1})
+    frame.evaluate("() => { const g = HITS.find(g => g.t === 'l'); const a = anchorOf(g); hover(g, a.x, a.y); }")
+    pg.wait_for_timeout(400)
+    got, lit = pg.evaluate("() => got"), frame.evaluate("() => HOVER && HOVER.p")
+    ctx.close()
+    assert not errs, errs
+    assert got == []
+    assert lit == leaf  # lit by the frame's own hover, never by the host's message
+
+def test_a_host_opened_from_a_file_needs_host_null(browser, tmp_path):  # noqa: F811
+    ctx, pg, errs = framed(browser, tmp_path, tmp_path.as_uri(), "&host=null")
+    pg.wait_for_function("() => got.some(m => m.event === 'ready')")
+    leaf = pg.frames[1].evaluate("() => HITS.find(g => g.t === 'l').p")
+    pg.evaluate(TELL, {"action": "hover", "path": leaf})
+    pg.wait_for_function("p => got.some(m => m.event === 'hover' && m.path === p)", arg=leaf)
+    ctx.close()
+    assert not errs, errs
 
 def download(pg):
     with pg.expect_download() as caught:
