@@ -215,3 +215,16 @@ def test_the_png_button_leaves_the_canvas_box_where_main_puts_it(browser, tmp_pa
     ctx.close()
     assert not errs, errs
     assert with_button == without
+
+def test_the_tab_reads_treespeak_before_data_and_the_trunk_after(browser, tmp_path):  # noqa: F811
+    bare = tmp_path / "nodata.html"
+    bare.write_text(pathlib.Path(tree_watch.PAGE_PATH).read_text(encoding="utf-8"), encoding="utf-8")
+    titles = []
+    for path in (bare, page_at(tmp_path)):
+        ctx = browser.new_context()
+        pg = ctx.new_page()
+        pg.goto(path.as_uri())
+        pg.wait_for_timeout(300)
+        titles.append(pg.title())
+        ctx.close()
+    assert titles == ["Treespeak", SNAP["name"] + " · Treespeak"]
