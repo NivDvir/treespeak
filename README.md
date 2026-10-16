@@ -1,7 +1,9 @@
-# the-growing-tree
+# Treespeak
 
-The live repo-as-plant viewer: a Claude Code plugin that draws a git repository as a
-growing plant — directories as branches, files as leaves sized by written lines, hotspots
+> "If the AI can communicate at terabits per second, and you're communicating at bits per second, it's like talking to a tree."
+> — Elon Musk, [Lex Fridman Podcast #438](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/), 2 August 2024; first said at the [World AI Conference, Shanghai](https://www.businessinsider.com/elon-musk-human-computer-communication-sounds-like-whale-speech-ai-2019-8), 29 August 2019.
+
+This is the tree. Treespeak draws a git repository as a growing plant — directories as branches, files as leaves sized by written lines, hotspots
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
 
@@ -48,15 +50,15 @@ See [lab/README.md](lab/README.md) for the lab's contract.
 ## Install
 
 ```
-claude plugin marketplace add /Users/guydvir/the-growing-tree
-claude plugin install the-growing-tree@the-growing-tree-marketplace
+claude plugin marketplace add NivDvir/treespeak
+claude plugin install treespeak@treespeak-marketplace
 ```
 
 After a version bump in `plugin/.claude-plugin/plugin.json`:
 
 ```
-claude plugin marketplace update the-growing-tree-marketplace
-claude plugin update the-growing-tree@the-growing-tree-marketplace
+claude plugin marketplace update treespeak-marketplace
+claude plugin update treespeak@treespeak-marketplace
 ```
 
 ## Run the viewer by hand
@@ -70,7 +72,7 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 | `--repo` | Repository to draw; defaults to the working directory. |
 | `--port` | Port to listen on; overrides the config file. |
 | `--start` | Growth start `YYYY-MM-DD HH:MM`; overrides the config file. |
-| `--config` | Config file elsewhere than `<repo>/.growing-tree.json`. |
+| `--config` | Config file elsewhere than `<repo>/.treespeak.json`. |
 | `--facts` | Print the facts JSON and exit, no server. |
 | `--static` | Print a self-contained snapshot page, data inlined and no live updates, and exit, no server. Redirect it to a file. |
 | `--png` | Write the drawing to this PNG file through a headless Chrome and exit, no server left running. |
@@ -104,20 +106,20 @@ query works on a `--static` page opened from a file.
 | `scale=<number>` | The pixel ratio of the PNG button's file; default the screen's. |
 
 A page in a frame talks to its parent with `postMessage`. Every message carries
-`type: 'growing-tree'`.
+`type: 'treespeak'`.
 
 The parent sends:
 
-- `{type: 'growing-tree', action: 'hover', path}` lights the leaf or branch at `path`, as a mouse hover would.
-- `{type: 'growing-tree', action: 'clear'}` clears the hover.
-- `{type: 'growing-tree', action: 'focus', path}` focuses that directory.
-- `{type: 'growing-tree', action: 'export', format: 'png', scale}` asks for the canvas; the page answers the sender with `{type: 'growing-tree', event: 'export', dataURL}`.
+- `{type: 'treespeak', action: 'hover', path}` lights the leaf or branch at `path`, as a mouse hover would.
+- `{type: 'treespeak', action: 'clear'}` clears the hover.
+- `{type: 'treespeak', action: 'focus', path}` focuses that directory.
+- `{type: 'treespeak', action: 'export', format: 'png', scale}` asks for the canvas; the page answers the sender with `{type: 'treespeak', event: 'export', dataURL}`.
 
 The page sends its parent:
 
-- `{type: 'growing-tree', event: 'hover', path, kind}` whenever the hover changes; `kind` is `'leaf'`, `'branch'`, `'twig'` or `null`.
-- `{type: 'growing-tree', event: 'focus', path}` whenever the focus changes.
-- `{type: 'growing-tree', event: 'ready', name, tracked}` once, after the first snapshot is drawn.
+- `{type: 'treespeak', event: 'hover', path, kind}` whenever the hover changes; `kind` is `'leaf'`, `'branch'`, `'twig'` or `null`.
+- `{type: 'treespeak', event: 'focus', path}` whenever the focus changes.
+- `{type: 'treespeak', event: 'ready', name, tracked}` once, after the first snapshot is drawn.
 
 The page posts with target origin `'*'`. It is served on loopback and its messages carry nothing
 beyond file names and counts.
@@ -126,7 +128,7 @@ To get a picture instead, the `PNG` button beside the zoom buttons downloads the
 `<trunk name>.png`, on the page's background colour (transparent with `bare=1`). From the
 command line, `--png <file>` writes the bare drawing and exits; for Claude, `tree_export` does the
 same. Both need a Chrome or Chromium on the machine; none is bundled. They look for
-`GROWING_TREE_BROWSER` first, then Chrome or Chromium in `/Applications` on macOS, then
+`TREESPEAK_BROWSER` first, then Chrome or Chromium in `/Applications` on macOS, then
 `google-chrome`, `google-chrome-stable`, `chromium` and `chromium-browser` on the PATH. Without one,
 `--png` exits with status 2 and `tree_export` returns an error; the page's button still works.
 
@@ -136,7 +138,9 @@ taken; the export serves the snapshot page, without the stream, on a free loopba
 length of the shot. When a viewer already runs, `tree_export` draws what that viewer last served.
 The window is passed to Chrome as `--window-size=W,H`: Chrome misreads the `WxH` form.
 
-## `.growing-tree.json` at a repository's root
+## `.treespeak.json` at a repository's root
+
+A repository configured before Treespeak keeps its `.growing-tree.json`: it is still read when `.treespeak.json` is absent.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -171,24 +175,26 @@ A project that wants the tree in its Browser pane adds to its `.claude/launch.js
 ```json
 { "version": "0.0.1", "configurations": [
   { "name": "tree", "runtimeExecutable": "/opt/homebrew/bin/python3",
-    "runtimeArgs": ["/Users/guydvir/the-growing-tree/plugin/server/tree_watch.py",
+    "runtimeArgs": ["/path/to/treespeak/plugin/server/tree_watch.py",
                     "--repo", "/path/to/the/project", "--port", "8770"],
     "port": 8770 } ] }
 ```
 
-Point `runtimeArgs` at this source tree, not at the versioned plugin cache: the cache path
-carries a version number and dies at the next bump.
+`/path/to/treespeak` is the path of this checkout. Point `runtimeArgs` at this source tree, not
+at the versioned plugin cache: the cache path carries a version number and dies at the next bump.
 
 ## State on disk
 
 ```
-~/.the-growing-tree/venv/                 the mcp dependency, bootstrapped on first run
-~/.the-growing-tree/bootstrap.log         what that bootstrap printed
-~/.the-growing-tree/<repo-id>/start       the growth start date, written once
-~/.the-growing-tree/<repo-id>/viewer.pid  the running viewer, its port and its log
-~/.the-growing-tree/<repo-id>/viewer.port
-~/.the-growing-tree/<repo-id>/viewer.log
+~/.treespeak/venv/                 the mcp dependency, bootstrapped on first run
+~/.treespeak/bootstrap.log         what that bootstrap printed
+~/.treespeak/<repo-id>/start       the growth start date, written once
+~/.treespeak/<repo-id>/viewer.pid  the running viewer, its port and its log
+~/.treespeak/<repo-id>/viewer.port
+~/.treespeak/<repo-id>/viewer.log
 ```
+
+An existing `~/.the-growing-tree` is moved to `~/.treespeak` on first run, venv and start dates with it.
 
 `<repo-id>` is the repository's folder name plus a hash of its real path, so two checkouts
 of one project keep separate state.

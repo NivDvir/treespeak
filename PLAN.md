@@ -3,7 +3,7 @@
      Every gate verdict here was run in lab/, and a claim without a measurement behind it does
      not belong in the settled table. Started 2026-09-14, current as of 2026-10-07. -->
 
-# the-growing-tree — strategy and staged plan (2026-09-14)
+# Treespeak — strategy and staged plan (2026-09-14)
 
 ## The vision
 
