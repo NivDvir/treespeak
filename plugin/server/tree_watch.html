@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>the tree, growing</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html><meta charset="utf-8"><title>Treespeak</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{--bg:#fff;--wm:.45;--surface:#f7f7f9;--ink:#1d1d1f;--muted:#6b7280;--line:#e5e7eb;--wood:#8a6a4a;--orange:#f07a1d;--frozen:#c7cbd1;--added:#2f9e5f;--mod:#d98b13;--ren:#4b78c9;--del:#c0392b;--flight:#f07a1d;--tipbg:rgba(247,247,249,.9)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121214;--wm:.38;--surface:#1b1b1f;--ink:#f2f2f4;--muted:#9a9ea8;--line:#2a2a30;--wood:#b08a5e;--orange:#ff9340;--frozen:#4a4d55;--added:#5ec98a;--mod:#f0b04a;--ren:#7ea2e8;--del:#ef7d70;--flight:#ff9340;--tipbg:rgba(27,27,31,.9)}}
@@ -483,7 +483,7 @@ function controls(){const c=document.getElementById('ctl');c.innerHTML='<button 
     const b=e.target.closest('button[data-k]');if(!b)return;filters[b.dataset.k]=!filters[b.dataset.k];b.setAttribute('aria-pressed',String(!!filters[b.dataset.k]));relayout();});}
 function receive(d){connlost.hidden=true;cv.classList.remove('dim');DATA=d;
   if(d.cfg){LEAF_CAP=d.cfg.leaf_cap||LEAF_CAP;WARN_LINES=d.cfg.warn_lines||WARN_LINES;}
-  document.title=d.name+' tree';document.getElementById('title').textContent=d.name+' · the tree, growing';
+  document.title=d.name+' · Treespeak';document.getElementById('title').textContent=d.name+' · the tree, growing';
   document.getElementById('legendnote').innerHTML='red rim = over '+WARN_LINES+' lines<br>orange dashes = hotspot, changed often and large<br>'+habitLegend();
   OFFSET=Date.now()/1000-d.generated;relayout();aside();
   if(!document.documentElement.dataset.ready){document.documentElement.dataset.ready='1';toHost({event:'ready',name:d.name,tracked:d.tracked});}}
