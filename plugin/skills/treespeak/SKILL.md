@@ -1,9 +1,9 @@
 ---
-name: growing-tree
-description: This skill should be used when the user asks to see the repo as a tree, to watch the tree grow, to start or stop the growing tree, which files are fat, where the hotspots are, what grew since start, or for architecture facts about this repository.
+name: treespeak
+description: This skill should be used when the user asks to see the repo as a tree, to watch the tree grow, to start or stop Treespeak or the tree, to open Treespeak, which files are fat, where the hotspots are, what grew since start, or for architecture facts about this repository.
 ---
 
-# The growing tree
+# Treespeak
 
 A live drawing of a git repository as a plant, plus five MCP tools that read the
 same numbers the drawing is made of, or write the drawing to a file.
@@ -33,7 +33,7 @@ same numbers the drawing is made of, or write the drawing to a file.
 - `tree_export(repo, path, width, height, scale, theme, focus)` — write the drawing to a PNG
   and return its path, size and bytes. By default the file is `tree.png` under the repo's state
   dir, never inside the repository. Needs a Chrome or Chromium on the machine (or
-  `GROWING_TREE_BROWSER`); without one it returns an error and a hint.
+  `TREESPEAK_BROWSER`); without one it returns an error and a hint.
 
 Read facts through `tree_snapshot`. Never scrape the page or the `/data` route.
 
@@ -41,11 +41,11 @@ Read facts through `tree_snapshot`. Never scrape the page or the `/data` route.
 
 The page with `?bare=1` is the canvas alone on a transparent background, to lie under a list
 that already exists; `theme=light|dark` and `focus=<directory>` set the theme and the focus.
-In a frame it talks to its parent over `postMessage` (`type: 'growing-tree'`): the parent sends
+In a frame it talks to its parent over `postMessage` (`type: 'treespeak'`): the parent sends
 `hover`, `clear`, `focus` and `export` actions, the page sends `hover`, `focus` and `ready`
 events. The README's "Embedding the drawing under another interface" has the whole protocol.
 
-## `.growing-tree.json` at the repository root
+## `.treespeak.json` at the repository root
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -67,19 +67,19 @@ A project that wants the tree in its Browser pane adds to `.claude/launch.json`:
 ```json
 { "version": "0.0.1", "configurations": [
   { "name": "tree", "runtimeExecutable": "/opt/homebrew/bin/python3",
-    "runtimeArgs": ["/Users/guydvir/the-growing-tree/plugin/server/tree_watch.py",
+    "runtimeArgs": ["/path/to/treespeak/plugin/server/tree_watch.py",
                     "--repo", "/path/to/the/project", "--port", "8770"],
     "port": 8770 } ] }
 ```
 
-Point `runtimeArgs` at this source tree, not at the versioned plugin cache: the cache
-path carries a version number and dies at the next bump.
+`/path/to/treespeak` is the path of this checkout. Point `runtimeArgs` at this source tree, not
+at the versioned plugin cache: the cache path carries a version number and dies at the next bump.
 
 ## After changing anything under `plugin/`
 
 Bump `plugin/.claude-plugin/plugin.json`, then:
 
 ```
-claude plugin marketplace update the-growing-tree-marketplace
-claude plugin update the-growing-tree@the-growing-tree-marketplace
+claude plugin marketplace update treespeak-marketplace
+claude plugin update treespeak@treespeak-marketplace
 ```
