@@ -90,13 +90,19 @@ class Config:
         return (path.startswith(".git/") or path.startswith(self.skip_prefixes)
                 or any(s in path.split("/")[:-1] for s in self.skip_segments))
 
+UNSET = object()
+
 class Tree:
     def __init__(self, config):
         self.cfg = config
-        self.ls_cache = {"mtime": None, "files": set()}
+        self.ls_cache = {"mtime": UNSET, "files": set()}
         self.log_cache = {"head": None, "history": {}, "ch": {}}
         self.ln_cache = {}
         self.base = None
+        # in a git worktree .git is a file naming the real git dir, so <repo>/.git/index does not
+        # exist; the unread mtime matched the cache's None and the tree drew no file (2026-10-17)
+        index = self.run(["rev-parse", "--git-path", "index"]).strip()
+        self.index = os.path.join(self.cfg.repo, index or os.path.join(".git", "index"))
 
     def run(self, args):
         # ls-files, ls-tree, log --name-status and status --porcelain all quote a path holding a
@@ -105,9 +111,9 @@ class Tree:
                               capture_output=True, text=True).stdout
 
     def refresh_tracked(self):
-        try: mt = os.path.getmtime(os.path.join(self.cfg.repo, ".git", "index"))
+        try: mt = os.path.getmtime(self.index)
         except OSError: mt = None
-        if mt == self.ls_cache["mtime"]: return self.ls_cache["files"]
+        if mt is not None and mt == self.ls_cache["mtime"]: return self.ls_cache["files"]
         self.ls_cache["mtime"] = mt
         self.ls_cache["files"] = set(self.run(["ls-files"]).splitlines())
         return self.ls_cache["files"]
