@@ -1,4 +1,4 @@
-Required Notice: Copyright 2026 NivDvir (https://github.com/NivDvir)
+Required Notice: Copyright 2026 Niv Dvir (https://github.com/NivDvir)
 
 # PolyForm Noncommercial License 1.0.0
 
