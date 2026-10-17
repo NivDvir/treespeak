@@ -209,3 +209,7 @@ of one project keep separate state.
 - [docs/surveys/botany_survey_2026-09-07.md](docs/surveys/botany_survey_2026-09-07.md)
 
 The drawing itself — layout, colours, geometry, interaction — changes only on the owner's word.
+
+## License
+
+Treespeak is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). It may be used, changed and shared for any noncommercial purpose: personal use, study, research, and use by charities, schools and other noncommercial organizations. Commercial use needs a separate license from the copyright holder; ask through [github.com/NivDvir](https://github.com/NivDvir).
