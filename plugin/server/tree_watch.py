@@ -1,7 +1,7 @@
 """Serve the repo's file tree, colour-coded by git state, live over SSE."""
 import argparse, json, os, pathlib, platform, shutil, subprocess, sys, tempfile, threading, time
 import http.server, urllib.parse
-from treespeak import Config, Tree
+from treespeak import Config, Tree, propose
 PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tree_watch.html")
 STATE = {"data": None, "hash": None, "version": 0}
 LOCK = threading.Lock()
@@ -120,6 +120,7 @@ def main():
     ap.add_argument("--port", type=int)
     ap.add_argument("--start")
     ap.add_argument("--facts", action="store_true")
+    ap.add_argument("--init", action="store_true")
     ap.add_argument("--static", action="store_true")
     ap.add_argument("--png")
     ap.add_argument("--width", type=int, default=1600)
@@ -133,6 +134,8 @@ def main():
     TREE = Tree(cfg)
     if args.facts:
         print(json.dumps(TREE.facts(TREE.snapshot()), indent=1)); return
+    if args.init:
+        print(json.dumps(propose(TREE, TREE.snapshot()), indent=1)); return
     if args.static:
         print(static_page(TREE.snapshot()), end=""); return
     if args.png:
