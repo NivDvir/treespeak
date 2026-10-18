@@ -1,4 +1,4 @@
-import json, os, pwd, subprocess, sys, time
+import json, os, subprocess, sys, time
 import urllib.request
 from pathlib import Path
 
@@ -6,7 +6,12 @@ import pytest
 
 SERVER = Path(__file__).resolve().parents[1] / "plugin" / "server" / "tree_mcp.py"
 WATCH = Path(__file__).resolve().parents[1] / "plugin" / "server" / "tree_watch.py"
-VENV = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".treespeak" / "venv" / "bin" / "python"
+try:
+    import pwd
+    REAL_HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
+except ImportError:
+    REAL_HOME = Path.home()
+VENV = REAL_HOME / ".treespeak" / "venv" / "bin" / "python"
 PORT = 8784
 EXTERNAL_PORT = 8786
 
