@@ -61,6 +61,10 @@ claude plugin marketplace update treespeak-marketplace
 claude plugin update treespeak@treespeak-marketplace
 ```
 
+### Windows
+
+Claude Code on Windows runs with Git for Windows, whose bash runs the plugin's launcher. A Python 3.7 or newer must answer as `py`, `python` or `python3`. The PNG export finds Chrome or Edge under Program Files or LocalAppData. The viewer is stopped with TerminateProcess. Windows support is built from the documentation and has not yet been run on a Windows machine.
+
 ## Run the viewer by hand
 
 ```
@@ -74,6 +78,7 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 | `--start` | Growth start `YYYY-MM-DD HH:MM`; overrides the config file. |
 | `--config` | Config file elsewhere than `<repo>/.treespeak.json`. |
 | `--facts` | Print the facts JSON and exit, no server. |
+| `--init` | Print the proposed `.treespeak.json` and the heavy directories as JSON and exit, no server. |
 | `--static` | Print a self-contained snapshot page, data inlined and no live updates, and exit, no server. Redirect it to a file. |
 | `--png` | Write the drawing to this PNG file through a headless Chrome and exit, no server left running. |
 | `--width` | With `--png`: the window width in CSS pixels; default `1600`. |
@@ -89,6 +94,7 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 - `tree_stop(repo)` — stop the viewer this plugin started.
 - `tree_snapshot(repo, facts, files)` — the facts alone, without a server.
 - `tree_export(repo, path, width, height, scale, theme, focus)` — write the drawing to a PNG; by default `tree.png` under the repo's state dir, never into the repository.
+- `tree_init(repo, write)` — propose a `.treespeak.json` (trunk, port, and `skip` for directories that are mostly data, generated or vendored), list those heavy directories, and give the `launch.json` recipe; `write=True` writes the file when none exists.
 
 ## Embedding the drawing under another interface
 
@@ -177,20 +183,19 @@ A project that wants the tree in its Browser pane adds to its `.claude/launch.js
 
 ```json
 { "version": "0.0.1", "configurations": [
-  { "name": "tree", "runtimeExecutable": "/opt/homebrew/bin/python3",
-    "runtimeArgs": ["/path/to/treespeak/plugin/server/tree_watch.py",
-                    "--repo", "/path/to/the/project", "--port", "8770"],
+  { "name": "tree", "runtimeExecutable": "/Users/<you>/.treespeak/bin/treespeak",
+    "runtimeArgs": ["--repo", "/path/to/the/project", "--port", "8770"],
     "port": 8770 } ] }
 ```
 
-`/path/to/treespeak` is the path of this checkout. Point `runtimeArgs` at this source tree, not
-at the versioned plugin cache: the cache path carries a version number and dies at the next bump.
+`~/.treespeak/bin/treespeak` (`treespeak.cmd` on Windows) is a one-line launcher the MCP server rewrites every time it starts, so it always points at the installed plugin and survives version bumps; write the home directory out in full. `tree_init` returns this recipe filled in.
 
 ## State on disk
 
 ```
 ~/.treespeak/venv/                 the mcp dependency, bootstrapped on first run
 ~/.treespeak/bootstrap.log         what that bootstrap printed
+~/.treespeak/bin/treespeak          the launcher shim, rewritten at every MCP server start
 ~/.treespeak/<repo-id>/start       the growth start date, written once
 ~/.treespeak/<repo-id>/viewer.pid  the running viewer, its port and its log
 ~/.treespeak/<repo-id>/viewer.port
