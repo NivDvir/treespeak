@@ -39,7 +39,18 @@ def forget(*paths):
         except OSError:
             pass
 
+# on Windows os.kill(pid, 0) is TerminateProcess and would kill the viewer it checks (2026-10-18)
 def alive(pid):
+    if os.name == "nt":
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x100000, False, pid)
+        if not handle:
+            return False
+        try:
+            return kernel32.WaitForSingleObject(handle, 0) == 0x102
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
         return True
@@ -106,9 +117,10 @@ def tree_start(repo: str | None = None, port: int | None = None) -> dict:
     pidf, portf, logf = state_files(repo)
     os.makedirs(os.path.dirname(pidf), exist_ok=True)
     with open(logf, "ab") as log:
+        detach = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | 0x00000008} if os.name == "nt"
+                  else {"start_new_session": True})
         child = subprocess.Popen([sys.executable, WATCH, "--repo", repo, "--port", str(port)],
-                                 start_new_session=True, stdin=subprocess.DEVNULL,
-                                 stdout=log, stderr=subprocess.STDOUT)
+                                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, **detach)
     for path, value in ((pidf, child.pid), (portf, port)):
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(str(value) + "\n")
@@ -151,7 +163,7 @@ def tree_stop(repo: str | None = None) -> dict:
     while time.time() < deadline and alive(pid):
         time.sleep(0.1)
     if alive(pid):
-        os.kill(pid, signal.SIGKILL)
+        os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
         time.sleep(0.2)
     forget(pidf, portf)
     return {"stopped": True}

@@ -50,6 +50,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 BROWSERS_MAC = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                 "/Applications/Chromium.app/Contents/MacOS/Chromium")
 BROWSERS_PATH = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
+BROWSERS_WINDOWS = (("Google", "Chrome", "Application", "chrome.exe"), ("Microsoft", "Edge", "Application", "msedge.exe"))
 BROWSER_LAB = "/opt/pw-browsers/chromium"
 NO_BROWSER = ("no Chrome or Chromium found: set TREESPEAK_BROWSER to one, "
               "or use the PNG button on the page")
@@ -59,6 +60,11 @@ def find_browser():
     if platform.system() == "Darwin":
         for path in BROWSERS_MAC:
             if os.access(path, os.X_OK): return path
+    if platform.system() == "Windows":
+        for parts in BROWSERS_WINDOWS:
+            for var in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData"):
+                root = os.environ.get(var)
+                if root and os.path.isfile(os.path.join(root, *parts)): return os.path.join(root, *parts)
     for name in BROWSERS_PATH:
         found = shutil.which(name)
         if found: return found

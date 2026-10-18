@@ -8,9 +8,21 @@ if [ -d "$HOME/.the-growing-tree" ] && [ ! -e "$HOME/.treespeak" ]; then
 fi
 VENV="$HOME/.treespeak/venv"
 LOG="$HOME/.treespeak/bootstrap.log"
-if [ ! -x "$VENV/bin/python" ]; then
+venv_python() {
+  for candidate in "$VENV/bin/python" "$VENV/Scripts/python.exe"; do
+    if [ -x "$candidate" ]; then echo "$candidate"; return 0; fi
+  done
+  return 1
+}
+if ! PY="$(venv_python)"; then
   mkdir -p "$HOME/.treespeak"
-  python3 -m venv "$VENV" >>"$LOG" 2>&1
-  "$VENV/bin/python" -m pip install -q -r "$ROOT/server/requirements.txt" >>"$LOG" 2>&1
+  BASE=""
+  for candidate in python3 python "py -3"; do
+    if $candidate -c 'import sys; sys.exit(sys.version_info < (3,7))' >/dev/null 2>&1; then BASE="$candidate"; break; fi
+  done
+  if [ -z "$BASE" ]; then echo "no Python 3.7 or newer as python3, python or py -3" >>"$LOG"; exit 1; fi
+  $BASE -m venv "$VENV" >>"$LOG" 2>&1
+  PY="$(venv_python)"
+  "$PY" -m pip install -q -r "$ROOT/server/requirements.txt" >>"$LOG" 2>&1
 fi
-exec "$VENV/bin/python" "$ROOT/server/tree_mcp.py"
+exec "$PY" "$ROOT/server/tree_mcp.py"
