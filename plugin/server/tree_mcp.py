@@ -4,7 +4,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from treespeak import Config, Tree, state_dir
+from treespeak import Config, Tree, state_dir, write_launcher
 import tree_watch
 from mcp.server.fastmcp import FastMCP
 
@@ -201,4 +201,5 @@ def tree_export(repo: str | None = None, path: str | None = None, width: int = 1
     return {"path": out, "width": w, "height": h, "bytes": os.path.getsize(out)}
 
 if __name__ == "__main__":
+    write_launcher()
     mcp.run()
