@@ -1,4 +1,4 @@
-import json, os, pwd, subprocess, sys, time
+import json, os, subprocess, sys, time
 import urllib.request
 from pathlib import Path
 
@@ -6,7 +6,12 @@ import pytest
 
 SERVER = Path(__file__).resolve().parents[1] / "plugin" / "server" / "tree_mcp.py"
 WATCH = Path(__file__).resolve().parents[1] / "plugin" / "server" / "tree_watch.py"
-VENV = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".treespeak" / "venv" / "bin" / "python"
+try:
+    import pwd
+    REAL_HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
+except ImportError:
+    REAL_HOME = Path.home()
+VENV = REAL_HOME / ".treespeak" / "venv" / "bin" / "python"
 PORT = 8784
 EXTERNAL_PORT = 8786
 
@@ -34,6 +39,8 @@ async def main():
             out["snapshot"] = (await call("tree_snapshot", repo=REPO))["facts"]["summary"]
             out["stop"] = await call("tree_stop", repo=REPO)
             out["after"] = await call("tree_status", repo=REPO)
+            out["init"] = [await call("tree_init", repo=REPO), await call("tree_init", repo=REPO, write=True),
+                           await call("tree_init", repo=REPO)]
             print(json.dumps(out))
 
 asyncio.run(main())
@@ -51,8 +58,8 @@ def run(make_repo, tmp_path):
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout.strip().splitlines()[-1])
 
-def test_the_server_offers_the_five_tools(run):
-    assert run["tools"] == ["tree_export", "tree_snapshot", "tree_start", "tree_status", "tree_stop"]
+def test_the_server_offers_the_six_tools(run):
+    assert run["tools"] == ["tree_export", "tree_init", "tree_snapshot", "tree_start", "tree_status", "tree_stop"]
 
 def test_the_viewer_starts_and_stops(run):
     assert run["before"]["running"] is False
@@ -65,6 +72,18 @@ def test_the_viewer_starts_and_stops(run):
 def test_the_snapshot_agrees_with_the_running_viewer(run):
     assert run["snapshot"]["tracked"] == run["running"]["tracked"] == 1
     assert run["snapshot"]["authored_lines"] == 12
+
+def test_init_writes_once_and_never_overwrites(run, home):
+    first, second, third = run["init"]
+    assert first["exists"] is False and first["written"] is False and first["current"] is None
+    assert second["written"] is True
+    assert third["written"] is False and third["exists"] is True
+    assert json.loads(Path(third["path"]).read_text()) == third["current"] == first["proposal"]
+    recipe = third["launch"]["configurations"][0]
+    assert recipe["runtimeExecutable"].endswith("/.treespeak/bin/treespeak")
+    assert recipe["runtimeArgs"] == ["--repo", third["repo"], "--port", str(recipe["port"])]
+    assert Path(recipe["runtimeExecutable"]).is_file()
+    assert recipe["runtimeExecutable"] == str(home / ".treespeak" / "bin" / "treespeak")
 
 EXTERNAL_DRIVER = '''
 import asyncio, json, os, sys

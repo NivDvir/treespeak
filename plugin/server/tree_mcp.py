@@ -4,7 +4,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from treespeak import Config, Tree, state_dir
+from treespeak import Config, Tree, launcher_path, propose, state_dir, write_launcher
 import tree_watch
 from mcp.server.fastmcp import FastMCP
 
@@ -39,7 +39,18 @@ def forget(*paths):
         except OSError:
             pass
 
+# on Windows os.kill(pid, 0) is TerminateProcess and would kill the viewer it checks (2026-10-18)
 def alive(pid):
+    if os.name == "nt":
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x100000, False, pid)
+        if not handle:
+            return False
+        try:
+            return kernel32.WaitForSingleObject(handle, 0) == 0x102
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
         return True
@@ -106,9 +117,10 @@ def tree_start(repo: str | None = None, port: int | None = None) -> dict:
     pidf, portf, logf = state_files(repo)
     os.makedirs(os.path.dirname(pidf), exist_ok=True)
     with open(logf, "ab") as log:
+        detach = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | 0x00000008} if os.name == "nt"
+                  else {"start_new_session": True})
         child = subprocess.Popen([sys.executable, WATCH, "--repo", repo, "--port", str(port)],
-                                 start_new_session=True, stdin=subprocess.DEVNULL,
-                                 stdout=log, stderr=subprocess.STDOUT)
+                                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, **detach)
     for path, value in ((pidf, child.pid), (portf, port)):
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(str(value) + "\n")
@@ -151,7 +163,7 @@ def tree_stop(repo: str | None = None) -> dict:
     while time.time() < deadline and alive(pid):
         time.sleep(0.1)
     if alive(pid):
-        os.kill(pid, signal.SIGKILL)
+        os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
         time.sleep(0.2)
     forget(pidf, portf)
     return {"stopped": True}
@@ -172,6 +184,37 @@ def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = Fal
     if files:
         out["files"] = snap["files"]
     return out
+
+@mcp.tool()
+def tree_init(repo: str | None = None, write: bool = False) -> dict:
+    """Propose a .treespeak.json for a repository, list its heavy directories, and give the launch.json recipe; writes the file only when asked and never overwrites one."""
+    repo = resolve_repo(repo)
+    if isinstance(repo, dict):
+        return repo
+    tree = TREES.get(repo)
+    if tree is None:
+        tree = TREES[repo] = Tree(Config.load(repo))
+    proposed = propose(tree, tree.snapshot())
+    path = os.path.join(repo, ".treespeak.json")
+    exists, current = os.path.exists(path), None
+    if exists:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                current = json.load(fh)
+        except (OSError, ValueError):
+            pass
+    written = False
+    if write and not exists:
+        with open(path, "x", encoding="utf-8") as fh:
+            fh.write(json.dumps(proposed["proposal"], indent=1) + "\n")
+        written = True
+    port = proposed["proposal"]["port"]
+    return {"repo": repo, "path": path, "exists": exists, "current": current,
+            "proposal": proposed["proposal"], "heavy": proposed["heavy"], "launcher": launcher_path(),
+            "launch": {"version": "0.0.1", "configurations": [
+                {"name": "tree", "runtimeExecutable": launcher_path(),
+                 "runtimeArgs": ["--repo", repo, "--port", str(port)], "port": port}]},
+            "written": written}
 
 @mcp.tool()
 def tree_export(repo: str | None = None, path: str | None = None, width: int = 1600, height: int = 1000,
@@ -201,4 +244,5 @@ def tree_export(repo: str | None = None, path: str | None = None, width: int = 1
     return {"path": out, "width": w, "height": h, "bytes": os.path.getsize(out)}
 
 if __name__ == "__main__":
+    write_launcher()
     mcp.run()

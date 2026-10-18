@@ -1,7 +1,7 @@
 """Serve the repo's file tree, colour-coded by git state, live over SSE."""
 import argparse, json, os, pathlib, platform, shutil, subprocess, sys, tempfile, threading, time
 import http.server, urllib.parse
-from treespeak import Config, Tree
+from treespeak import Config, Tree, propose
 PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tree_watch.html")
 STATE = {"data": None, "hash": None, "version": 0}
 LOCK = threading.Lock()
@@ -50,6 +50,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 BROWSERS_MAC = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                 "/Applications/Chromium.app/Contents/MacOS/Chromium")
 BROWSERS_PATH = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
+BROWSERS_WINDOWS = (("Google", "Chrome", "Application", "chrome.exe"), ("Microsoft", "Edge", "Application", "msedge.exe"))
 BROWSER_LAB = "/opt/pw-browsers/chromium"
 NO_BROWSER = ("no Chrome or Chromium found: set TREESPEAK_BROWSER to one, "
               "or use the PNG button on the page")
@@ -59,6 +60,11 @@ def find_browser():
     if platform.system() == "Darwin":
         for path in BROWSERS_MAC:
             if os.access(path, os.X_OK): return path
+    if platform.system() == "Windows":
+        for parts in BROWSERS_WINDOWS:
+            for var in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData"):
+                root = os.environ.get(var)
+                if root and os.path.isfile(os.path.join(root, *parts)): return os.path.join(root, *parts)
     for name in BROWSERS_PATH:
         found = shutil.which(name)
         if found: return found
@@ -114,6 +120,7 @@ def main():
     ap.add_argument("--port", type=int)
     ap.add_argument("--start")
     ap.add_argument("--facts", action="store_true")
+    ap.add_argument("--init", action="store_true")
     ap.add_argument("--static", action="store_true")
     ap.add_argument("--png")
     ap.add_argument("--width", type=int, default=1600)
@@ -127,6 +134,8 @@ def main():
     TREE = Tree(cfg)
     if args.facts:
         print(json.dumps(TREE.facts(TREE.snapshot()), indent=1)); return
+    if args.init:
+        print(json.dumps(propose(TREE, TREE.snapshot()), indent=1)); return
     if args.static:
         print(static_page(TREE.snapshot()), end=""); return
     if args.png:

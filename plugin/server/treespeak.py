@@ -1,5 +1,5 @@
 """Configuration and the git snapshot behind the Treespeak viewer."""
-import fnmatch, hashlib, json, math, os, subprocess, threading, time
+import fnmatch, hashlib, json, math, os, subprocess, sys, threading, time
 
 KIND_KEYS = ("names", "suffixes", "segments", "prefixes")
 DEFAULT_KINDS = {
@@ -30,6 +30,30 @@ def state_root():
     return root
 def state_dir(repo):
     return os.path.join(state_root(), repo_id(repo))
+def launcher_path():
+    return os.path.join(state_root(), "bin", "treespeak.cmd" if os.name == "nt" else "treespeak")
+def plugin_version():
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".claude-plugin", "plugin.json")
+    try:
+        with open(path, encoding="utf-8") as fh: return json.load(fh)["version"]
+    except (OSError, ValueError, KeyError, TypeError): return "unknown"
+def write_launcher(python=None, watch=None):
+    """Write the shim that runs tree_watch.py of this installed copy; its path, or None if home is read-only."""
+    python = python or sys.executable
+    watch = watch or os.path.join(os.path.dirname(os.path.abspath(__file__)), "tree_watch.py")
+    note = "written by Treespeak %s on each MCP server start; points at the installed plugin" % plugin_version()
+    if os.name == "nt":
+        text = '@echo off\r\nrem %s\r\n"%s" "%s" %%*\r\n' % (note, python, watch)
+    else:
+        text = '#!/bin/sh\n# %s\nexec "%s" "%s" "$@"\n' % (note, python, watch)
+    path = launcher_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8", newline="") as fh: fh.write(text)
+        if os.name != "nt": os.chmod(path + ".tmp", 0o755)
+        os.replace(path + ".tmp", path)
+    except OSError: return None
+    return path
 def remembered_start(repo):
     path = os.path.join(state_dir(repo), "start")
     try:
@@ -268,3 +292,25 @@ class Tree:
             "grown_since_start": [entry(f) for f in grown],
             "new_since_start": [entry(f) for f in authored if f["ln0"] == 0 and f["s"] != "D"],
         }
+
+def propose(tree, snap):
+    """A .treespeak.json for the repository, skipping the shallowest directories that are mostly not authored."""
+    rows = {}
+    for f in snap["files"]:
+        if f["s"] == "D": continue
+        parts = f["p"].split("/")[:-1]
+        for i in range(len(parts)):
+            row = rows.setdefault("/".join(parts[:i + 1]), {"files": 0, "authored": 0, "kinds": {}})
+            row["files"] += 1
+            row["kinds"][f["kind"]] = row["kinds"].get(f["kind"], 0) + 1
+            if f["kind"] == "authored": row["authored"] += 1
+    heavy = {p for p, r in rows.items() if r["files"] >= 20 and r["authored"] < 0.2 * r["files"]}
+    shallowest = [p for p in heavy if not any(p.startswith(q + "/") for q in heavy)]
+    out = []
+    for p in sorted(shallowest, key=lambda p: (-rows[p]["files"], p)):
+        others = {k: n for k, n in rows[p]["kinds"].items() if k != "authored"}
+        out.append({"p": p, "files": rows[p]["files"], "authored": rows[p]["authored"],
+                    "kind": max(sorted(others), key=lambda k: others[k])})
+    proposal = {"trunk": tree.cfg.trunk, "port": tree.cfg.port}
+    if out: proposal["skip"] = [h["p"] + "/" for h in out]
+    return {"proposal": proposal, "heavy": out}
