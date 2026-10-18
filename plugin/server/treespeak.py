@@ -292,3 +292,25 @@ class Tree:
             "grown_since_start": [entry(f) for f in grown],
             "new_since_start": [entry(f) for f in authored if f["ln0"] == 0 and f["s"] != "D"],
         }
+
+def propose(tree, snap):
+    """A .treespeak.json for the repository, skipping the shallowest directories that are mostly not authored."""
+    rows = {}
+    for f in snap["files"]:
+        if f["s"] == "D": continue
+        parts = f["p"].split("/")[:-1]
+        for i in range(len(parts)):
+            row = rows.setdefault("/".join(parts[:i + 1]), {"files": 0, "authored": 0, "kinds": {}})
+            row["files"] += 1
+            row["kinds"][f["kind"]] = row["kinds"].get(f["kind"], 0) + 1
+            if f["kind"] == "authored": row["authored"] += 1
+    heavy = {p for p, r in rows.items() if r["files"] >= 20 and r["authored"] < 0.2 * r["files"]}
+    shallowest = [p for p in heavy if not any(p.startswith(q + "/") for q in heavy)]
+    out = []
+    for p in sorted(shallowest, key=lambda p: (-rows[p]["files"], p)):
+        others = {k: n for k, n in rows[p]["kinds"].items() if k != "authored"}
+        out.append({"p": p, "files": rows[p]["files"], "authored": rows[p]["authored"],
+                    "kind": max(sorted(others), key=lambda k: others[k])})
+    proposal = {"trunk": tree.cfg.trunk, "port": tree.cfg.port}
+    if out: proposal["skip"] = [h["p"] + "/" for h in out]
+    return {"proposal": proposal, "heavy": out}

@@ -4,7 +4,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from treespeak import Config, Tree, state_dir, write_launcher
+from treespeak import Config, Tree, launcher_path, propose, state_dir, write_launcher
 import tree_watch
 from mcp.server.fastmcp import FastMCP
 
@@ -184,6 +184,37 @@ def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = Fal
     if files:
         out["files"] = snap["files"]
     return out
+
+@mcp.tool()
+def tree_init(repo: str | None = None, write: bool = False) -> dict:
+    """Propose a .treespeak.json for a repository, list its heavy directories, and give the launch.json recipe; writes the file only when asked and never overwrites one."""
+    repo = resolve_repo(repo)
+    if isinstance(repo, dict):
+        return repo
+    tree = TREES.get(repo)
+    if tree is None:
+        tree = TREES[repo] = Tree(Config.load(repo))
+    proposed = propose(tree, tree.snapshot())
+    path = os.path.join(repo, ".treespeak.json")
+    exists, current = os.path.exists(path), None
+    if exists:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                current = json.load(fh)
+        except (OSError, ValueError):
+            pass
+    written = False
+    if write and not exists:
+        with open(path, "x", encoding="utf-8") as fh:
+            fh.write(json.dumps(proposed["proposal"], indent=1) + "\n")
+        written = True
+    port = proposed["proposal"]["port"]
+    return {"repo": repo, "path": path, "exists": exists, "current": current,
+            "proposal": proposed["proposal"], "heavy": proposed["heavy"], "launcher": launcher_path(),
+            "launch": {"version": "0.0.1", "configurations": [
+                {"name": "tree", "runtimeExecutable": launcher_path(),
+                 "runtimeArgs": ["--repo", repo, "--port", str(port)], "port": port}]},
+            "written": written}
 
 @mcp.tool()
 def tree_export(repo: str | None = None, path: str | None = None, width: int = 1600, height: int = 1000,
