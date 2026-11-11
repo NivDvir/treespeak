@@ -57,7 +57,7 @@ events. The README's "Embedding the drawing under another interface" has the who
 |---|---|---|
 | `port` | `8770` | Port the viewer listens on. |
 | `start` | first run, remembered under the state dir | Growth is measured from this `YYYY-MM-DD HH:MM`. |
-| `since` | absent | Measure growth from a commit instead of a date: `branch` (the merge base with the default branch), `tag` (the nearest tag), `ref:<rev>`, or a date. Overrides `start`. A preset that cannot resolve falls back to `start`. |
+| `since` | absent | Measure growth from a commit instead of a date: `branch` (the merge base with the default branch), `tag` (the nearest tag), `ref:<rev>`, or a date. Overrides `start`. A preset that cannot resolve falls back to `start`. An explicit `--start` or `--since` on the command line beats the file. |
 | `trunk` | the repo folder name | Name on the trunk; the browser tab reads `<trunk> · Treespeak`. |
 | `skip` | `[]` | Path prefixes left out entirely. |
 | `skip_segments` | `node_modules`, `dist`, `build`, `.build`, `.angular`, `target`, `venv`, `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache` | Directory names left out at any depth. |
