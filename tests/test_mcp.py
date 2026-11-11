@@ -37,6 +37,10 @@ async def main():
             out["start"] = await call("tree_start", repo=REPO, port=PORT)
             out["running"] = await call("tree_status", repo=REPO)
             out["snapshot"] = (await call("tree_snapshot", repo=REPO))["facts"]["summary"]
+            out["refused"] = [await call("tree_snapshot", repo=REPO, since="ref:nope"),
+                              await call("tree_snapshot", repo=REPO, since="someday"),
+                              await call("tree_start", repo=REPO, since="ref:nope")]
+            out["since"] = (await call("tree_snapshot", repo=REPO, since="ref:HEAD"))["facts"]["summary"]["since"]
             out["stop"] = await call("tree_stop", repo=REPO)
             out["after"] = await call("tree_status", repo=REPO)
             out["init"] = [await call("tree_init", repo=REPO), await call("tree_init", repo=REPO, write=True),
@@ -72,6 +76,12 @@ def test_the_viewer_starts_and_stops(run):
 def test_the_snapshot_agrees_with_the_running_viewer(run):
     assert run["snapshot"]["tracked"] == run["running"]["tracked"] == 1
     assert run["snapshot"]["authored_lines"] == 12
+
+def test_a_refused_since_is_an_error_not_a_traceback(run):
+    unknown, odd, start = run["refused"]
+    assert unknown == {"error": "since: unknown revision nope"} == start
+    assert odd == {"error": "since: expected branch, tag, ref:<rev> or a date"}
+    assert run["since"]["mode"] == "ref" and run["since"]["ref"] == "HEAD"
 
 def test_init_writes_once_and_never_overwrites(run, home):
     first, second, third = run["init"]
