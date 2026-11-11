@@ -163,3 +163,43 @@ def test_the_toolbars_do_not_scroll_sideways_on_a_phone(browser, tmp_path):
     pg.close()
     assert not errs, errs
     assert root[0] <= root[1], root
+
+MERGE = "{wb: {filetree: true, rowLeaf: true, spotlight: true, tether: true, search: true}}"
+INKED = "() => { const o = document.getElementById('wbm-over'); if (!o) return -1;" \
+        " const d = o.getContext('2d').getImageData(0, 0, o.width, o.height).data; let n = 0;" \
+        " for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }"
+
+def test_the_merge_realm_adds_nothing_until_it_is_switched_on(browser, tmp_path):
+    pg, errs = opened(browser, built(tmp_path)[1])
+    off = pg.evaluate("() => [!!document.getElementById('wbm-over'), !!document.getElementById('wbm-q'),"
+                      " document.querySelectorAll('.wbm-leaf, .wbm-wood').length]")
+    pg.close()
+    assert not errs, errs
+    assert off == [False, False, 0]
+
+def test_the_merge_realm_dresses_the_rows_lights_the_hover_and_finds_a_file(browser, tmp_path):
+    pg, errs = opened(browser, built(tmp_path)[1])
+    pg.evaluate("() => { WB.applyRecipe(%s); treelist.expanded.add('plugin'); treelist.expanded.add('plugin/server'); relayout(); }" % MERGE)
+    rows = pg.evaluate("() => [document.querySelectorAll('#treelist .dot.wbm-leaf').length,"
+                       " document.querySelectorAll('#treelist .wbm-wood').length,"
+                       " document.querySelectorAll('#treelist .row.d').length]")
+    assert rows[0] > 0 and rows[1] == rows[2]
+    assert pg.evaluate(INKED) == 0
+    pg.evaluate("() => treelist.hoverRow('plugin/server/treespeak.py')")
+    assert pg.evaluate(INKED) > 0
+    pg.evaluate("() => hover(null)")
+    pg.fill("#wbm-q", "tree_watch")
+    found = pg.evaluate("() => [document.querySelector('.wbm-search output').textContent,"
+                        " [...document.querySelectorAll('#treelist .row.f:not(.wbm-miss)')].map(r => r.dataset.p),"
+                        " document.querySelector('.cvwrap').classList.contains('wbm-searching')]")
+    lit = pg.evaluate(INKED)
+    pg.fill("#wbm-q", "")
+    pg.evaluate("() => WB.reset()")
+    pg.wait_for_timeout(100)
+    back = pg.evaluate("() => [!!document.getElementById('wbm-over'), !!document.getElementById('wbm-q'),"
+                       " document.querySelector('.cvwrap').classList.contains('wbm-searching')]")
+    pg.close()
+    assert not errs, errs
+    assert found[0].startswith("2 of ") and sorted(found[1]) == ["plugin/server/tree_watch.html", "plugin/server/tree_watch.py"] and found[2]
+    assert lit > 0
+    assert back == [False, False, False]

@@ -54,11 +54,27 @@ toolbar renders itself from it.
 | Wood | left | trunk width, branch angle °, tip angle °, tip zone, strand lo, strand hi, strand passes, leaf zone start, leaf zone cap, scale seed |
 | Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |
 | Palette | right | theme (system, light, dark) and one colour per token: wood, added, mod, ren, del, flight, frozen, orange, bg, surface, ink, muted, line. The technologies' brand colours live in the page's `BRAND` table, not in tokens |
+| Merge | right | leaf in each row, spotlight on hover, tether row to leaf, search: the file list and the drawing as one instrument, all off by default (see below) |
 | Frame | top | fit (right, centre, left), pad, box height vh, panel width %, file tree |
 | Touch | top | finger reach px, tap drift px, tip position |
 
 A bottom bar (Recipe) holds Reset, Copy recipe, Apply recipe, Hide toolbars (bare mode shows the
 box exactly as the product does), and a count of changed arguments.
+
+## Merge
+
+Four lab-only arguments in `lab/workbench/merge.js`, each off by default, each a working hypothesis.
+Off, they add no element and draw nothing, so the bare bench is still the product byte for byte.
+
+| Argument | What it does |
+|---|---|
+| `leaf in each row` | A file row's dot becomes its technology's own leaf, the one the Made-of card draws, faded when the leaf in the drawing is faded and ringed in the git state's colour when it is not frozen; a directory row gets a chip in its limb's wood colour. |
+| `spotlight on hover` | With the list mounted the canvas sits at `--wm`, hover mark included. The spotlight copies the hovered leaf, twig or limb, and the limbs down to the trunk, at full strength onto an overlay canvas above the watermark. |
+| `tether row to leaf` | A thin accent curve from the lit row to the leaf or limb it names, on the same overlay. |
+| `search` | A `find` box beside the file-tree button. Typing filters the list to the matching paths, opens their directories (the earlier disclosure state comes back when the box is cleared), drops the canvas to `--wm` and lights the matching leaves at full strength; Enter lights the first match, Escape clears. |
+
+`lab/strategies/merged_list/` records the four together. Known gaps: the tip can sit on the tether's
+far end when a row is hovered, and nothing here has been measured against a reader.
 
 ## Touch
 

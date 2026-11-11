@@ -48,6 +48,11 @@ const WB_REALMS = [
   {id:'ink', label:'ink', kind:'css', type:'color'},
   {id:'muted', label:'muted', kind:'css', type:'color'},
   {id:'line', label:'line', kind:'css', type:'color'}]},
+ {id:'merge', title:'Merge', slot:'right', args:[
+  {id:'rowLeaf', label:'leaf in each row', kind:'wb', type:'bool', def:false},
+  {id:'spotlight', label:'spotlight on hover', kind:'wb', type:'bool', def:false},
+  {id:'tether', label:'tether row to leaf', kind:'wb', type:'bool', def:false},
+  {id:'search', label:'search', kind:'wb', type:'bool', def:false}]},
  {id:'touch', title:'Touch', slot:'top', args:[
   {id:'TAP_REACH', label:'finger reach px', kind:'global', min:0, max:40, step:2, def:12},
   {id:'TAP_DRIFT', label:'tap drift px', kind:'global', min:4, max:40, step:2, def:18},
