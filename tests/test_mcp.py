@@ -36,7 +36,9 @@ async def main():
             out["before"] = await call("tree_status", repo=REPO)
             out["start"] = await call("tree_start", repo=REPO, port=PORT)
             out["running"] = await call("tree_status", repo=REPO)
-            out["snapshot"] = (await call("tree_snapshot", repo=REPO))["facts"]["summary"]
+            whole = await call("tree_snapshot", repo=REPO)
+            out["snapshot"], out["counts"] = whole["facts"]["summary"], whole["facts"].get("counts")
+            out["narrow"] = await call("tree_snapshot", repo=REPO, path="src/", files=True, limit=0, depth=0)
             out["refused"] = [await call("tree_snapshot", repo=REPO, since="ref:nope"),
                               await call("tree_snapshot", repo=REPO, since="someday"),
                               await call("tree_start", repo=REPO, since="ref:nope")]
@@ -76,6 +78,13 @@ def test_the_viewer_starts_and_stops(run):
 def test_the_snapshot_agrees_with_the_running_viewer(run):
     assert run["snapshot"]["tracked"] == run["running"]["tracked"] == 1
     assert run["snapshot"]["authored_lines"] == 12
+
+def test_the_snapshot_is_compact_and_says_what_it_cut(run):
+    assert run["counts"] == {"fat_files": 0, "directories": 1, "thin_dirs": 0, "fat_dirs": 1, "hotspots": 0,
+                             "grown_since_start": 0, "new_since_start": 0}
+    assert run["snapshot"]["scope"] is None and run["snapshot"]["since"]["mode"] == "date"
+    assert run["narrow"]["facts"]["summary"]["scope"] == "src"
+    assert [f["p"] for f in run["narrow"]["files"]] == ["src/app.py"]
 
 def test_a_refused_since_is_an_error_not_a_traceback(run):
     unknown, odd, start = run["refused"]

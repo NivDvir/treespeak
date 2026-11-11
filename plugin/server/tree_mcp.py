@@ -4,7 +4,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from treespeak import Config, Tree, launcher_path, propose, state_dir, write_launcher
+from treespeak import Config, Tree, compact, launcher_path, propose, state_dir, under, write_launcher
 import tree_watch
 from mcp.server.fastmcp import FastMCP
 
@@ -187,8 +187,9 @@ def tree_stop(repo: str | None = None) -> dict:
     return {"stopped": True}
 
 @mcp.tool()
-def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = False, since: str | None = None) -> dict:
-    """Read architecture facts straight from git, without starting a viewer."""
+def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = False, since: str | None = None,
+                  path: str | None = None, limit: int = 20, depth: int = 2) -> dict:
+    """Read architecture facts straight from git, without starting a viewer; compact by default: each list cut to limit, directories to depth levels, path narrows to one directory, counts holds the uncut lengths, limit=0 and depth=0 give everything."""
     repo = resolve_repo(repo)
     if isinstance(repo, dict):
         return repo
@@ -198,9 +199,10 @@ def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = Fal
     snap = tree.snapshot()
     out = {"repo": repo}
     if facts:
-        out["facts"] = tree.facts(snap)
+        out["facts"] = compact(tree.facts(snap), path, limit, depth)
     if files:
-        out["files"] = snap["files"]
+        scope = (path or "").strip("/")
+        out["files"] = [f for f in snap["files"] if under(f["p"], scope)]
     return out
 
 @mcp.tool()

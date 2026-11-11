@@ -1,5 +1,5 @@
 """Configuration and the git snapshot behind the Treespeak viewer."""
-import fnmatch, hashlib, json, math, os, subprocess, sys, threading, time
+import copy, fnmatch, hashlib, json, math, os, subprocess, sys, threading, time
 
 KIND_KEYS = ("names", "suffixes", "segments", "prefixes")
 DEFAULT_KINDS = {
@@ -360,6 +360,26 @@ class Tree:
             "grown_since_start": [entry(f) for f in grown],
             "new_since_start": [entry(f) for f in authored if f["ln0"] == 0 and f["s"] != "D"],
         }
+
+FACT_LISTS = ("fat_files", "directories", "thin_dirs", "fat_dirs", "hotspots", "grown_since_start", "new_since_start")
+def under(path, scope):
+    return not scope or path == scope or path.startswith(scope + "/")
+def compact(facts, path=None, limit=20, depth=2):
+    """The facts narrowed to a directory and cut: each list to limit entries, directories to depth levels; 0 is no cut."""
+    scope = (path or "").strip("/")
+    floor = scope.count("/") + 1 if scope else 0
+    out = {"summary": dict(copy.deepcopy(facts["summary"]), scope=scope or None)}
+    counts = {}
+    for name in FACT_LISTS:
+        rows = [dict(r) for r in facts[name] if under(r["p"], scope)]
+        if name == "directories":
+            if depth: rows = [r for r in rows if r["p"].count("/") + 1 - floor <= depth]
+            rows.sort(key=lambda r: (-r["authored_lines"], r["p"]))
+        if name == "new_since_start": rows.sort(key=lambda r: (-r["ln"], r["p"]))
+        counts[name] = len(rows)
+        out[name] = rows[:limit] if limit else rows
+    out["counts"] = counts
+    return out
 
 def propose(tree, snap):
     """A .treespeak.json for the repository, skipping the shallowest directories that are mostly not authored."""
