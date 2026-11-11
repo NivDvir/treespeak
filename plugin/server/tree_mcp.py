@@ -127,7 +127,8 @@ def tree_start(repo: str | None = None, port: int | None = None, since: str | No
         return {"error": str(refused)}
     standing = status_of(repo)
     if standing["running"]:
-        return dict(standing, repo=repo, started=False)
+        note = {"note": "a viewer already runs; stop it to change since"} if since else {}
+        return dict(standing, repo=repo, started=False, **note)
     if not port:
         wanted = cfg.port
         port = wanted if free_port(wanted) == wanted else free_port(8770)

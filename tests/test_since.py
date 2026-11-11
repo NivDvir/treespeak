@@ -121,6 +121,35 @@ def test_the_file_since_yields_to_the_call_and_beats_start(tagged):
     dated = Config.load(where, since="2026-09-03")
     assert dated.since is None and dated.start == "2026-09-03 00:00"
 
+def test_an_explicit_start_beats_the_file_since(forked):
+    forked.write(".treespeak.json", json.dumps({"since": "branch"}))
+    where = str(forked.path)
+    assert Config.load(where).since == "branch"
+    dated = Config.load(where, start="2026-01-01 00:00")
+    assert dated.since is None and dated.start == "2026-01-01 00:00"
+    both = Config.load(where, start="2026-01-01 00:00", since="tag")
+    assert both.since == "tag" and both.start == "2026-01-01 00:00"
+    done = subprocess.run([sys.executable, str(WATCH), "--repo", where, "--start", "2026-01-01 00:00", "--facts"],
+                          capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    summary = json.loads(done.stdout)["summary"]
+    assert summary["since"] == {"mode": "date", "ref": None, "sha": None, "fallback": None}
+    assert summary["start_tracked"] == 0
+
+def test_unpushed_commits_on_the_default_branch_measure_from_its_remote(forked):
+    forked.git("checkout", "main")
+    forked.git("update-ref", "refs/remotes/origin/main", "main~1")
+    facts = facts_of(forked, since="branch")
+    assert facts["summary"]["since"] == {"mode": "branch", "ref": "origin/main", "sha": short(forked, "main~1"),
+                                         "fallback": None}
+    assert [f["p"] for f in facts["new_since_start"]] == ["a.py"]
+    forked.git("update-ref", "refs/remotes/origin/main", "main")
+    level = facts_of(forked, since="branch")["summary"]["since"]
+    assert level["mode"] == "date" and level["fallback"]
+    forked.git("update-ref", "refs/remotes/origin/main", "feature")
+    ahead = facts_of(forked, since="branch")["summary"]["since"]
+    assert ahead["mode"] == "date" and ahead["fallback"]
+
 def test_the_base_follows_the_checkout(forked):
     forked.git("checkout", "-b", "other", "main~1")
     forked.write("c.py", "c\n" * 2)

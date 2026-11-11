@@ -89,8 +89,11 @@ def resolve_since(repo, since):
     if since == "branch":
         name, rev = default_branch(repo)
         if not name: return date("no default branch found")
-        if git_line(repo, ["symbolic-ref", "--short", "-q", "HEAD"]) == name: return date("HEAD is the default branch " + name)
         sha = git_line(repo, ["merge-base", "HEAD", rev])
+        if git_line(repo, ["symbolic-ref", "--short", "-q", "HEAD"]) == name:
+            unpushed = rev != name and sha and sha == commit_of(repo, rev) and sha != commit_of(repo, "HEAD")
+            if not unpushed: return date("HEAD is the default branch " + name)
+            return {"mode": "branch", "ref": rev, "sha": sha, "fallback": None}
         if not sha: return date("no merge base with " + name)
         if sha == commit_of(repo, "HEAD"): return date("HEAD has no commit beyond " + name)
         return {"mode": "branch", "ref": name, "sha": sha, "fallback": None}
@@ -139,6 +142,7 @@ class Config:
         if port: fields["port"] = port
         if start: fields["start"] = start
         if since: fields["since"] = since
+        elif start: fields.pop("since", None)
         if not fields.get("start"): fields["start"] = since_date(fields.get("since")) or remembered_start(repo)
         cfg = cls(repo, **fields)
         resolve_since(repo, cfg.since)

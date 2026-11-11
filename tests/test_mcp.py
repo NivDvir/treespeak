@@ -42,6 +42,7 @@ async def main():
             out["refused"] = [await call("tree_snapshot", repo=REPO, since="ref:nope"),
                               await call("tree_snapshot", repo=REPO, since="someday"),
                               await call("tree_start", repo=REPO, since="ref:nope")]
+            out["again"] = [await call("tree_start", repo=REPO, since="ref:HEAD"), await call("tree_start", repo=REPO)]
             out["since"] = (await call("tree_snapshot", repo=REPO, since="ref:HEAD"))["facts"]["summary"]["since"]
             out["stop"] = await call("tree_stop", repo=REPO)
             out["after"] = await call("tree_status", repo=REPO)
@@ -91,6 +92,11 @@ def test_a_refused_since_is_an_error_not_a_traceback(run):
     assert unknown == {"error": "since: unknown revision nope"} == start
     assert odd == {"error": "since: expected branch, tag, ref:<rev> or a date"}
     assert run["since"]["mode"] == "ref" and run["since"]["ref"] == "HEAD"
+
+def test_a_standing_viewer_says_it_keeps_its_since(run):
+    with_since, without = run["again"]
+    assert with_since["started"] is False and with_since["note"] == "a viewer already runs; stop it to change since"
+    assert without["started"] is False and "note" not in without
 
 def test_init_writes_once_and_never_overwrites(run, home):
     first, second, third = run["init"]
