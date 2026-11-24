@@ -167,11 +167,16 @@ instead of a label on it. Nothing is written on the drawing.
 | Blade shape | role and brand | the product's own: half leaf for a header, toothed for a test, the brand's polygon where it has one |
 | Pale blade | untouched, or stale | the product's fade, over an opaque ground so the limb does not show through |
 | Browned outer rim | over `warn lines` | replaces the red rim |
+| Root | a dependency manifest (`package.json`, `requirements*.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml` and the like) | one root per manifest, up to eight, sides alternating in path order; reach grows with its lines; a changed one carries its state's colour along its spine |
 | Beaded outer rim | hotspot | replaces the orange dashes |
 
 `lab/workbench.py` reads the nesting from the working tree (`blocks`, indentation only, any language) and serves it
 at `/outline`, or inlines it with `--static`. A corpus snapshot has no text, so its veins are a function of the line
-count alone. Layout is untouched: the realm replaces `drawBase` and nothing else, so the stability measured by
-`lab/stability.py` holds. Light comes from the upper left; one blurred pass casts the shadow.
+count alone. The tree's build is drawn, not laid out: every limb keeps the two ends the layout gave it and bends between them,
+leaving its parent along the parent's line; a limb narrows to its widest child, the trunk flares at the base, and
+the leaves on a limb move with its bend. `segd` follows the bend so a limb is hit where it is drawn. The stability
+measured by `lab/stability.py` holds, since the ends are the layout's. The strategy's recipe adds a wider trunk
+(`trunk width` 30), which is a layout argument like any other on the bench. Light comes from the upper left; one blurred pass casts the shadow.
 
-Not done: nothing here is measured against a reader.
+Not done: the hover's accent line still runs straight between a limb's ends, a root cannot be hovered, and nothing
+here is measured against a reader.

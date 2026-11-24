@@ -50,17 +50,47 @@ WBT.counts=function(){const m=new Map(),at=d=>{let e=m.get(d);if(!e){e={n:0,ch:[
     for(let d=dirOf(f.p);;d=dirOf(d)){const e=at(d);e.n++;if(f.s!=='F')e.ch.push(f.s);if(!d)break;}}
   return m;};
 WBT.wood=function(g){const c=blend(woodOf(g.tech),CC.wood,0.62);return g.hot?c:blend(c,CC.dark?'#5a5750':'#cdbfa8',0.38);};
+// a limb leaves its parent along the parent's own line and bends to its place, so a fork is a curve and not a
+// corner; the ends stay where the layout put them, and the leaves on a limb move with it (2026-11-24)
+WBT.MANIFEST=/^(package\.json|requirements[\w.-]*\.txt|pyproject\.toml|setup\.py|Pipfile|go\.mod|Cargo\.toml|Gemfile|pom\.xml|build\.gradle(\.kts)?|composer\.json|Package\.swift|mix\.exs|pubspec\.yaml)$/;
+WBT.pt=(g,t)=>{const u=1-t,c=g.bz;return [u*u*g.x1+2*u*t*c.cx+t*t*g.x2,u*u*g.y1+2*u*t*c.cy+t*t*g.y2];};
+WBT.bend=function(segs,leaves){if(HITS.bent)return;HITS.bent=true;
+  const key=(x,y)=>Math.round(x*8)+','+Math.round(y*8),ends=new Map();for(const g of segs)ends.set(key(g.x2,g.y2),g);
+  const solve=g=>{if(g.bz)return g.bz;const dx=g.x2-g.x1,dy=g.y2-g.y1,L=Math.hypot(dx,dy)||1,par=ends.get(key(g.x1,g.y1));
+    g.bz={cx:g.x1+dx/2,cy:g.y1+dy/2};
+    if(par&&par!==g){const pb=solve(par);let tx=par.x2-pb.cx,ty=par.y2-pb.cy;const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+      const k=0.46*Math.max(0,(tx*dx+ty*dy)/L);if(k>0)g.bz={cx:g.x1+tx*L*k,cy:g.y1+ty*L*k};}
+    else g.orphan=true;
+    return g.bz;};
+  for(const g of segs)solve(g);
+  for(const g of segs){const par=ends.get(key(g.x1,g.y1));if(par&&par!==g)par.kid=Math.max(par.kid||0,g.w);}
+  const root=segs.filter(g=>g.orphan&&g.t==='b').sort((p,q)=>q.w-p.w)[0];if(root)root.root=true;
+  for(const l of leaves){let best=null,bd=1.5,bt=0;
+    for(const g of segs){const dx=g.x2-g.x1,dy=g.y2-g.y1,L=dx*dx+dy*dy;if(!L)continue;
+      const t=Math.max(0,Math.min(1,((l.ax-g.x1)*dx+(l.ay-g.y1)*dy)/L)),d=Math.hypot(l.ax-g.x1-t*dx,l.ay-g.y1-t*dy);if(d<bd){bd=d;best=g;bt=t;}}
+    if(!best)continue;const q=WBT.pt(best,bt),ox=q[0]-(best.x1+bt*(best.x2-best.x1)),oy=q[1]-(best.y1+bt*(best.y2-best.y1));
+    l.ax+=ox;l.px+=ox;l.x+=ox;l.ay+=oy;l.py+=oy;l.y+=oy;}};
+WBT.rail=function(g,N){const out=[],c=g.bz;
+  for(let i=0;i<=N;i++){const t=i/N,u=1-t,q=WBT.pt(g,t);let tx=2*u*(c.cx-g.x1)+2*t*(g.x2-c.cx),ty=2*u*(c.cy-g.y1)+2*t*(g.y2-c.cy);const tl=Math.hypot(tx,ty)||1;
+    const flare=g.root?1+0.8*Math.pow(Math.max(0,1-t/0.15),2.2):1,we=g.kid?Math.min(g.w2,g.kid):g.w2,v=Math.max(0,(t-0.55)/0.45),sm=v*v*(3-2*v);
+    out.push([q[0],q[1],-ty/tl,tx/tl,((g.w+(g.w2-g.w)*t)*(1-sm)+we*sm)/2*flare]);}
+  return out;};
+WBT.limb=function(p,g,r){p.moveTo(r[0][0]+r[0][2]*r[0][4],r[0][1]+r[0][3]*r[0][4]);
+  for(const q of r)p.lineTo(q[0]+q[2]*q[4],q[1]+q[3]*q[4]);
+  for(let i=r.length-1;i>=0;i--){const q=r[i];p.lineTo(q[0]-q[2]*q[4],q[1]-q[3]*q[4]);}p.closePath();
+  const e=r[r.length-1];p.moveTo(e[0]+e[4],e[1]);p.arc(e[0],e[1],e[4],0,TAU,true);
+};
 WBT.seg=function(b,g,K,cnt){const {nx,ny}=segGeom(g),wm=Math.max(g.w,g.w2),mx=(g.x1+g.x2)/2,my=(g.y1+g.y2)/2;
   const lit=(nx*WBT.LX+ny*WBT.LY)>=0?1:-1,c=WBT.wood(g);
-  if(wm*K<1.6){b.strokeStyle=WBT.tone(c,0.9);b.lineWidth=wm;b.beginPath();b.moveTo(g.x1,g.y1);b.lineTo(g.x2,g.y2);b.stroke();return;}
-  const gr=b.createLinearGradient(mx+nx*wm*lit,my+ny*wm*lit,mx-nx*wm*lit,my-ny*wm*lit);
+  if(wm*K<1.6){b.strokeStyle=WBT.tone(c,0.9);b.lineWidth=wm;b.beginPath();b.moveTo(g.x1,g.y1);b.quadraticCurveTo(g.bz.cx,g.bz.cy,g.x2,g.y2);b.stroke();return;}
+  const wg=g.root?wm*1.8:wm,gr=b.createLinearGradient(mx+nx*wg*lit,my+ny*wg*lit,mx-nx*wg*lit,my-ny*wg*lit);
   gr.addColorStop(0,WBT.tone(c,1.3));gr.addColorStop(0.3,WBT.tone(c,1.08));gr.addColorStop(0.72,WBT.tone(c,0.74));gr.addColorStop(1,WBT.tone(c,0.9));
-  b.fillStyle=gr;b.beginPath();segPath(b,g);b.fill();
+  const r=WBT.rail(g,g.root?28:14);b.fillStyle=gr;b.beginPath();WBT.limb(b,g,r);b.fill();
   if(!WB.state.tissueFibers||wm*K<3)return;
   const e=g.t==='g'?{n:g.files.length,ch:g.files.filter(f=>f.s!=='F').map(f=>f.s)}:(cnt.get(g.p)||{n:1,ch:[]});
   const n=Math.max(2,Math.min(e.n,Math.floor(wm*K/1.1),72)),key=g.k||g.p,pos=[];
   for(let i=0;i<n;i++)pos.push(((i+0.5)/n-0.5)*0.88+(hash(key+':'+i)-0.5)*0.4/n);
-  const line=u=>{b.moveTo(g.x1+2*nx*g.w*u,g.y1+2*ny*g.w*u);b.lineTo(g.x2+2*nx*g.w2*u,g.y2+2*ny*g.w2*u);};
+  const line=u=>{r.forEach((q,i)=>{const x=q[0]+q[2]*q[4]*2*u,y=q[1]+q[3]*q[4]*2*u;i?b.lineTo(x,y):b.moveTo(x,y);});};
   b.lineWidth=Math.max(0.35/K,wm/n*0.3);
   b.strokeStyle=WBT.tone(c,1.5,0.3);b.beginPath();for(let i=0;i<n;i+=2)line(pos[i]);b.stroke();
   b.strokeStyle=WBT.tone(c,0.5,0.28);b.beginPath();for(let i=1;i<n;i+=2)line(pos[i]);b.stroke();
@@ -68,6 +98,18 @@ WBT.seg=function(b,g,K,cnt){const {nx,ny}=segGeom(g),wm=Math.max(g.w,g.w2),mx=(g
   b.lineWidth=Math.max(0.8/K,wm/n*0.5);
   for(let j=0;j<live;j++){const i=Math.floor((j+0.5)*n/live),s=e.ch[Math.floor(j*e.ch.length/live)];
     b.strokeStyle=WBT.tone(blend(CC[s]||CC.M,WBT.GREEN,0.25),1,0.85);b.beginPath();line(pos[i]);b.stroke();}};
+// a root is a manifest, what the repository draws on; its reach grows with the manifest's lines, and a changed one
+// carries its state's colour along its spine
+WBT.roots=function(R){if(!R)return [];const w=R.w,out=[];
+  const fs=DATA.files.filter(f=>f.s!=='D'&&f.kind==='authored'&&WBT.MANIFEST.test(baseName(f.p))).sort((a,c)=>a.p<c.p?-1:1).slice(0,8);
+  fs.forEach((f,i)=>{const sd=i%2?1:-1,rank=Math.floor(i/2),a=0.2+0.1*rank+0.12*hash(f.p),len=w*(1.3+Math.min(1.7,Math.sqrt(f.ln||1)/8))*(1-0.13*rank),h0=w*Math.max(0.1,0.2-0.035*rank);
+    const x0=R.x1+sd*w*0.62,y0=R.y1-w*0.22,x2=x0+sd*Math.cos(a)*len,y2=y0+Math.sin(a)*len,cx=x0+sd*len*0.5,cy=y0-w*0.06+len*0.05*(hash(f.p+'r')-0.5),pts=[];
+    for(let k=0;k<=12;k++){const t=k/12,u=1-t,x=u*u*x0+2*u*t*cx+t*t*x2,y=u*u*y0+2*u*t*cy+t*t*y2;let tx=2*u*(cx-x0)+2*t*(x2-cx),ty=2*u*(cy-y0)+2*t*(y2-cy);const tl=Math.hypot(tx,ty)||1;
+      pts.push([x,y,-ty/tl,tx/tl,h0*Math.pow(1-t,0.75)+0.2]);}
+    out.push({f,pts});});
+  return out;};
+WBT.rootPath=function(p,pts){pts.forEach((q,i)=>{const x=q[0]+q[2]*q[4],y=q[1]+q[3]*q[4];i?p.lineTo(x,y):p.moveTo(x,y);});
+  for(let i=pts.length-1;i>=0;i--){const q=pts[i];p.lineTo(q[0]-q[2]*q[4],q[1]-q[3]*q[4]);}p.closePath();};
 WBT.cells=function(b,len,hw,n,pig,K){b.beginPath();
   WBT.hexes(len,hw,WBT.grain(len,hw,n),(x,y,pts)=>{pts.forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();});
   b.strokeStyle=WBT.tone(pig,0.62,0.17);b.lineWidth=0.45/K;b.stroke();};
@@ -119,13 +161,24 @@ WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.bla
   b.restore();};
 WBT.draw=function(b){const m=b.getTransform(),K=Math.hypot(m.a,m.b),cw=b.canvas.width,ch=b.canvas.height;
   const segs=HITS.filter(g=>g.t==='b'||g.t==='g').sort((p,q)=>q.w-p.w),leaves=HITS.filter(g=>g.t==='l').sort((p,q)=>q.len-p.len);
-  const sil=new Path2D();for(const g of segs)segPath(sil,g);
+  WBT.bend(segs,leaves);const R=segs.find(g=>g.root),roots=WBT.roots(R),sil=new Path2D();
+  for(const g of segs)WBT.limb(sil,g,WBT.rail(g,g.root?28:14));
+  for(const r of roots)WBT.rootPath(sil,r.pts);
   for(const g of leaves)sil.addPath(WBT.blade(g),new DOMMatrix().translate(g.px,g.py).rotate(g.ang*180/Math.PI));
+  if(R){b.save();b.translate(R.x1,R.y1+R.w*0.25);b.scale(1,0.13);const gd=b.createRadialGradient(0,0,0,0,0,R.w*7);
+    gd.addColorStop(0,CC.dark?'rgba(0,0,0,0.55)':'rgba(72,60,44,0.34)');gd.addColorStop(1,'rgba(72,60,44,0)');b.fillStyle=gd;b.fillRect(-R.w*7,-R.w*7,R.w*14,R.w*14);b.restore();}
   const OFF=cw*12;b.save();b.shadowColor=CC.dark?'rgba(0,0,0,0.5)':'rgba(72,60,44,0.3)';b.shadowBlur=7*K;b.shadowOffsetX=OFF+4*K;b.shadowOffsetY=6*K;
   b.translate(-OFF/K,0);b.fill(sil);b.restore();
   b.lineCap='round';b.lineJoin='round';const cnt=WBT.counts();
+  for(const r of roots){const c=WBT.wood(R),a=r.pts[0],z=r.pts[r.pts.length-1],gr=b.createLinearGradient(0,a[1]-R.w*0.4,0,z[1]+R.w*0.3);
+    gr.addColorStop(0,WBT.tone(c,1.22));gr.addColorStop(1,WBT.tone(c,0.72));b.fillStyle=gr;b.beginPath();WBT.rootPath(b,r.pts);b.fill();
+    if(r.f.s!=='F'){b.strokeStyle=WBT.tone(blend(CC[r.f.s]||CC.M,WBT.GREEN,0.25),1,0.85);b.lineWidth=Math.max(0.8/K,R.w*0.04);b.beginPath();r.pts.forEach((q,i)=>i?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.stroke();}}
   for(const g of segs)WBT.seg(b,g,K,cnt);
   for(const g of leaves){const x=m.a*g.x+m.c*g.y+m.e,y=m.b*g.x+m.d*g.y+m.f,r=g.len*K;WBT.leaf(b,g,K,x>-r&&y>-r&&x<cw+r&&y<ch+r);}};
+const WBT_SEGD=segd;
+segd=function(mx,my,g){if(!g.bz)return WBT_SEGD(mx,my,g);let d=1e9,p=[g.x1,g.y1];
+  for(let i=1;i<=8;i++){const q=WBT.pt(g,i/8),dx=q[0]-p[0],dy=q[1]-p[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((mx-p[0])*dx+(my-p[1])*dy)/L)):0;
+    d=Math.min(d,Math.hypot(mx-p[0]-t*dx,my-p[1]-t*dy));p=q;}return d;};
 drawBase=function(b){return WB.state.tissue?WBT.draw(b):WBT.base(b);};
 WB.wb.tissue=function(v){
   WB.rule('tissue',v?'#cv{background:radial-gradient(120% 95% at 30% 16%,#ffffff 0%,#f6f4ee 46%,#e6e2d8 100%)}'+
