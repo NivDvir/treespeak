@@ -17,17 +17,31 @@ WBT.blade=function(g,px,py){const p=new Path2D(),bd=badgeOf(g.f);p.beginPath=()=
 WBT.pigment=function(f){const authored=f.kind==='authored',grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),bd=badgeOf(f);
   if(WB.state.tissuePigment==='brand'&&bd)return bd.bg;
   return blend(CC[grow?'A':f.s]||CC.F,WBT.GREEN,f.s==='F'&&!grow?0.38:0.5);};
-// the brand's letters or mark as variegation: pigment in the blade, under the cells and the veins, lit with the leaf
-WBT.mark=function(b,g,bd,len,halfW,K){const poly=!!bd.blade,iface=!poly&&roleOf(g.f).role==='interface',z=K/DPR;
+// the brand's letters or mark as variegation: the product's mark is sampled cell by cell, and a cell inside it takes
+// its pigment, so the mark is made of the blade's own cells and has their edges, under the veins and the light
+WBT.markInk=function(b,g,bd,len,halfW,z){const poly=!!bd.blade,iface=!poly&&roleOf(g.f).role==='interface';
   const cx=poly?len*0.42:len*0.47,cy=iface?halfW*0.5:0,across=iface?halfW*0.8:halfW*1.5,side=Math.min(len,halfW*2);
-  b.save();b.globalAlpha*=0.62;
-  if(bd.mark==='snakes'){const r=Math.max(0.6,halfW*0.16);b.fillStyle='#fff';b.beginPath();b.arc(cx,iface?cy:-halfW*0.45,r,0,TAU);b.fill();
-    if(!iface){b.fillStyle=bd.bg;b.beginPath();b.arc(cx,halfW*0.45,r,0,TAU);b.fill();}}
-  else if(bd.mark){const ms=poly?side*0.8:Math.min(across,len*0.5);if(ms*z>=4){b.translate(cx,cy);b.rotate(poly?-Math.PI/2:-g.ang);drawMark(b,bd,ms);}}
-  else if(bd.text){const n=bd.text.length,px=poly?Math.min(side*0.7,side*0.62/Math.max(1,n*0.55)):Math.min(across,len*0.5/(n*0.6));
-    if(px*z>=5.5){b.translate(cx,cy);if(poly){b.rotate(-Math.PI/2);if(Math.sin(g.ang)<0)b.rotate(Math.PI);}else if(Math.cos(g.ang)<0)b.rotate(Math.PI);
-      b.fillStyle=bd.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(bd.text,0,0);}}
-  b.restore();};
+  if(bd.mark==='snakes'){const r=Math.max(0.6,halfW*0.2);b.fillStyle='#fff';b.beginPath();b.arc(cx,iface?cy:-halfW*0.45,r,0,TAU);b.fill();
+    if(!iface){b.fillStyle=bd.bg;b.beginPath();b.arc(cx,halfW*0.45,r,0,TAU);b.fill();}return true;}
+  if(bd.mark){const ms=poly?side*0.8:Math.min(across,len*0.5);if(ms*z<4)return false;b.translate(cx,cy);b.rotate(poly?-Math.PI/2:-g.ang);drawMark(b,bd,ms);return true;}
+  if(!bd.text)return false;
+  const n=bd.text.length,px=poly?Math.min(side*0.7,side*0.62/Math.max(1,n*0.55)):Math.min(across,len*0.5/(n*0.6));if(px*z<5.5)return false;
+  b.translate(cx,cy);if(poly){b.rotate(-Math.PI/2);if(Math.sin(g.ang)<0)b.rotate(Math.PI);}else if(Math.cos(g.ang)<0)b.rotate(Math.PI);
+  b.fillStyle=bd.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(bd.text,0,0);return true;};
+WBT.hexes=function(len,hw,s,fn){const dx=s*1.732,dy=s*1.5;
+  const v=(x,y)=>{const kx=Math.round(x/s*4),ky=Math.round(y/s*4),j=s*0.6;return [x+(hash(kx+','+ky)-0.5)*j,y+(hash(ky+';'+kx)-0.5)*j];};
+  for(let r=0,y=-hw;y<=hw+dy;y+=dy,r++)for(let x=(r%2?dx/2:0);x<=len+dx;x+=dx){const pts=[];
+    for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;pts.push(v(x+s*Math.cos(a),y+s*Math.sin(a)));}fn(x,y,pts);}};
+WBT.grain=(len,hw,n)=>Math.sqrt(len*hw*1.5/Math.min(Math.max(n,12),2500)/2.6);
+WBT.mark=function(b,g,bd,len,hw,n,K){const s=Math.min(WBT.grain(len,hw,n),len/52),R=Math.min(2.2/s,300/len),HW=g.wid;
+  const o=WBT.pad||(WBT.pad=document.createElement('canvas')),w=Math.max(2,Math.ceil(len*R)),h=Math.max(2,Math.ceil(2*HW*R));
+  o.width=w;o.height=h;const c=o.getContext('2d',{willReadFrequently:true});c.setTransform(R,0,0,R,0,HW*R);
+  if(!WBT.markInk(c,g,bd,len,g.wid/2,K/DPR))return;
+  const d=c.getImageData(0,0,w,h).data;
+  WBT.hexes(len,hw,s,(x,y,pts)=>{const px=Math.round(x*R),py=Math.round((y+HW)*R);if(px<0||py<0||px>=w||py>=h)return;
+    const i=(py*w+px)*4,al=d[i+3];if(al<70)return;
+    b.fillStyle='rgba('+d[i]+','+d[i+1]+','+d[i+2]+','+(0.3+0.4*hash(g.f.p+px+','+py)).toFixed(2)+')';
+    b.beginPath();pts.forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();b.fill();});};
 WBT.veinCol=function(f,pig){const t=techOf(f),own=t&&brandOf(t.name);
   if(WB.state.tissuePigment==='brand'||!own)return blend(pig,WBT.PALE,0.55);
   return blend(own,WBT.PALE,leafDim(f)?0.68:0.42);};
@@ -54,11 +68,8 @@ WBT.seg=function(b,g,K,cnt){const {nx,ny}=segGeom(g),wm=Math.max(g.w,g.w2),mx=(g
   b.lineWidth=Math.max(0.8/K,wm/n*0.5);
   for(let j=0;j<live;j++){const i=Math.floor((j+0.5)*n/live),s=e.ch[Math.floor(j*e.ch.length/live)];
     b.strokeStyle=WBT.tone(blend(CC[s]||CC.M,WBT.GREEN,0.25),1,0.85);b.beginPath();line(pos[i]);b.stroke();}};
-WBT.cells=function(b,len,hw,n,pig,K){const N=Math.min(Math.max(n,12),2500),s=Math.sqrt(len*hw*1.5/N/2.6),dx=s*1.732,dy=s*1.5;
-  const v=(x,y)=>{const kx=Math.round(x/s*4),ky=Math.round(y/s*4),j=s*0.6;return [x+(hash(kx+','+ky)-0.5)*j,y+(hash(ky+';'+kx)-0.5)*j];};
-  b.beginPath();
-  for(let r=0,y=-hw;y<=hw+dy;y+=dy,r++)for(let x=(r%2?dx/2:0);x<=len+dx;x+=dx){
-    for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6,p=v(x+s*Math.cos(a),y+s*Math.sin(a));k?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]);}b.closePath();}
+WBT.cells=function(b,len,hw,n,pig,K){b.beginPath();
+  WBT.hexes(len,hw,WBT.grain(len,hw,n),(x,y,pts)=>{pts.forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();});
   b.strokeStyle=WBT.tone(pig,0.62,0.17);b.lineWidth=0.45/K;b.stroke();};
 WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.blade?g.wid:g.wid/2,authored=f.kind==='authored';
   const brand=WB.state.tissuePigment==='brand'&&bd,s=f.s,grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),dim=leafDim(f);
@@ -75,7 +86,7 @@ WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.bla
   const gr=b.createLinearGradient(0,lit*hw,0,-lit*hw);
   gr.addColorStop(0,'rgba(255,255,255,0.2)');gr.addColorStop(0.47,'rgba(255,255,255,0.04)');gr.addColorStop(0.53,'rgba(0,0,0,0.17)');gr.addColorStop(1,'rgba(0,0,0,0.05)');
   b.fillStyle=gr;b.fillRect(-2,-hw*2,len+4,hw*4);
-  if(brand&&authored)WBT.mark(b,g,bd,len,g.wid/2,K);
+  if(brand&&authored&&px>=10)WBT.mark(b,g,bd,len,hw,WBT.veins(f)[0],K);
   const tip=b.createLinearGradient(0,0,len,0);tip.addColorStop(0.3,'rgba(255,255,215,0)');tip.addColorStop(1,'rgba(255,255,215,0.14)');
   b.fillStyle=tip;b.fillRect(-2,-hw*2,len+4,hw*4);
   if(px>=10){const o=WBT.veins(f),n=o[0],bl=o[1],maxL=bl.reduce((m,k)=>Math.max(m,k[1]),1);

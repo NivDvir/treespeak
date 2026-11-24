@@ -162,7 +162,7 @@ instead of a label on it. Nothing is written on the drawing.
 | Coloured fibre | a file changed since the start date | in its state's colour, in every limb from its leaf to the trunk |
 | Vein, petiole and wood colour | the technology's brand colour | one colour runs from the limb into the leaf |
 | Blade pigment | the technology's brand | the product's own brand colours, two-tone brands split along the midrib; `state` paints the blade by git state, pulled halfway to chlorophyll, instead |
-| Variegation | the brand's letters or mark | the product's own mark at its own size and threshold, as pigment under the cells and veins, lit with the leaf |
+| Variegation | the brand's letters or mark | the product's own mark at its own size and threshold, sampled cell by cell: a cell inside the mark takes its pigment, so the mark is made of the blade's cells, under the veins and the light |
 | Margin | git state | the product's outline, in the state's colour |
 | Blade shape | role and brand | the product's own: half leaf for a header, toothed for a test, the brand's polygon where it has one |
 | Pale blade | untouched, or stale | the product's fade, over an opaque ground so the limb does not show through |
