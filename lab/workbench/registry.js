@@ -50,7 +50,7 @@ const WB_REALMS = [
   {id:'line', label:'line', kind:'css', type:'color'}]},
  {id:'tissue', title:'Tissue', slot:'right', args:[
   {id:'tissue', label:'code as tissue', kind:'wb', type:'bool', def:false},
-  {id:'tissuePigment', label:'pigment', kind:'wb', options:['state','brand'], def:'state'},
+  {id:'tissuePigment', label:'pigment', kind:'wb', options:['brand','state'], def:'brand'},
   {id:'tissueFibers', label:'fibres in the wood', kind:'wb', type:'bool', def:true},
   {id:'tissueCells', label:'cells at close range', kind:'wb', type:'bool', def:true}]},
  {id:'touch', title:'Touch', slot:'top', args:[

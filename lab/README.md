@@ -161,13 +161,17 @@ instead of a label on it. Nothing is written on the drawing.
 | Fibre | a file | a limb shows as many fibres as it carries files, as far as its width resolves |
 | Coloured fibre | a file changed since the start date | in its state's colour, in every limb from its leaf to the trunk |
 | Vein, petiole and wood colour | the technology's brand colour | one colour runs from the limb into the leaf |
-| Blade pigment | git state | the state's token pulled halfway to chlorophyll; `brand` paints the blade in the brand's colour instead |
-| Browned margin | over `warn lines` | replaces the red rim |
+| Blade pigment | the technology's brand | the product's own brand colours, two-tone brands split along the midrib; `state` paints the blade by git state, pulled halfway to chlorophyll, instead |
+| Variegation | the brand's letters or mark | the product's own mark at its own size and threshold, as pigment under the cells and veins, lit with the leaf |
+| Margin | git state | the product's outline, in the state's colour |
+| Blade shape | role and brand | the product's own: half leaf for a header, toothed for a test, the brand's polygon where it has one |
+| Pale blade | untouched, or stale | the product's fade, over an opaque ground so the limb does not show through |
+| Browned outer rim | over `warn lines` | replaces the red rim |
+| Beaded outer rim | hotspot | replaces the orange dashes |
 
 `lab/workbench.py` reads the nesting from the working tree (`blocks`, indentation only, any language) and serves it
 at `/outline`, or inlines it with `--static`. A corpus snapshot has no text, so its veins are a function of the line
 count alone. Layout is untouched: the realm replaces `drawBase` and nothing else, so the stability measured by
 `lab/stability.py` holds. Light comes from the upper left; one blurred pass casts the shadow.
 
-Not done: the hotspot dashes have no tissue form yet, brand letters and marks are gone with no measured replacement,
-and nothing here is measured against a reader.
+Not done: nothing here is measured against a reader.

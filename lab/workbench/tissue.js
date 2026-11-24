@@ -1,7 +1,8 @@
 // The Tissue realm: the code is the plant's own material, not a label on it. A leaf's veins are its file's
 // nesting (a block is a vein, a block inside it a veinlet), its cells are its lines, a limb's fibres are the
-// files it carries, and a changed file's fibre runs coloured from its leaf to the trunk. Off by default, and
-// off means drawBase is the product's own (2026-11-24)
+// files it carries, and a changed file's fibre runs coloured from its leaf to the trunk. Everything the product
+// says about a file stays: brand colours and mark as the blade's pigment, state as its margin, role as its
+// shape. Off by default, and off means drawBase is the product's own (2026-11-24)
 const WBT={outline:(typeof WB_OUTLINE==='object'&&WB_OUTLINE)||null,asked:false,base:drawBase,LX:-0.55,LY:-0.83,GREEN:'#6aa04a',PALE:'#f2efdc'};
 WBT.rgb=h=>{const n=parseInt(h.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255];};
 WBT.tone=function(h,f,a){const c=WBT.rgb(h).map(v=>Math.round(f<=1?v*f:v+(255-v)*Math.min(1,f-1)));
@@ -11,13 +12,24 @@ WBT.live=()=>WB.state.corpus==='live'&&WBT.outline;
 WBT.veins=function(f){const o=WBT.live()&&WBT.outline[f.p];if(o)return o;
   const n=Math.max(1,f.ln||1),c=Math.max(2,Math.min(14,Math.round(Math.sqrt(n)/1.5))),bl=[];
   for(let i=0;i<c;i++)bl.push([Math.round(n*i/c),Math.round(n/c),[]]);return [n,bl];};
-WBT.blade=function(g){const p=new Path2D(),bd=badgeOf(g.f);p.beginPath=()=>{};
-  if(bd)bladePath(p,bd,g,g.len,g.wid/2,0,0);else leafPath(p,g,g.len,g.wid/2,0,0);return p;};
-WBT.pigment=function(f){const authored=f.kind==='authored',grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0);
-  if(WB.state.tissuePigment==='brand'){const t=techOf(f),own=t&&brandOf(t.name);if(own)return leafDim(f)?blend(own,'#d9d9d2',0.55):own;}
+WBT.blade=function(g,px,py){const p=new Path2D(),bd=badgeOf(g.f);p.beginPath=()=>{};
+  if(bd)bladePath(p,bd,g,g.len,g.wid/2,px||0,py||0);else leafPath(p,g,g.len,g.wid/2,px||0,py||0);return p;};
+WBT.pigment=function(f){const authored=f.kind==='authored',grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),bd=badgeOf(f);
+  if(WB.state.tissuePigment==='brand'&&bd)return bd.bg;
   return blend(CC[grow?'A':f.s]||CC.F,WBT.GREEN,f.s==='F'&&!grow?0.38:0.5);};
+// the brand's letters or mark as variegation: pigment in the blade, under the cells and the veins, lit with the leaf
+WBT.mark=function(b,g,bd,len,halfW,K){const poly=!!bd.blade,iface=!poly&&roleOf(g.f).role==='interface',z=K/DPR;
+  const cx=poly?len*0.42:len*0.47,cy=iface?halfW*0.5:0,across=iface?halfW*0.8:halfW*1.5,side=Math.min(len,halfW*2);
+  b.save();b.globalAlpha*=0.62;
+  if(bd.mark==='snakes'){const r=Math.max(0.6,halfW*0.16);b.fillStyle='#fff';b.beginPath();b.arc(cx,iface?cy:-halfW*0.45,r,0,TAU);b.fill();
+    if(!iface){b.fillStyle=bd.bg;b.beginPath();b.arc(cx,halfW*0.45,r,0,TAU);b.fill();}}
+  else if(bd.mark){const ms=poly?side*0.8:Math.min(across,len*0.5);if(ms*z>=4){b.translate(cx,cy);b.rotate(poly?-Math.PI/2:-g.ang);drawMark(b,bd,ms);}}
+  else if(bd.text){const n=bd.text.length,px=poly?Math.min(side*0.7,side*0.62/Math.max(1,n*0.55)):Math.min(across,len*0.5/(n*0.6));
+    if(px*z>=5.5){b.translate(cx,cy);if(poly){b.rotate(-Math.PI/2);if(Math.sin(g.ang)<0)b.rotate(Math.PI);}else if(Math.cos(g.ang)<0)b.rotate(Math.PI);
+      b.fillStyle=bd.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(bd.text,0,0);}}
+  b.restore();};
 WBT.veinCol=function(f,pig){const t=techOf(f),own=t&&brandOf(t.name);
-  if(WB.state.tissuePigment==='brand'||!own)return blend(pig,WBT.PALE,0.6);
+  if(WB.state.tissuePigment==='brand'||!own)return blend(pig,WBT.PALE,0.55);
   return blend(own,WBT.PALE,leafDim(f)?0.68:0.42);};
 WBT.counts=function(){const m=new Map(),at=d=>{let e=m.get(d);if(!e){e={n:0,ch:[]};m.set(d,e);}return e;};
   for(const f of DATA.files){if(f.kind!=='authored')continue;
@@ -49,15 +61,21 @@ WBT.cells=function(b,len,hw,n,pig,K){const N=Math.min(Math.max(n,12),2500),s=Mat
     for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6,p=v(x+s*Math.cos(a),y+s*Math.sin(a));k?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]);}b.closePath();}
   b.strokeStyle=WBT.tone(pig,0.62,0.17);b.lineWidth=0.45/K;b.stroke();};
 WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.blade?g.wid:g.wid/2,authored=f.kind==='authored';
+  const brand=WB.state.tissuePigment==='brand'&&bd,s=f.s,grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),dim=leafDim(f);
+  const stale=WB.state.staleDim&&authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0;
   const pig=authored?WBT.pigment(f):(CC.dark?'#6f746a':'#cfd3c4'),vein=WBT.veinCol(f,pig),px=seen?len*K:0,blade=WBT.blade(g);
   const cs=Math.cos(g.ang),sn=Math.sin(g.ang),lit=(-sn*WBT.LX+cs*WBT.LY)>=0?1:-1,w0=len*0.034;
-  b.save();b.globalAlpha=authored?1:0.5;b.lineCap='round';
+  b.save();b.globalAlpha=(authored?1:0.5)*(brand&&dim?0.58:1)*(stale?0.75:1);b.lineCap='round';
   b.strokeStyle=WBT.tone(vein,0.92);b.lineWidth=Math.max(0.5/K,w0*0.5);b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();
   b.translate(g.px,g.py);b.rotate(g.ang);
-  const gr=b.createLinearGradient(0,lit*hw,0,-lit*hw);
-  gr.addColorStop(0,WBT.tone(pig,1.2));gr.addColorStop(0.47,WBT.tone(pig,1.04));gr.addColorStop(0.53,WBT.tone(pig,0.82));gr.addColorStop(1,WBT.tone(pig,0.94));
-  b.fillStyle=gr;b.fill(blade);
+  if(b.globalAlpha<1){const al=b.globalAlpha;b.globalAlpha=1;b.fillStyle=CC.dark?'#2a2c2e':'#f1efe8';b.fill(blade);b.globalAlpha=al;}
+  b.fillStyle=pig;b.fill(blade);
   b.save();b.clip(blade);
+  if(brand&&bd.half&&!(!bd.blade&&roleOf(f).role==='interface')){b.fillStyle=bd.half;b.fillRect(0,bd.blade?-len:0,len,len);}
+  const gr=b.createLinearGradient(0,lit*hw,0,-lit*hw);
+  gr.addColorStop(0,'rgba(255,255,255,0.2)');gr.addColorStop(0.47,'rgba(255,255,255,0.04)');gr.addColorStop(0.53,'rgba(0,0,0,0.17)');gr.addColorStop(1,'rgba(0,0,0,0.05)');
+  b.fillStyle=gr;b.fillRect(-2,-hw*2,len+4,hw*4);
+  if(brand&&authored)WBT.mark(b,g,bd,len,g.wid/2,K);
   const tip=b.createLinearGradient(0,0,len,0);tip.addColorStop(0.3,'rgba(255,255,215,0)');tip.addColorStop(1,'rgba(255,255,215,0.14)');
   b.fillStyle=tip;b.fillRect(-2,-hw*2,len+4,hw*4);
   if(px>=10){const o=WBT.veins(f),n=o[0],bl=o[1],maxL=bl.reduce((m,k)=>Math.max(m,k[1]),1);
@@ -81,8 +99,12 @@ WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.bla
   const sp=b.createRadialGradient(0,0,0,0,0,len*0.32);sp.addColorStop(0,'rgba(255,255,255,0.26)');sp.addColorStop(1,'rgba(255,255,255,0)');
   b.fillStyle=sp;b.fillRect(-len,-len*8,len*2,len*16);b.restore();
   b.restore();
-  const big=authored&&(f.ln||0)>WARN_LINES;
-  b.strokeStyle=big?WBT.tone(blend(CC.D,'#8a5a2b',0.55),1,0.75):WBT.tone(pig,0.66,0.7);b.lineWidth=big?Math.max(0.8/K,len*0.016):Math.max(0.4/K,len*0.012);b.stroke(blade);
+  if(brand&&bd.blade&&authored&&len>=12&&roleOf(f).role==='test'){b.strokeStyle=vein;b.lineWidth=Math.max(1,len*0.06);b.beginPath();b.moveTo(len*0.7,hw*0.05);b.lineTo(len*0.78,hw*0.35);b.lineTo(len*0.92,-hw*0.15);b.stroke();}
+  if(authored&&!dim){b.strokeStyle=grow?CC.A:CC[s];b.lineWidth=Math.max(1/K,len*0.045);}
+  else{b.strokeStyle=WBT.tone(pig,0.66,0.7);b.lineWidth=Math.max(0.4/K,len*0.012);}
+  b.stroke(blade);
+  if(authored&&(f.ln||0)>WARN_LINES){b.strokeStyle=WBT.tone(blend(CC.D,'#8a5a2b',0.45),1,0.85);b.lineWidth=Math.max(0.8/K,len*0.02);b.stroke(WBT.blade(g,1.2,0.8));}
+  if(g.hotspot&&WB.state.hotspotDashes){b.strokeStyle=CC.U;b.lineWidth=Math.max(1.2/K,len*0.035);b.setLineDash([0,Math.max(2.4/K,len*0.085)]);b.stroke(WBT.blade(g,3,2));b.setLineDash([]);}
   b.restore();};
 WBT.draw=function(b){const m=b.getTransform(),K=Math.hypot(m.a,m.b),cw=b.canvas.width,ch=b.canvas.height;
   const segs=HITS.filter(g=>g.t==='b'||g.t==='g').sort((p,q)=>q.w-p.w),leaves=HITS.filter(g=>g.t==='l').sort((p,q)=>q.len-p.len);
