@@ -54,6 +54,7 @@ toolbar renders itself from it.
 | Wood | left | trunk width, branch angle °, tip angle °, tip zone, strand lo, strand hi, strand passes, leaf zone start, leaf zone cap, scale seed |
 | Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |
 | Palette | right | theme (system, light, dark) and one colour per token: wood, added, mod, ren, del, flight, frozen, orange, bg, surface, ink, muted, line. The technologies' brand colours live in the page's `BRAND` table, not in tokens |
+| Tissue | right | code as tissue, pigment (state, brand), fibres in the wood, cells at close range |
 | Frame | top | fit (right, centre, left), pad, box height vh, panel width %, file tree |
 | Touch | top | finger reach px, tap drift px, tip position |
 
@@ -146,3 +147,27 @@ A workbench setting stays a comparison until Niv says otherwise. Graduating mean
 values (or the replacement function) into `plugin/server/tree_watch.html` as an ordinary product
 change with a version bump in `plugin/.claude-plugin/plugin.json` — never wiring `lab/` into the
 product.
+
+## Tissue
+
+A working hypothesis (`lab/strategies/tissue/strategy.json`), off by default: the code is the plant's material
+instead of a label on it. Nothing is written on the drawing.
+
+| Plant | Code | Law |
+|---|---|---|
+| Secondary vein | a block: a line with deeper-indented lines under it | where it leaves the midrib is where the block starts in the file; its reach and weight grow with the block's length; sides alternate in file order |
+| Veinlet | a block inside a block, two levels down | same law, on its parent vein |
+| Cell | a line | the blade holds as many cells as the file has lines (capped at 2,500), drawn from 150 px of leaf |
+| Fibre | a file | a limb shows as many fibres as it carries files, as far as its width resolves |
+| Coloured fibre | a file changed since the start date | in its state's colour, in every limb from its leaf to the trunk |
+| Vein, petiole and wood colour | the technology's brand colour | one colour runs from the limb into the leaf |
+| Blade pigment | git state | the state's token pulled halfway to chlorophyll; `brand` paints the blade in the brand's colour instead |
+| Browned margin | over `warn lines` | replaces the red rim |
+
+`lab/workbench.py` reads the nesting from the working tree (`blocks`, indentation only, any language) and serves it
+at `/outline`, or inlines it with `--static`. A corpus snapshot has no text, so its veins are a function of the line
+count alone. Layout is untouched: the realm replaces `drawBase` and nothing else, so the stability measured by
+`lab/stability.py` holds. Light comes from the upper left; one blurred pass casts the shadow.
+
+Not done: the hotspot dashes have no tissue form yet, brand letters and marks are gone with no measured replacement,
+and nothing here is measured against a reader.

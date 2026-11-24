@@ -1,0 +1,101 @@
+// The Tissue realm: the code is the plant's own material, not a label on it. A leaf's veins are its file's
+// nesting (a block is a vein, a block inside it a veinlet), its cells are its lines, a limb's fibres are the
+// files it carries, and a changed file's fibre runs coloured from its leaf to the trunk. Off by default, and
+// off means drawBase is the product's own (2026-11-24)
+const WBT={outline:(typeof WB_OUTLINE==='object'&&WB_OUTLINE)||null,asked:false,base:drawBase,LX:-0.55,LY:-0.83,GREEN:'#6aa04a',PALE:'#f2efdc'};
+WBT.rgb=h=>{const n=parseInt(h.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255];};
+WBT.tone=function(h,f,a){const c=WBT.rgb(h).map(v=>Math.round(f<=1?v*f:v+(255-v)*Math.min(1,f-1)));
+  return 'rgba('+c[0]+','+c[1]+','+c[2]+','+(a===undefined?1:a)+')';};
+WBT.live=()=>WB.state.corpus==='live'&&WBT.outline;
+// without the file's text (a corpus snapshot) the veins are a function of its line count alone
+WBT.veins=function(f){const o=WBT.live()&&WBT.outline[f.p];if(o)return o;
+  const n=Math.max(1,f.ln||1),c=Math.max(2,Math.min(14,Math.round(Math.sqrt(n)/1.5))),bl=[];
+  for(let i=0;i<c;i++)bl.push([Math.round(n*i/c),Math.round(n/c),[]]);return [n,bl];};
+WBT.blade=function(g){const p=new Path2D(),bd=badgeOf(g.f);p.beginPath=()=>{};
+  if(bd)bladePath(p,bd,g,g.len,g.wid/2,0,0);else leafPath(p,g,g.len,g.wid/2,0,0);return p;};
+WBT.pigment=function(f){const authored=f.kind==='authored',grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0);
+  if(WB.state.tissuePigment==='brand'){const t=techOf(f),own=t&&brandOf(t.name);if(own)return leafDim(f)?blend(own,'#d9d9d2',0.55):own;}
+  return blend(CC[grow?'A':f.s]||CC.F,WBT.GREEN,f.s==='F'&&!grow?0.38:0.5);};
+WBT.veinCol=function(f,pig){const t=techOf(f),own=t&&brandOf(t.name);
+  if(WB.state.tissuePigment==='brand'||!own)return blend(pig,WBT.PALE,0.6);
+  return blend(own,WBT.PALE,leafDim(f)?0.68:0.42);};
+WBT.counts=function(){const m=new Map(),at=d=>{let e=m.get(d);if(!e){e={n:0,ch:[]};m.set(d,e);}return e;};
+  for(const f of DATA.files){if(f.kind!=='authored')continue;
+    for(let d=dirOf(f.p);;d=dirOf(d)){const e=at(d);e.n++;if(f.s!=='F')e.ch.push(f.s);if(!d)break;}}
+  return m;};
+WBT.wood=function(g){const c=blend(woodOf(g.tech),CC.wood,0.62);return g.hot?c:blend(c,CC.dark?'#5a5750':'#cdbfa8',0.38);};
+WBT.seg=function(b,g,K,cnt){const {nx,ny}=segGeom(g),wm=Math.max(g.w,g.w2),mx=(g.x1+g.x2)/2,my=(g.y1+g.y2)/2;
+  const lit=(nx*WBT.LX+ny*WBT.LY)>=0?1:-1,c=WBT.wood(g);
+  if(wm*K<1.6){b.strokeStyle=WBT.tone(c,0.9);b.lineWidth=wm;b.beginPath();b.moveTo(g.x1,g.y1);b.lineTo(g.x2,g.y2);b.stroke();return;}
+  const gr=b.createLinearGradient(mx+nx*wm*lit,my+ny*wm*lit,mx-nx*wm*lit,my-ny*wm*lit);
+  gr.addColorStop(0,WBT.tone(c,1.3));gr.addColorStop(0.3,WBT.tone(c,1.08));gr.addColorStop(0.72,WBT.tone(c,0.74));gr.addColorStop(1,WBT.tone(c,0.9));
+  b.fillStyle=gr;b.beginPath();segPath(b,g);b.fill();
+  if(!WB.state.tissueFibers||wm*K<3)return;
+  const e=g.t==='g'?{n:g.files.length,ch:g.files.filter(f=>f.s!=='F').map(f=>f.s)}:(cnt.get(g.p)||{n:1,ch:[]});
+  const n=Math.max(2,Math.min(e.n,Math.floor(wm*K/1.1),72)),key=g.k||g.p,pos=[];
+  for(let i=0;i<n;i++)pos.push(((i+0.5)/n-0.5)*0.88+(hash(key+':'+i)-0.5)*0.4/n);
+  const line=u=>{b.moveTo(g.x1+2*nx*g.w*u,g.y1+2*ny*g.w*u);b.lineTo(g.x2+2*nx*g.w2*u,g.y2+2*ny*g.w2*u);};
+  b.lineWidth=Math.max(0.35/K,wm/n*0.3);
+  b.strokeStyle=WBT.tone(c,1.5,0.3);b.beginPath();for(let i=0;i<n;i+=2)line(pos[i]);b.stroke();
+  b.strokeStyle=WBT.tone(c,0.5,0.28);b.beginPath();for(let i=1;i<n;i+=2)line(pos[i]);b.stroke();
+  const live=e.ch.length?Math.max(1,Math.min(n,Math.round(e.ch.length*n/e.n))):0;
+  b.lineWidth=Math.max(0.8/K,wm/n*0.5);
+  for(let j=0;j<live;j++){const i=Math.floor((j+0.5)*n/live),s=e.ch[Math.floor(j*e.ch.length/live)];
+    b.strokeStyle=WBT.tone(blend(CC[s]||CC.M,WBT.GREEN,0.25),1,0.85);b.beginPath();line(pos[i]);b.stroke();}};
+WBT.cells=function(b,len,hw,n,pig,K){const N=Math.min(Math.max(n,12),2500),s=Math.sqrt(len*hw*1.5/N/2.6),dx=s*1.732,dy=s*1.5;
+  const v=(x,y)=>{const kx=Math.round(x/s*4),ky=Math.round(y/s*4),j=s*0.6;return [x+(hash(kx+','+ky)-0.5)*j,y+(hash(ky+';'+kx)-0.5)*j];};
+  b.beginPath();
+  for(let r=0,y=-hw;y<=hw+dy;y+=dy,r++)for(let x=(r%2?dx/2:0);x<=len+dx;x+=dx){
+    for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6,p=v(x+s*Math.cos(a),y+s*Math.sin(a));k?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]);}b.closePath();}
+  b.strokeStyle=WBT.tone(pig,0.62,0.17);b.lineWidth=0.45/K;b.stroke();};
+WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.blade?g.wid:g.wid/2,authored=f.kind==='authored';
+  const pig=authored?WBT.pigment(f):(CC.dark?'#6f746a':'#cfd3c4'),vein=WBT.veinCol(f,pig),px=seen?len*K:0,blade=WBT.blade(g);
+  const cs=Math.cos(g.ang),sn=Math.sin(g.ang),lit=(-sn*WBT.LX+cs*WBT.LY)>=0?1:-1,w0=len*0.034;
+  b.save();b.globalAlpha=authored?1:0.5;b.lineCap='round';
+  b.strokeStyle=WBT.tone(vein,0.92);b.lineWidth=Math.max(0.5/K,w0*0.5);b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();
+  b.translate(g.px,g.py);b.rotate(g.ang);
+  const gr=b.createLinearGradient(0,lit*hw,0,-lit*hw);
+  gr.addColorStop(0,WBT.tone(pig,1.2));gr.addColorStop(0.47,WBT.tone(pig,1.04));gr.addColorStop(0.53,WBT.tone(pig,0.82));gr.addColorStop(1,WBT.tone(pig,0.94));
+  b.fillStyle=gr;b.fill(blade);
+  b.save();b.clip(blade);
+  const tip=b.createLinearGradient(0,0,len,0);tip.addColorStop(0.3,'rgba(255,255,215,0)');tip.addColorStop(1,'rgba(255,255,215,0.14)');
+  b.fillStyle=tip;b.fillRect(-2,-hw*2,len+4,hw*4);
+  if(px>=10){const o=WBT.veins(f),n=o[0],bl=o[1],maxL=bl.reduce((m,k)=>Math.max(m,k[1]),1);
+    const prof=u=>Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,u))),0.75)*hw;
+    if(px>=150&&WB.state.tissueCells)WBT.cells(b,len,hw,n,pig,K);
+    const ox=(0.55*cs+0.83*sn)*0.5/K,oy=(-0.55*sn+0.83*cs)*0.5/K,strokes=[];
+    const twig=(x0,y0,tx,ty,L0,kids,span,start,w,depth)=>{if(depth>(px>=150?2:1))return;
+      kids.forEach((c,j)=>{const q=Math.min(0.92,Math.max(0.12,(c[0]-start)/span)),sd=j%2?1:-1,a=0.8*sd;
+        const dx=tx*Math.cos(a)-ty*Math.sin(a),dy=tx*Math.sin(a)+ty*Math.cos(a),L=L0*(0.12+0.2*Math.sqrt(c[1]/span));
+        const x=x0+tx*L0*q,y=y0+ty*L0*q;strokes.push([x,y,x+dx*L*0.5+tx*L*0.2,y+dy*L*0.5+ty*L*0.2,x+dx*L,y+dy*L,w*0.55]);
+        twig(x,y,dx,dy,L,c[2],c[1],c[0],w*0.55,depth+1);});};
+    bl.forEach((k,i)=>{const t=0.06+0.84*k[0]/n,x0=t*len,sd=i%2?1:-1,fr=0.45+0.55*Math.sqrt(k[1]/maxL),r=prof(t+0.12)*fr;
+      const ex=x0+r*0.75+len*0.03,ey=sd*r*0.95,w=len*(0.004+0.007*Math.sqrt(k[1]/maxL));
+      strokes.push([x0,0,x0+r*0.2,sd*r*0.62,ex,ey,w]);
+      if(px>=70){const L=Math.hypot(ex-x0,ey)||1;twig(x0,0,(ex-x0)/L,ey/L,L,k[2],k[1],k[0],w,1);}});
+    for(const pass of [0,1]){b.strokeStyle=pass?vein:WBT.tone(pig,0.6,0.4);
+      for(const s of strokes){b.lineWidth=Math.max(0.3/K,s[6]);b.beginPath();const a=pass?0:ox,c=pass?0:oy;
+        b.moveTo(s[0]+a,s[1]+c);b.quadraticCurveTo(s[2]+a,s[3]+c,s[4]+a,s[5]+c);b.stroke();}}}
+  b.fillStyle=vein;b.beginPath();b.moveTo(0,-w0/2);b.lineTo(len*0.97,0);b.lineTo(0,w0/2);b.closePath();b.fill();
+  b.save();b.translate(len*0.45,lit*hw*0.42);b.scale(1,Math.max(0.05,hw*0.24/(len*0.32)));
+  const sp=b.createRadialGradient(0,0,0,0,0,len*0.32);sp.addColorStop(0,'rgba(255,255,255,0.26)');sp.addColorStop(1,'rgba(255,255,255,0)');
+  b.fillStyle=sp;b.fillRect(-len,-len*8,len*2,len*16);b.restore();
+  b.restore();
+  const big=authored&&(f.ln||0)>WARN_LINES;
+  b.strokeStyle=big?WBT.tone(blend(CC.D,'#8a5a2b',0.55),1,0.75):WBT.tone(pig,0.66,0.7);b.lineWidth=big?Math.max(0.8/K,len*0.016):Math.max(0.4/K,len*0.012);b.stroke(blade);
+  b.restore();};
+WBT.draw=function(b){const m=b.getTransform(),K=Math.hypot(m.a,m.b),cw=b.canvas.width,ch=b.canvas.height;
+  const segs=HITS.filter(g=>g.t==='b'||g.t==='g').sort((p,q)=>q.w-p.w),leaves=HITS.filter(g=>g.t==='l').sort((p,q)=>q.len-p.len);
+  const sil=new Path2D();for(const g of segs)segPath(sil,g);
+  for(const g of leaves)sil.addPath(WBT.blade(g),new DOMMatrix().translate(g.px,g.py).rotate(g.ang*180/Math.PI));
+  const OFF=cw*12;b.save();b.shadowColor=CC.dark?'rgba(0,0,0,0.5)':'rgba(72,60,44,0.3)';b.shadowBlur=7*K;b.shadowOffsetX=OFF+4*K;b.shadowOffsetY=6*K;
+  b.translate(-OFF/K,0);b.fill(sil);b.restore();
+  b.lineCap='round';b.lineJoin='round';const cnt=WBT.counts();
+  for(const g of segs)WBT.seg(b,g,K,cnt);
+  for(const g of leaves){const x=m.a*g.x+m.c*g.y+m.e,y=m.b*g.x+m.d*g.y+m.f,r=g.len*K;WBT.leaf(b,g,K,x>-r&&y>-r&&x<cw+r&&y<ch+r);}};
+drawBase=function(b){return WB.state.tissue?WBT.draw(b):WBT.base(b);};
+WB.wb.tissue=function(v){
+  WB.rule('tissue',v?'#cv{background:radial-gradient(120% 95% at 30% 16%,#ffffff 0%,#f6f4ee 46%,#e6e2d8 100%)}'+
+    ':root[data-theme="dark"] #cv{background:radial-gradient(120% 95% at 30% 16%,#3b3e40 0%,#27292b 50%,#17181a 100%)}':'');
+  if(v&&!WBT.outline&&!WBT.asked&&location.protocol!=='file:'){WBT.asked=true;
+    fetch('outline').then(r=>r.json()).then(o=>{WBT.outline=o;WB.queue();}).catch(()=>{});}};

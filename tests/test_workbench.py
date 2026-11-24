@@ -163,3 +163,20 @@ def test_the_toolbars_do_not_scroll_sideways_on_a_phone(browser, tmp_path):
     pg.close()
     assert not errs, errs
     assert root[0] <= root[1], root
+
+def test_blocks_reads_a_files_nesting_and_leaves_flat_lines_out():
+    text = "import os\n\nclass A:\n    def f(self):\n        return 1\n\n    x = 2\n\ndef g():\n    pass\n"
+    assert workbench.blocks(text) == [10, [[2, 5, [[3, 2, []]]], [8, 2, []]]]
+
+def test_the_tissue_realm_redraws_the_tree_and_reset_returns_the_product(browser, tmp_path):
+    pg, errs = opened(browser, built(tmp_path)[1], "#bare")
+    before = bitmap(pg)
+    pg.evaluate("() => WB.applyRecipe({wb: {tissue: true}})")
+    on = bitmap(pg)
+    pg.evaluate("() => { const b = cv.getBoundingClientRect(); zoomTo(8, b.width / 2, b.height / 2); }")
+    pg.evaluate("() => { resetView(); WB.reset(); }")
+    pg.wait_for_timeout(100)
+    after = bitmap(pg)
+    pg.close()
+    assert not errs, errs
+    assert on != before and after == before
