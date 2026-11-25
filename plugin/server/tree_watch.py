@@ -119,6 +119,7 @@ def main():
     ap.add_argument("--config")
     ap.add_argument("--port", type=int)
     ap.add_argument("--start")
+    ap.add_argument("--since")
     ap.add_argument("--facts", action="store_true")
     ap.add_argument("--init", action="store_true")
     ap.add_argument("--static", action="store_true")
@@ -130,7 +131,7 @@ def main():
     ap.add_argument("--focus")
     args = ap.parse_args()
     if args.png and not find_browser(): print(NO_BROWSER, file=sys.stderr); sys.exit(2)
-    cfg = Config.load(args.repo, args.config, args.port, args.start)
+    cfg = Config.load(args.repo, args.config, args.port, args.start, args.since)
     TREE = Tree(cfg)
     if args.facts:
         print(json.dumps(TREE.facts(TREE.snapshot()), indent=1)); return

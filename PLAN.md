@@ -7,21 +7,21 @@
 
 ## Where things stand (2026-11-25)
 
-The product is 0.7.0 on `main`. The look of the drawing is **frozen** from today until Gate F′ is
+The product is 0.8.0 on `main` (PR 4 merged 2026-11-25). The look of the drawing is **frozen** at
+0.8.0 from today until Gate F′ is
 sat (see "The look is frozen" below), because every new look restarts the learning that Gate F′
 tests, and that gate has never been sat.
 
 | item | state |
 |---|---|
-| product | 0.7.0 on `main`: launcher shim, Windows, `tree_init` |
-| PR 4, 0.8.0 | draft since 2026-11-11: `since` presets, compact `tree_snapshot`; no change to `tree_watch.html`, but it changes how growth is measured, so it changes which leaves are drawn as grown (see the freeze) |
+| product | 0.8.0 on `main`: `since` presets (growth measured from a branch, tag, ref or date), a compact `tree_snapshot`; on top of 0.7.0's launcher shim, Windows and `tree_init` |
 | PR 5, Merge | lab only, draft since 2026-11-11: the list and the drawing as one instrument; not measured against a reader |
 | Tissue | lab only, merged 2026-11-24 (PR 6): the code as the plant's own material; not measured for drift or speed |
 | Gates | 0 void and retired; A failed; B unfailable as written; C failed and needs a ruling; D passed in the lab; E resolved as habit and brand; **F′ built and dry-checked, never sat** |
 | tests | with Python playwright and `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`: 174 passed, 10 skipped (the MCP and export tests, which need `~/.treespeak/venv`). A plain `pytest -q` skips 72 and still shows green |
 | CI | none; nothing runs the tests on push |
 
-`python3 lab/gate_f.py --dry` ran again today on 0.7.0: twelve answers, VOID by design, as
+`python3 lab/gate_f.py --dry` ran again today on 0.7.0, before PR 4 merged: twelve answers, VOID by design, as
 predicted. The scramble of this repository moves 86% of its 194 files' substance across a
 directory.
 
@@ -31,7 +31,9 @@ directory.
 weeks against a drawing that holds still. Since 0.5.12 the look changed every few days, so the
 learning clock never ran long enough. The freeze is what lets it run.
 
-**When.** From 2026-11-25 until Gate F′ is sat. The earliest sitting is 2026-12-16 (three
+**When.** The freeze holds from 2026-11-25, at 0.8.0, until Gate F′ is sat. Exposure day 1 is the
+first day after Niv has installed 0.8.0 (`claude plugin marketplace update treespeak-marketplace &&
+claude plugin update treespeak@treespeak-marketplace`). The earliest sitting is 2026-12-16 (three
 weeks). If it has not been sat by 2027-01-06, Niv decides whether to keep the freeze or lift it.
 Lifting it before the sitting restarts the exposure clock from zero.
 
@@ -40,7 +42,7 @@ Lifting it before the sitting restarts the exposure clock from zero.
 - `plugin/server/tree_watch.html`: layout, colours, geometry, marks, interaction.
 - In `treespeak.py`: which files enter the drawing, how lines are counted, and how git state
   and growth are measured.
-- This repository's `.treespeak.json` and its growth start, once set on day 0.
+- This repository's `.treespeak.json` and its growth start or `since`, once set on day 0.
 
 **The test.** A change is allowed under the freeze when `lab/pixeldiff.py` shows zero differing
 pixels over its six repositories at three ratios, and when this repository's snapshot is the same
@@ -48,8 +50,8 @@ before and after. That admits CI, docs, the MCP tools, the launcher, and all lab
 
 **Exceptions.** A bug fix that changes pixels needs Niv's word, as always, and is recorded here
 with its pixel diff on this repository. Over 5% of this repository's inked pixels restarts the
-clock. PR 4 changes how growth is measured, so it is a freeze question: either it is merged and
-installed before day 1 of exposure, or it waits until after the sitting.
+clock. PR 4 changed how growth is measured; it merged before exposure began, so 0.8.0 is the
+baseline and nothing of it restarts the clock.
 
 **The lab keeps working**, on other repositories. Tissue, Merge and any workbench setting that
 is not the default stay off this repository's drawing until the sitting, because seeing this
@@ -750,8 +752,8 @@ Niv sits it himself, on this repository. The unfamiliar repository is `serilog`.
 
 **Day 0, once.**
 
-1. Decide PR 4 (merge and install it now, or leave it until after the sitting).
-2. Set this repository's growth start to the first day of exposure, with `--start` or in
+1. Install 0.8.0 (the command under "The look is frozen"). Day 1 is the next day.
+2. Set this repository's growth start to the first day of exposure, with `--start` or `since` in
    `.treespeak.json`, and do not change it again until the sitting.
 3. Start the log: `lab/runs/gate_f-exposure.md`, one line per day.
 

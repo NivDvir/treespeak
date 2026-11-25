@@ -23,13 +23,16 @@ same numbers the drawing is made of, or write the drawing to a file.
 
 ## The tools
 
-- `tree_start(repo, port)` — start the viewer and hand the user the URL. Use when
+- `tree_start(repo, port, since)` — start the viewer and hand the user the URL. Use when
   they want to watch. Returns the standing viewer with `started: false` if one already runs.
 - `tree_status(repo)` — is it running, on which port, and what it last drew; also sees a viewer a launcher or a hand-run command already started on the repo's configured port.
 - `tree_stop(repo)` — stop the viewer this plugin started.
-- `tree_snapshot(repo, facts, files)` — the facts alone: summary, fat files, thin and
+- `tree_snapshot(repo, facts, files, since, path, limit, depth)` — the facts alone: summary, fat files, thin and
   fat directories, hotspots, grown and new since start. Use for every architecture
-  question. It never starts a server.
+  question. It never starts a server. It is compact by default: each list cut to `limit` (20),
+  directories to `depth` (2) levels, `path` narrows everything to one directory, `counts` says how
+  many entries each list had before the cut; `limit=0, depth=0` gives everything.
+  Ask narrow: pass `path` for one directory and read `counts` before asking for more.
 - `tree_export(repo, path, width, height, scale, theme, focus)` — write the drawing to a PNG
   and return its path, size and bytes. By default the file is `tree.png` under the repo's state
   dir, never inside the repository. Needs a Chrome or Chromium on the machine (or
@@ -54,6 +57,7 @@ events. The README's "Embedding the drawing under another interface" has the who
 |---|---|---|
 | `port` | `8770` | Port the viewer listens on. |
 | `start` | first run, remembered under the state dir | Growth is measured from this `YYYY-MM-DD HH:MM`. |
+| `since` | absent | Measure growth from a commit instead of a date: `branch` (the merge base with the default branch), `tag` (the nearest tag), `ref:<rev>`, or a date. Overrides `start`. A preset that cannot resolve falls back to `start`. An explicit `--start` or `--since` on the command line beats the file. |
 | `trunk` | the repo folder name | Name on the trunk; the browser tab reads `<trunk> · Treespeak`. |
 | `skip` | `[]` | Path prefixes left out entirely. |
 | `skip_segments` | `node_modules`, `dist`, `build`, `.build`, `.angular`, `target`, `venv`, `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache` | Directory names left out at any depth. |
