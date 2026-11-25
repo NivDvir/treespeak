@@ -76,6 +76,7 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 | `--repo` | Repository to draw; defaults to the working directory. |
 | `--port` | Port to listen on; overrides the config file. |
 | `--start` | Growth start `YYYY-MM-DD HH:MM`; overrides the config file. |
+| `--since` | Measure growth from a commit instead of a date: `branch`, `tag`, `ref:<rev>`, or a date; overrides `start` and the config file. |
 | `--config` | Config file elsewhere than `<repo>/.treespeak.json`. |
 | `--facts` | Print the facts JSON and exit, no server. |
 | `--init` | Print the proposed `.treespeak.json` and the heavy directories as JSON and exit, no server. |
@@ -89,10 +90,10 @@ python3 plugin/server/tree_watch.py --repo <path> --port 8770
 
 ## The MCP tools
 
-- `tree_start(repo, port)` — start the viewer, return its URL.
+- `tree_start(repo, port, since)` — start the viewer, return its URL.
 - `tree_status(repo)` — running or not, on which port, what it last drew; also sees a viewer a launcher or a hand-run command already started on the repo's configured port.
 - `tree_stop(repo)` — stop the viewer this plugin started.
-- `tree_snapshot(repo, facts, files)` — the facts alone, without a server.
+- `tree_snapshot(repo, facts, files, since, path, limit, depth)` — the facts alone, without a server; compact by default: each list cut to `limit` (20), directories to `depth` (2) levels, `path` narrows everything to one directory, `counts` says how many entries each list had before the cut; `limit=0, depth=0` gives everything.
 - `tree_export(repo, path, width, height, scale, theme, focus)` — write the drawing to a PNG; by default `tree.png` under the repo's state dir, never into the repository.
 - `tree_init(repo, write)` — propose a `.treespeak.json` (trunk, port, and `skip` for directories that are mostly data, generated or vendored), list those heavy directories, and give the `launch.json` recipe; `write=True` writes the file when none exists.
 
@@ -155,6 +156,7 @@ A repository configured before Treespeak keeps its `.growing-tree.json`: it is s
 |---|---|---|
 | `port` | `8770` | Port the viewer listens on. |
 | `start` | first run, remembered under the state dir | Growth is measured from this `YYYY-MM-DD HH:MM`. |
+| `since` | absent | Measure growth from a commit instead of a date: `branch` (the merge base with the default branch), `tag` (the nearest tag), `ref:<rev>`, or a date. Overrides `start`. A preset that cannot resolve falls back to `start`. An explicit `--start` or `--since` on the command line beats the file. |
 | `trunk` | the repo folder name | Name on the trunk; the browser tab reads `<trunk> · Treespeak`. |
 | `skip` | `[]` | Path prefixes left out entirely. |
 | `skip_segments` | `node_modules`, `dist`, `build`, `.build`, `.angular`, `target`, `venv`, `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache` | Directory names left out at any depth. |

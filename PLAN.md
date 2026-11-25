@@ -1,9 +1,61 @@
 <!-- The live plan. KNOWLEDGE_BASE.md holds the external evidence this project draws on;
      this holds the project's own measurements, its gates, and the decisions taken on them.
      Every gate verdict here was run in lab/, and a claim without a measurement behind it does
-     not belong in the settled table. Started 2026-09-14, current as of 2026-10-07. -->
+     not belong in the settled table. Started 2026-09-14, current as of 2026-11-25. -->
 
 # Treespeak — strategy and staged plan (2026-09-14)
+
+## Where things stand (2026-11-25)
+
+The product is 0.8.0 on `main` (PR 4 merged 2026-11-25). The look of the drawing is **frozen** at
+0.8.0 from today until Gate F′ is
+sat (see "The look is frozen" below), because every new look restarts the learning that Gate F′
+tests, and that gate has never been sat.
+
+| item | state |
+|---|---|
+| product | 0.8.0 on `main`: `since` presets (growth measured from a branch, tag, ref or date), a compact `tree_snapshot`; on top of 0.7.0's launcher shim, Windows and `tree_init` |
+| PR 5, Merge | lab only, draft since 2026-11-11: the list and the drawing as one instrument; not measured against a reader |
+| Tissue | lab only, merged 2026-11-24 (PR 6): the code as the plant's own material; not measured for drift or speed |
+| Gates | 0 void and retired; A failed; B unfailable as written; C failed and needs a ruling; D passed in the lab; E resolved as habit and brand; **F′ built and dry-checked, never sat** |
+| tests | with Python playwright and `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`: 174 passed, 10 skipped (the MCP and export tests, which need `~/.treespeak/venv`). A plain `pytest -q` skips 72 and still shows green |
+| CI | none; nothing runs the tests on push |
+
+`python3 lab/gate_f.py --dry` ran again today on 0.7.0, before PR 4 merged: twelve answers, VOID by design, as
+predicted. The scramble of this repository moves 86% of its 194 files' substance across a
+directory.
+
+## The look is frozen (Niv's word, 2026-11-25)
+
+**Why.** Gate F′ asks whether a break in a drawing Niv has learned feels wrong. Learning needs
+weeks against a drawing that holds still. Since 0.5.12 the look changed every few days, so the
+learning clock never ran long enough. The freeze is what lets it run.
+
+**When.** The freeze holds from 2026-11-25, at 0.8.0, until Gate F′ is sat. Exposure day 1 is the
+first day after Niv has installed 0.8.0 (`claude plugin marketplace update treespeak-marketplace &&
+claude plugin update treespeak@treespeak-marketplace`). The earliest sitting is 2026-12-16 (three
+weeks). If it has not been sat by 2027-01-06, Niv decides whether to keep the freeze or lift it.
+Lifting it before the sitting restarts the exposure clock from zero.
+
+**What is frozen**, for this repository's drawing:
+
+- `plugin/server/tree_watch.html`: layout, colours, geometry, marks, interaction.
+- In `treespeak.py`: which files enter the drawing, how lines are counted, and how git state
+  and growth are measured.
+- This repository's `.treespeak.json` and its growth start or `since`, once set on day 0.
+
+**The test.** A change is allowed under the freeze when `lab/pixeldiff.py` shows zero differing
+pixels over its six repositories at three ratios, and when this repository's snapshot is the same
+before and after. That admits CI, docs, the MCP tools, the launcher, and all lab work.
+
+**Exceptions.** A bug fix that changes pixels needs Niv's word, as always, and is recorded here
+with its pixel diff on this repository. Over 5% of this repository's inked pixels restarts the
+clock. PR 4 changed how growth is measured; it merged before exposure began, so 0.8.0 is the
+baseline and nothing of it restarts the clock.
+
+**The lab keeps working**, on other repositories. Tissue, Merge and any workbench setting that
+is not the default stay off this repository's drawing until the sitting, because seeing this
+repository drawn another way is exposure to a different drawing.
 
 ## The vision
 
@@ -694,6 +746,124 @@ file: PASS needs own at least 5 of 6, unfamiliar at most 4 of 6, and own faster 
 a `--dry` file or fewer than six answers in a set is VOID. `--dry` ran: twelve answers, VOID by
 design. The exposure it waits on is weeks, and `index.html` says so.
 
+#### The protocol (written 2026-11-25, before any exposure)
+
+Niv sits it himself, on this repository. The unfamiliar repository is `serilog`.
+
+**Day 0, once.**
+
+1. Install 0.8.0 (the command under "The look is frozen"). Day 1 is the next day.
+2. Set this repository's growth start to the first day of exposure, with `--start` or `since` in
+   `.treespeak.json`, and do not change it again until the sitting.
+3. Start the log: `lab/runs/gate_f-exposure.md`, one line per day.
+
+**Every working day, about five minutes in all.**
+
+1. Open the viewer on this repository with the product as installed. Nothing from the lab.
+2. **Look first, then check.** Before hovering anything, look at the whole tree for half a
+   minute. Point to where the last day's work landed, and to two or three files you worked on.
+   Then hover to check. This is the rehearsal that forms the chunks; a drawing that is only
+   left open in a corner may not form them.
+3. Leave it open beside the work for the rest of the session.
+4. Log one line: date, minutes it was open, whether step 2 was done, how many of your pointings
+   were right, and one thing you noticed.
+
+**Do not, until the sitting.**
+
+- Open `serilog` in any form: its GitHub page, its drawing, a workbench corpus view.
+- View this repository through Tissue, Merge or any non-default workbench setting.
+- Look inside a `--build` directory, or run `--scramble` on this repository.
+
+**When to sit.** On or after 2026-12-16, and only after at least 15 logged days, at least 10 of
+them with step 2 done. Fewer than that: wait, and do not sit early.
+
+**How to sit.**
+
+1. Before building, write in the log what you expect: how many of 6 right on own, how many on
+   `serilog`.
+2. `python3 lab/gate_f.py --build ~/gatef --repo <this repository> --seed <any number you do not
+   reuse>`. Do not look at the files it writes.
+3. Open `~/gatef/index.html` in a browser. Sit all twelve pairs in one go, without a break. It
+   takes about five minutes. Answer at the pace that feels natural.
+4. Save the answers from `index.html` as JSON, then `python3 lab/gate_f.py --score <file>`.
+5. Copy the answers to `lab/runs/gate_f-<date>.json` and record the verdict here, beside the
+   predictions.
+
+**The verdict** stays as pre-registered on 2026-10-07: PASS needs own at least 5 of 6,
+`serilog` at most 4 of 6, and own faster by the median. FAIL is any one of those missed. VOID is
+a `--dry` file, fewer than six answers in a set, or a sitting that broke the protocol above.
+
+**Predicted, before any exposure:** own 6 of 6; `serilog` 4 of 6, at the bar. The risk is the
+control, not the own half. A scrambled tree may look wrong to anyone who has seen many trees
+(a docs folder grown fat, a test folder gone thin), and that would be a property of trees in
+general, not of this code. If `serilog` scores 5 or 6, the scramble is too easy to see and has to
+be rebuilt before a second sitting, for instance by moving substance only between directories
+of the same kind.
+
+**What each outcome means.**
+
+- PASS: the chunks formed. It licenses a study with other people, not a conclusion.
+- FAIL on own: three weeks did not form them, or the drawing does not hold what is learned.
+  Then the freeze is the finding, and the look is what has to change, by measurement.
+- FAIL on the control: the scramble is visible without learning. Rebuild it, then sit again
+  after another three weeks.
+
+## In the lab, and waiting (2026-11-25)
+
+Two realms were built in the lab in November and never measured. Both stay in the lab during
+the freeze. Each needs its measurements before it can be put to Niv for the product, and the
+predictions below are written before any run.
+
+### Tissue — the code as the plant's own material (merged 2026-11-24, PR 6)
+
+Hypothesis (`lab/strategies/tissue/strategy.json`): a leaf's veins are its file's nesting, its
+cells its lines, a limb's fibres the files it carries, and a changed file's fibre is coloured down
+to the trunk. Nothing is written on the drawing.
+
+**The risk is the 2026-09-15 rule.** The veins follow the blocks inside a file. An ordinary edit
+that adds a block near the top moves the start of every vein below it. So Tissue redraws a leaf's
+inside whenever its file changes, where the product only changes the leaf's length.
+
+**Drift, predicted.** This repository's own history since 2026-09-01 has 15 active days; the
+median day modifies 6 of 194 files (3.1%), the busiest 33 (17%). Predicted: on an active day,
+the veins of at least 80% of the modified files move, so about 3% of leaves are redrawn on a
+median day and up to 15% on the busiest. The layout itself should not move at all, since Tissue
+is drawn over the product's layout.
+
+**Drift, how to measure.** Replay each active day of this repository: snapshot and outline before
+and after, draw every leaf at the 34 px focus scale, and count the leaves whose ink differs by more
+than 0.10 Jaccard distance. A second number: the same at the whole tree's 8 px, where the veins
+should be under the resolution and almost nothing should differ.
+
+**Whether a moving vein breaks the rule is Niv's ruling, not this plan's.** The file did change,
+so its leaf changing could be the signal and not noise. The numbers go on the table first.
+
+**Speed, predicted.** The veins come from reading and parsing every file's text on the server
+(`outline` in `lab/workbench.py`, files over 400 KB skipped), once per snapshot. On a django
+clone (thousands of files), predicted 2 to 5 s for the outline and 1 to 3 MB of JSON. The whole
+tree's draw should stay within 1.5 times the product's, because cells are drawn only from 150 px
+of leaf and veinlets only at close range. Proposed bar for live use: the outline under 1 s on
+django, or built incrementally from the files that changed. Not measured yet.
+
+### Merge — the list and the drawing as one instrument (draft, PR 5)
+
+Hypothesis (`lab/strategies/merged_list/strategy.json`): the branded leaf in each file row, a
+spotlight that lifts the hovered limb over the watermark, a tether from row to leaf, and a search
+that lights its matches make a file found the usual way one more rehearsal of where it sits.
+
+**It is interaction, so it is frozen out of the product until the sitting.** It also fits the
+2026-10-16 ruling (the drawing as a background to a list that already exists) better than any
+other realm, so it is the first candidate after Gate F′.
+
+**Predicted.** Off, it is byte-identical to the product (tested in `tests/test_workbench.py`
+on its branch). The spotlight redraw per hover on django is 2 to 5 ms at dpr 2, since
+it copies one limb and its path to the trunk; bar 8 ms, half a frame. Search over django's paths
+is under 5 ms per keystroke.
+
+**The reader test it needs, after Gate F′.** The same exposure protocol on a second repository
+of Niv's with Merge on, then the same scrambled sitting. The prediction to beat is the own score
+of the first sitting, reached in fewer days.
+
 ## What we will not do, and why
 
 | proposal | what killed it |
@@ -728,7 +898,9 @@ when the output is identical to the pixel (his ruling, 2026-09-13).
 
 ## Verification
 
-- `pytest -q` at the root — baseline 104 passed, 6 skipped; it must not drop.
+- `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 -m pytest -q` at the root, with Python
+  playwright installed — baseline 174 passed, 10 skipped (2026-11-25); it must not drop. A plain
+  `pytest -q` without playwright skips 72 and still shows green, so its count is not a baseline.
 - `git diff --stat plugin/` on every lab or docs commit — must come back empty.
 - `lab/pixeldiff.py` — zero differing pixels over 6 repos × 3 ratios for any product change.
 - `lab/bench.py --repo django` — before and after; predicted versus measured recorded here.

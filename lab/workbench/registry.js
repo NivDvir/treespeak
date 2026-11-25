@@ -48,6 +48,11 @@ const WB_REALMS = [
   {id:'ink', label:'ink', kind:'css', type:'color'},
   {id:'muted', label:'muted', kind:'css', type:'color'},
   {id:'line', label:'line', kind:'css', type:'color'}]},
+ {id:'tissue', title:'Tissue', slot:'right', args:[
+  {id:'tissue', label:'code as tissue', kind:'wb', type:'bool', def:false},
+  {id:'tissuePigment', label:'pigment', kind:'wb', options:['brand','state'], def:'brand'},
+  {id:'tissueFibers', label:'fibres in the wood', kind:'wb', type:'bool', def:true},
+  {id:'tissueCells', label:'cells at close range', kind:'wb', type:'bool', def:true}]},
  {id:'merge', title:'Merge', slot:'right', args:[
   {id:'rowLeaf', label:'leaf in each row', kind:'wb', type:'bool', def:false},
   {id:'spotlight', label:'spotlight on hover', kind:'wb', type:'bool', def:false},

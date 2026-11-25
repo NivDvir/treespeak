@@ -88,3 +88,23 @@ def test_tree_export_writes_where_it_is_told(sapling, tmp_path):
     out = tmp_path / "out" / "here.png"
     got = export(sapling, tmp_path, CHROMIUM, str(out))
     assert got["path"] == str(out) and png_size(out) == [640, 400]
+
+FAKE_CHROME = '''#!%s
+import sys
+args = sys.argv[1:]
+open(sys.argv[0] + ".calls", "a").write(" ".join(a for a in args if a == "--no-sandbox") + "|\\n")
+if "--no-sandbox" not in args: sys.exit("No usable sandbox! [end of stack trace]")
+open(next(a for a in args if a.startswith("--screenshot="))[len("--screenshot="):], "wb").write(b"png")
+'''
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the retry is for Linux")
+def test_a_browser_without_a_sandbox_is_tried_once_more_without_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(tree_watch.os, "geteuid", lambda: 1000)
+    fake = tmp_path / "chrome"
+    fake.write_text(FAKE_CHROME % sys.executable)
+    fake.chmod(0o755)
+    monkeypatch.setenv("TREESPEAK_BROWSER", str(fake))
+    out = tmp_path / "tree.png"
+    assert tree_watch.screenshot("http://127.0.0.1:9/", str(out)) is None
+    assert out.read_bytes() == b"png"
+    assert (tmp_path / "chrome.calls").read_text().splitlines() == ["|", "--no-sandbox|"]
