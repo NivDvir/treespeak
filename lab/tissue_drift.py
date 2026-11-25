@@ -13,11 +13,13 @@ The history is cut by calendar day (UTC) along the first-parent line: the tree a
 each active day against the tree at the last commit of the active day before. For every authored file
 changed between the two, the primary veins are laid out on a unit leaf before and after, and a vein is
 kept when one on the same side starts and ends within 0.03 of a leaf's length of it (one pixel on the
-largest leaf at fit, two to four where veins are drawn large). Printed per repository: the share of
-all authored leaves whose veins changed, the median share of veins kept on a changed leaf, the share of
-changed leaves that kept under half, the share whose veins changed with the line count unchanged (the
-only case where Tissue redraws a leaf the product leaves alone, since the product already resizes a
-leaf whose line count moves), and the share of limbs whose fibre count changed.
+largest leaf at fit, two to four where veins are drawn large); a leaf is redrawn when it keeps less
+than all of them. Printed per repository: the median and largest share of all authored leaves redrawn
+in a day, the share of edited files whose leaf was redrawn, the median share of veins a redrawn leaf
+kept, the share of redrawn leaves that kept under half, the share redrawn with the line count
+unchanged (the only case where Tissue redraws a leaf the product leaves alone, since the product
+already resizes a leaf whose line count moves), the median share of limbs whose fibre count changed,
+and the share of leaves redrawn at least once over the whole span.
 
 Pre-registered (2026-11-25), before the first run:
 - django: the median active day redraws the veins of at most 0.3% of the authored leaves; a changed
@@ -29,6 +31,23 @@ Pre-registered (2026-11-25), before the first run:
 If both hold, the drift is confined to the leaves of the files that were edited, and the verdict is
 that Tissue does not break the 2026-09-15 stability ruling (which is about leaves that were not
 touched), but that a hot file's veins cannot become a learned chunk.
+
+The first run counted a leaf as changed whenever its veins differed at all, and on django 84% of
+those differences were under the 0.03 threshold, invisible. Against that first count: django's
+median day 0.03% (held), median kept 100% (held), kept under half 11.8% (failed, predicted 25% or
+more), same lines 1.4% (held), fibres 0.0% (held), ever 7.9% (held); this repository's median day
+6.5% (held). Counting only what is visible, as the tool now does (2026-11-25; django at
+baa7a80973, 90 active days, 6,950 leaves; this repository at bab51b6, all 11 active days, 195):
+
+    repo        med day  max day  visible   kept  kept<half  same lines  fibres   ever
+    django        0.03%     0.2%    15.6%  49.3%      43.7%        0.8%    0.0%   2.7%
+    treespeak      3.8%    25.0%    38.0%  41.7%      53.3%        0.0%   14.3%   8.7%
+
+Five edits in six leave a django leaf's veins as they were; the sixth redraws it, and then about
+half its veins go, so the leaf reads as a new one. Nothing outside the edited files is redrawn, and
+the product already resizes all but 1% of those leaves. The drift is local, and the ruling holds; a
+leaf whose file is edited often is not a stable chunk. The live workbench fetches the outlines once,
+on the first switch to Tissue, so in a running session the veins do not drift at all until a reload.
 """
 
 import argparse, collections, datetime, json, math, pathlib, statistics as st, subprocess, sys
@@ -192,7 +211,7 @@ def main():
     s = summary(repo.name, rows, ever)
     print("%-12s %5s %7s %9s %9s %9s %9s %11s %11s %8s %8s" % ("repo", "days", "leaves", "med day", "max day", "visible",
                                                               "kept", "kept<half", "same lines", "fibres", "ever"))
-    pct = lambda v: "-" if v is None else "%.1f%%" % (100 * v)
+    pct = lambda v: "-" if v is None else ("%.2f%%" if v < 0.01 else "%.1f%%") % (100 * v)
     print("%-12s %5d %7d %9s %9s %9s %9s %11s %11s %8s %8s" % (s["repo"], s["days"], s["leaves"], pct(s["median_share"]),
           pct(s["max_share"]), pct(s["visible"]), pct(s["median_kept"]), pct(s["under_half"]), pct(s["same_lines"]),
           pct(s["median_fibres"]), pct(s["ever"])))

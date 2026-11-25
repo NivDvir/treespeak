@@ -45,6 +45,19 @@ tangent and carries its leaves onto the curve. Pre-registered (2026-11-25): rela
 point, no limb turns, and the share of leaves moved more than 2 px is within one point of the
 product's on every corpus repository, because a bend is a function of limb ends the layout already
 keeps still.
+
+Measured the same day, the workbench page with nothing applied as the baseline (its canvas is
+smaller than the product's, so its numbers are its own), then Tissue alone, then the full recipe:
+
+    moved>2 px    django  express  flask    gin  react  requests
+    bench bare      4.0%     0.0%   0.0%  15.4%   3.2%     10.4%
+    Tissue alone    3.9%     0.0%   0.0%  15.4%   3.0%     11.2%
+    recipe          3.8%     0.0%   0.0%  100%    3.0%     11.2%
+
+Fixed point everywhere, no limb turned, and Tissue alone within a point of the bare bench: the
+prediction held. The recipe's 100% on gin is its `fit: centre`, not the tissue: centred on its own
+box, the drawing slides by a median 3.4 px whenever a newcomer widens the box. `pad` and `TRUNK_W`
+alone leave gin at 15.4%.
 """
 
 import argparse, json, pathlib, statistics as st, sys

@@ -17,6 +17,23 @@ snapshot change and must stay under 500 ms; a pan frame over 50 ms is visibly ja
   bench's and stays under 1 s at ratio 1; its zoomed frames cost what the bare bench's do, a bitmap.
 - this repository (about 200 leaves, vector zoom): a Tissue frame at zoom 8 exceeds 50 ms, where the
   bare bench's stays under 16 ms.
+
+Measured (2026-11-25, headless Chromium in a cloud container, software canvas, medians of 5):
+
+    repo       dpr  page     hits  relayout  drawBase  zoom 2  zoom 4  zoom 8  zoomed frame
+    django       1  bench   10297   1121 ms    170 ms       0       0       0  bitmap
+    django       1  tissue  10297   3475 ms   2519 ms       0       0       0  bitmap
+    django       2  bench   10297   1225 ms    236 ms       0       0       0  bitmap
+    django       2  tissue  10297   5685 ms   4750 ms       0       0       0  bitmap
+    treespeak    1  bench     223     11 ms      2 ms    1 ms    1 ms    1 ms  vector
+    treespeak    1  tissue    223     43 ms     27 ms   40 ms   13 ms   20 ms  vector
+    treespeak    2  tissue    223     74 ms     48 ms   39 ms   23 ms   20 ms  vector
+
+Both predictions failed. On django Tissue's drawBase is 15 times the bench's at ratio 1 and 20 at
+ratio 2, and the relayout takes 3.5 to 5.7 s, over the 500 ms budget by seven to eleven times; pans
+stay free because the frame is a bitmap. Of one 3.8 s relayout, 1.6 s was WBT.leaf (four gradients
+per leaf, at fit, where no vein is drawn) and 0.6 s WBT.bend, which tests every leaf against every
+limb. On this repository every Tissue frame stayed under 50 ms, so the small case is fine.
 """
 
 import argparse, json, pathlib, statistics as st, sys
