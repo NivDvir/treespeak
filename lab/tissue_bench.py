@@ -56,7 +56,36 @@ the bare bench 1,431 and 1,542 ms, the product's own layout, frozen and out of r
   fit, worst channel step under 60.
 - together: django's Tissue relayout under 2.4 s at ratio 1 and under 3.5 s at ratio 2.
 
-The `bend` and `leaf` columns split a Tissue relayout: the time in WBT.bend and in WBT.leaf.
+Measured the same day, after the changes (medians of 5; the record of every canvas taken before
+any change, compared with --same):
+
+    repo       dpr  page    first  relayout  drawBase   bend   leaf  zoom 8
+    django       1  bench  1636 ms  1457 ms    213 ms
+    django       1  tissue 2500 ms  2373 ms   1177 ms  30 ms  527 ms
+    django       2  bench  1807 ms  1601 ms    309 ms
+    django       2  tissue 3082 ms  2847 ms   1662 ms  24 ms 1062 ms
+    treespeak    1  tissue   41 ms    32 ms      9 ms   0 ms    7 ms   19 ms
+    treespeak    2  tissue   51 ms    57 ms     12 ms   1 ms    8 ms   21 ms
+
+Every canvas, at fit and at zoom 4, both ratios, both repositories, identical to the pixel.
+- bend: 636 to 30 ms, held. The grid's cell is 4 drawing units; at 32 a cell held hundreds of limbs
+  and bend took 105 ms.
+- blade and rail once per draw, and off-canvas leaves skipped: identical, held. Zoom 8 on this
+  repository went from 30 to 19 ms at ratio 1, held; from 31 to 21 at ratio 2, failed by a hair.
+- vein batching: failed at its premise. It saved 30 ms of 1.9 s, since the stroke calls were not the
+  cost, and it moved 34 pixels by 2 steps, so it was taken out. A profile of WBT.leaf found the cost:
+  1.67 s of it was WBT.mark, the brand's mark drawn in the blade's own cells, on 1,263 leaves, and
+  1.54 s of that was WBT.hexes working out and jittering the six corners of every cell of the blade
+  (two string hashes per corner) when only the cells inside the mark are drawn. The corners are now
+  worked out only for a cell that is drawn, and a leaf's cells are kept by file, keyed by everything
+  they are drawn from (size, angle, ratio, badge, role, theme), so a later relayout samples again
+  only a leaf whose file or size changed: about 0.25 s of a relayout at ratio 1 on django.
+- together: 4,465 to 2,373 ms at ratio 1 and 7,012 to 2,847 at ratio 2, both held. What Tissue
+  adds to the bare bench went from 3.0 s to 0.9 s and from 5.5 s to 1.2 s. The 500 ms budget is
+  still missed, because the bench's own relayout, the product's layout, is 1.5 s on django and is
+  frozen with the look.
+
+`first` is the first relayout after the page and recipe load, before any warm pass. The `bend` and `leaf` columns split a Tissue relayout: the time in WBT.bend and in WBT.leaf.
 With --save the Tissue canvas at fit and at zoom 4 is recorded for each ratio; with --same it is
 compared against that record, pixel by pixel, as lab/pixeldiff.py compares the product's.
 """
@@ -81,7 +110,7 @@ TIME = """(reps) => {
   const out = {relayout: [], drawBase: [], bend: [], leaf: []};
   for (let i = 0; i <= reps; i++) { ms = 0; for (const k in part) part[k] = 0; const t = performance.now(); relayout();
     out.relayout.push(performance.now() - t); out.drawBase.push(ms); for (const k in part) out[k].push(part[k]); }
-  window.drawBase = inner; if (typeof WBT === "object") Object.assign(WBT, held); for (const k in out) out[k].shift(); return out;
+  window.drawBase = inner; if (typeof WBT === "object") Object.assign(WBT, held); out.first = out.relayout[0]; for (const k in out) if (k !== 'first') out[k].shift(); return out;
 }"""
 
 ZOOM = """([s, reps]) => {
@@ -146,7 +175,7 @@ def run(browser, path, dpr, reps, recipe, check=None):
     pg.close()
     if errs:
         raise SystemExit(errs[0])
-    return {"relayout": st.median(t["relayout"]), "drawBase": st.median(t["drawBase"]), "hits": hits,
+    return {"first": t["first"], "relayout": st.median(t["relayout"]), "drawBase": st.median(t["drawBase"]), "hits": hits,
             "zoom": {s: st.median(z["ms"]) for s, z in zoom.items()}, "vector": zoom[8]["vector"],
             "bend": st.median(t["bend"]), "leaf": st.median(t["leaf"]), "same": same}
 
@@ -162,7 +191,7 @@ def main():
     repo = pathlib.Path(args.repo).expanduser().resolve()
     path, files, outlined = page(repo, args.save or args.same)
     print("%s: %d files, %d outlined" % (repo.name, files, outlined))
-    print("%-6s%-8s%7s%11s%10s%9s%9s%9s%9s%9s   %s" % ("dpr", "page", "hits", "relayout", "drawBase", "bend", "leaf",
+    print("%-6s%-8s%7s%11s%11s%10s%9s%9s%9s%9s%9s   %s" % ("dpr", "page", "hits", "first", "relayout", "drawBase", "bend", "leaf",
                                                     "zoom 2", "zoom 4", "zoom 8", "zoomed frame"))
     differ = False
     with launched() as browser:
@@ -170,7 +199,7 @@ def main():
             for label, recipe in (("bench", None), ("tissue", RECIPE)):
                 check = (shots(repo, dpr), args.save) if recipe and (args.save or args.same) else None
                 r = run(browser, path, dpr, args.reps, recipe, check)
-                print("%-6d%-8s%7d%9.0f ms%7.0f ms%6.0f ms%6.0f ms%6.0f ms%6.0f ms%6.0f ms   %s" % (dpr, label, r["hits"], r["relayout"],
+                print("%-6d%-8s%7d%9.0f ms%9.0f ms%7.0f ms%6.0f ms%6.0f ms%6.0f ms%6.0f ms%6.0f ms   %s" % (dpr, label, r["hits"], r["first"], r["relayout"],
                       r["drawBase"], r["bend"], r["leaf"], r["zoom"][2], r["zoom"][4], r["zoom"][8], "vector" if r["vector"] else "bitmap"))
                 for s, d in sorted((r["same"] or {}).items()):
                     differ = differ or not d["same"]
