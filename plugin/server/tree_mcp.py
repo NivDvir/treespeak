@@ -4,7 +4,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from treespeak import Config, Tree, launcher_path, propose, state_dir, write_launcher
+from treespeak import Config, Tree, compact, launcher_path, propose, state_dir, under, write_launcher
 import tree_watch
 from mcp.server.fastmcp import FastMCP
 
@@ -20,6 +20,16 @@ def resolve_repo(repo=None):
     if top.returncode:
         return {"error": "not a git repository: " + os.path.abspath(where)}
     return top.stdout.strip()
+
+def tree_for(repo, since=None):
+    """The cached Tree of a repository measured from since, or {"error": ...} when its configuration is refused."""
+    tree = TREES.get((repo, since))
+    if tree is None:
+        try:
+            tree = TREES[(repo, since)] = Tree(Config.load(repo, since=since))
+        except SystemExit as refused:
+            return {"error": str(refused)}
+    return tree
 
 def state_files(repo):
     where = state_dir(repo)
@@ -82,7 +92,10 @@ def tail(path, lines=20):
 
 def external_status(repo, cfg=None):
     """A viewer already serving the repo's configured port, started by hand or a launcher."""
-    cfg = cfg or Config.load(repo)
+    try:
+        cfg = cfg or Config.load(repo)
+    except SystemExit:
+        return None
     data = probe(cfg.port, timeout=1)
     if data is None or data.get("name") != cfg.trunk:
         return None
@@ -103,23 +116,29 @@ def status_of(repo):
             "generated": None, "tracked": None, "changed": None, "owner": None}
 
 @mcp.tool()
-def tree_start(repo: str | None = None, port: int | None = None) -> dict:
-    """Start the live viewer for a repository and return its URL."""
+def tree_start(repo: str | None = None, port: int | None = None, since: str | None = None) -> dict:
+    """Start the live viewer for a repository and return its URL; since measures growth from branch, tag, ref:<rev> or a date."""
     repo = resolve_repo(repo)
     if isinstance(repo, dict):
         return repo
+    try:
+        cfg = Config.load(repo, since=since)
+    except SystemExit as refused:
+        return {"error": str(refused)}
     standing = status_of(repo)
     if standing["running"]:
-        return dict(standing, repo=repo, started=False)
+        note = {"note": "a viewer already runs; stop it to change since"} if since else {}
+        return dict(standing, repo=repo, started=False, **note)
     if not port:
-        wanted = Config.load(repo).port
+        wanted = cfg.port
         port = wanted if free_port(wanted) == wanted else free_port(8770)
     pidf, portf, logf = state_files(repo)
     os.makedirs(os.path.dirname(pidf), exist_ok=True)
     with open(logf, "ab") as log:
         detach = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | 0x00000008} if os.name == "nt"
                   else {"start_new_session": True})
-        child = subprocess.Popen([sys.executable, WATCH, "--repo", repo, "--port", str(port)],
+        child = subprocess.Popen([sys.executable, WATCH, "--repo", repo, "--port", str(port)]
+                                 + (["--since", since] if since else []),
                                  stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, **detach)
     for path, value in ((pidf, child.pid), (portf, port)):
         with open(path, "w", encoding="utf-8") as fh:
@@ -169,20 +188,22 @@ def tree_stop(repo: str | None = None) -> dict:
     return {"stopped": True}
 
 @mcp.tool()
-def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = False) -> dict:
-    """Read architecture facts straight from git, without starting a viewer."""
+def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = False, since: str | None = None,
+                  path: str | None = None, limit: int = 20, depth: int = 2) -> dict:
+    """Read architecture facts straight from git, without starting a viewer; compact by default: each list cut to limit, directories to depth levels, path narrows to one directory, counts holds the uncut lengths, limit=0 and depth=0 give everything."""
     repo = resolve_repo(repo)
     if isinstance(repo, dict):
         return repo
-    tree = TREES.get(repo)
-    if tree is None:
-        tree = TREES[repo] = Tree(Config.load(repo))
+    tree = tree_for(repo, since)
+    if isinstance(tree, dict):
+        return tree
     snap = tree.snapshot()
     out = {"repo": repo}
     if facts:
-        out["facts"] = tree.facts(snap)
+        out["facts"] = compact(tree.facts(snap), path, limit, depth)
     if files:
-        out["files"] = snap["files"]
+        scope = (path or "").strip("/")
+        out["files"] = [f for f in snap["files"] if under(f["p"], scope)]
     return out
 
 @mcp.tool()
@@ -191,9 +212,9 @@ def tree_init(repo: str | None = None, write: bool = False) -> dict:
     repo = resolve_repo(repo)
     if isinstance(repo, dict):
         return repo
-    tree = TREES.get(repo)
-    if tree is None:
-        tree = TREES[repo] = Tree(Config.load(repo))
+    tree = tree_for(repo)
+    if isinstance(tree, dict):
+        return tree
     proposed = propose(tree, tree.snapshot())
     path = os.path.join(repo, ".treespeak.json")
     exists, current = os.path.exists(path), None
@@ -229,9 +250,9 @@ def tree_export(repo: str | None = None, path: str | None = None, width: int = 1
     standing = status_of(repo)
     data = probe(standing["port"]) if standing["running"] else None
     if data is None:
-        tree = TREES.get(repo)
-        if tree is None:
-            tree = TREES[repo] = Tree(Config.load(repo))
+        tree = tree_for(repo)
+        if isinstance(tree, dict):
+            return tree
         data = tree.snapshot()
     out = os.path.abspath(path or os.path.join(state_dir(repo), "tree.png"))
     os.makedirs(os.path.dirname(out), exist_ok=True)

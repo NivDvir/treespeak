@@ -1,5 +1,5 @@
 """Configuration and the git snapshot behind the Treespeak viewer."""
-import fnmatch, hashlib, json, math, os, subprocess, sys, threading, time
+import copy, fnmatch, hashlib, json, math, os, subprocess, sys, threading, time
 
 KIND_KEYS = ("names", "suffixes", "segments", "prefixes")
 DEFAULT_KINDS = {
@@ -12,7 +12,7 @@ DEFAULT_KINDS = {
 }
 DEFAULT_SKIP_SEGMENTS = ["node_modules", "dist", "build", ".build", ".angular", "target",
                          "venv", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"]
-FILE_KEYS = ("port", "start", "trunk", "skip", "skip_segments", "keep", "kinds", "leaf_cap", "warn_lines", "max_read")
+FILE_KEYS = ("port", "start", "since", "trunk", "skip", "skip_segments", "keep", "kinds", "leaf_cap", "warn_lines", "max_read")
 
 def count_lines(b):
     if not b or b"\x00" in b[:8192]: return 0
@@ -65,9 +65,56 @@ def remembered_start(repo):
     with open(path, "w", encoding="utf-8") as fh: fh.write(now + "\n")
     return now
 
+def since_date(value):
+    """A since value that is a date, as the start it names; None when it is not a date."""
+    for shape in ("%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try: return time.strftime("%Y-%m-%d %H:%M", time.strptime(value, shape))
+        except (ValueError, TypeError): pass
+    return None
+def git_line(repo, args):
+    done = subprocess.run(["git", "-c", "core.quotePath=false", "-C", repo] + args, capture_output=True, text=True)
+    return "" if done.returncode else done.stdout.strip()
+def commit_of(repo, rev):
+    return "" if rev.startswith("-") else git_line(repo, ["rev-parse", "--verify", "--quiet", rev + "^{commit}"])
+def default_branch(repo):
+    """The default branch as (name, rev): origin's HEAD, else the first of the usual names that exists."""
+    head = git_line(repo, ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"])
+    for rev in ([head] if head else []) + ["origin/main", "origin/master", "main", "master"]:
+        if commit_of(repo, rev): return (rev[7:] if rev.startswith("origin/") else rev), rev
+    return None, None
+def resolve_since(repo, since):
+    """The commit a since preset names now: mode, ref, the full sha (None when it falls back to the date), fallback."""
+    date = lambda why: {"mode": "date", "ref": None, "sha": None, "fallback": why}
+    if not since: return date(None)
+    if since == "branch":
+        name, rev = default_branch(repo)
+        if not name: return date("no default branch found")
+        sha = git_line(repo, ["merge-base", "HEAD", rev])
+        if git_line(repo, ["symbolic-ref", "--short", "-q", "HEAD"]) == name:
+            unpushed = rev != name and sha and sha == commit_of(repo, rev) and sha != commit_of(repo, "HEAD")
+            if not unpushed: return date("HEAD is the default branch " + name)
+            return {"mode": "branch", "ref": rev, "sha": sha, "fallback": None}
+        if not sha: return date("no merge base with " + name)
+        if sha == commit_of(repo, "HEAD"): return date("HEAD has no commit beyond " + name)
+        return {"mode": "branch", "ref": name, "sha": sha, "fallback": None}
+    if since == "tag":
+        tag = git_line(repo, ["describe", "--tags", "--abbrev=0"])
+        sha = commit_of(repo, "refs/tags/" + tag) if tag else ""
+        if not sha: return date("no tag reachable from HEAD")
+        return {"mode": "tag", "ref": tag, "sha": sha, "fallback": None}
+    sha = commit_of(repo, since[4:])
+    if not sha: raise SystemExit("since: unknown revision " + since[4:])
+    return {"mode": "ref", "ref": since[4:], "sha": sha, "fallback": None}
+
 class Config:
     def __init__(self, repo, start, port=8770, trunk=None, skip=None, skip_segments=None, keep=None,
-                 kinds=None, leaf_cap=24, warn_lines=400, max_read=2 * 1024 * 1024):
+                 kinds=None, leaf_cap=24, warn_lines=400, max_read=2 * 1024 * 1024, since=None):
+        self.since = None
+        if since:
+            if since_date(since): start = since_date(since)
+            elif since in ("branch", "tag") or (isinstance(since, str) and since.startswith("ref:") and since[4:]):
+                self.since = since
+            else: raise SystemExit("since: expected branch, tag, ref:<rev> or a date")
         self.repo, self.start, self.port = repo, start, port
         self.trunk = trunk or os.path.basename(repo)
         self.skip_prefixes = tuple(skip or ())
@@ -80,7 +127,7 @@ class Config:
         self.start_epoch = int(time.mktime(time.strptime(start, "%Y-%m-%d %H:%M")))
 
     @classmethod
-    def load(cls, repo, config_path=None, port=None, start=None):
+    def load(cls, repo, config_path=None, port=None, start=None, since=None):
         top = subprocess.run(["git", "-c", "core.quotePath=false", "-C", repo, "rev-parse", "--show-toplevel"],
                              capture_output=True, text=True)
         if top.returncode: raise SystemExit("not a git repository: " + os.path.abspath(repo))
@@ -94,8 +141,12 @@ class Config:
         fields = {k: raw[k] for k in FILE_KEYS if k in raw}
         if port: fields["port"] = port
         if start: fields["start"] = start
-        if not fields.get("start"): fields["start"] = remembered_start(repo)
-        return cls(repo, **fields)
+        if since: fields["since"] = since
+        elif start: fields.pop("since", None)
+        if not fields.get("start"): fields["start"] = since_date(fields.get("since")) or remembered_start(repo)
+        cfg = cls(repo, **fields)
+        resolve_since(repo, cfg.since)
+        return cfg
 
     def classify(self, path):
         segments, name = path.split("/")[:-1], path.rsplit("/", 1)[-1]
@@ -122,7 +173,7 @@ class Tree:
         self.ls_cache = {"mtime": UNSET, "files": set()}
         self.log_cache = {"head": None, "history": {}, "ch": {}}
         self.ln_cache = {}
-        self.base = None
+        self.base, self.since, self.since_head = None, None, None
         # in a git worktree .git is a file naming the real git dir, so <repo>/.git/index does not
         # exist; the unread mtime matched the cache's None and the tree drew no file (2026-10-17)
         index = self.run(["rev-parse", "--git-path", "index"]).strip()
@@ -145,10 +196,23 @@ class Tree:
     def hist_letter(self, code):
         return code[0] if code[0] in "AMDR" else "M"
 
+    def follow(self, head):
+        """With a commit base, resolve it again when HEAD moved; a new base drops the baseline and the log."""
+        if not self.cfg.since or (self.since is not None and head == self.since_head): return
+        try: found = resolve_since(self.cfg.repo, self.cfg.since)
+        except SystemExit:
+            if self.since is not None: return
+            raise
+        self.since_head = head
+        if found != self.since:
+            self.since, self.base, self.log_cache["head"] = found, None, None
+
     def refresh_log(self):
         head = self.run(["rev-parse", "HEAD"]).strip()
+        self.follow(head)
         if head == self.log_cache["head"]: return self.log_cache["history"], self.log_cache["ch"]
-        out = self.run(["log", "--since=" + self.cfg.start, "--name-status", "--format=@@%h|%ct|%s"])
+        span = self.since["sha"] + "..HEAD" if self.since and self.since["sha"] else "--since=" + self.cfg.start
+        out = self.run(["log", span, "--name-status", "--format=@@%h|%ct|%s"])
         history, ch, ctime, subj = {}, {}, None, None
         for line in out.splitlines():
             if line.startswith("@@"):
@@ -203,13 +267,18 @@ class Tree:
         except (BrokenPipeError, ValueError): pass
 
     def baseline(self):
+        if self.cfg.since: self.follow(self.run(["rev-parse", "HEAD"]).strip())
         if self.base is not None: return self.base
-        sha = self.run(["rev-list", "-1", "--before=" + self.cfg.start, "HEAD"]).strip()
+        if self.since is None: self.since = resolve_since(self.cfg.repo, None)
+        pinned = self.since["sha"]
+        sha = pinned or self.run(["rev-list", "-1", "--before=" + self.cfg.start, "HEAD"]).strip()
+        epoch = int(self.run(["log", "-1", "--format=%ct", sha]).strip() or 0) if pinned else self.cfg.start_epoch
         paths = [p for p in self.run(["ls-tree", "-r", "--name-only", sha]).splitlines()
                  if not self.cfg.skip(p)] if sha else []
         blobs = self.read_blobs(sha, paths)
         ln0 = {p: count_lines(blobs.get(p, b"")[:self.cfg.max_read]) for p in paths}
-        self.base = {"sha": sha, "start_tracked": len(paths), "ln0": ln0}
+        self.base = {"sha": sha, "start_tracked": len(paths), "ln0": ln0, "epoch": epoch,
+                     "short": self.run(["rev-parse", "--short", sha]).strip() if sha else None}
         return self.base
 
     def file_entry(self, path, letter, when, subj, ch):
@@ -219,9 +288,9 @@ class Tree:
                 "ln0": self.base["ln0"].get(path, 0), "ch": ch, "kind": self.cfg.classify(path)}
 
     def snapshot(self):
+        history, ch_map = self.refresh_log()
         base = self.baseline()
         tracked, wt = self.refresh_tracked(), {}
-        history, ch_map = self.refresh_log()
         for line in self.run(["status", "--porcelain", "--untracked-files=all"]).splitlines():
             if not line: continue
             code, rest = line[:2], line[3:]
@@ -243,7 +312,7 @@ class Tree:
             files.append(self.file_entry(path, "D", h[0], h[2], ch_map.get(path, 0)))
             seen.add(path)
         changed = sum(1 for f in files if f["s"] != "F")
-        return {"generated": now, "start": self.cfg.start_epoch, "tracked": len(tracked),
+        return {"generated": now, "start": base["epoch"], "tracked": len(tracked),
                 "start_tracked": base["start_tracked"], "changed": changed, "files": files,
                 "name": self.cfg.trunk, "cfg": {"leaf_cap": self.cfg.leaf_cap, "warn_lines": self.cfg.warn_lines}}
 
@@ -279,11 +348,14 @@ class Tree:
         by_lines = sorted(rows, key=lambda r: (-r["authored_lines"], r["p"]))
         fattest = {r["p"] for r in by_lines[:max(1, math.ceil(len(rows) * 0.05))]}
         entry = lambda f: {"p": f["p"], "ln": f["ln"], "ln0": f["ln0"], "delta": f["ln"] - f["ln0"]}
+        base = self.baseline()
         return {
             "summary": {"tracked": snap["tracked"], "start_tracked": snap["start_tracked"], "changed": snap["changed"],
                         "start": snap["start"], "generated": snap["generated"],
                         "authored_lines": sum(f["ln"] for f in authored),
-                        "authored_lines_at_start": sum(f["ln0"] for f in authored)},
+                        "authored_lines_at_start": sum(f["ln0"] for f in authored),
+                        "since": {"mode": self.since["mode"], "ref": self.since["ref"], "sha": base["short"],
+                                  "fallback": self.since["fallback"]}},
             "fat_files": [entry(f) for f in sorted(authored, key=lambda f: f["ln"], reverse=True) if f["ln"] > self.cfg.warn_lines],
             "directories": rows,
             "thin_dirs": [r for r in rows if r["direct_files"] <= 2 and r["child_dirs"] == 1],
@@ -292,6 +364,26 @@ class Tree:
             "grown_since_start": [entry(f) for f in grown],
             "new_since_start": [entry(f) for f in authored if f["ln0"] == 0 and f["s"] != "D"],
         }
+
+FACT_LISTS = ("fat_files", "directories", "thin_dirs", "fat_dirs", "hotspots", "grown_since_start", "new_since_start")
+def under(path, scope):
+    return not scope or path == scope or path.startswith(scope + "/")
+def compact(facts, path=None, limit=20, depth=2):
+    """The facts narrowed to a directory and cut: each list to limit entries, directories to depth levels; 0 is no cut."""
+    scope = (path or "").strip("/")
+    floor = scope.count("/") + 1 if scope else 0
+    out = {"summary": dict(copy.deepcopy(facts["summary"]), scope=scope or None)}
+    counts = {}
+    for name in FACT_LISTS:
+        rows = [dict(r) for r in facts[name] if under(r["p"], scope)]
+        if name == "directories":
+            if depth: rows = [r for r in rows if r["p"].count("/") + 1 - floor <= depth]
+            rows.sort(key=lambda r: (-r["authored_lines"], r["p"]))
+        if name == "new_since_start": rows.sort(key=lambda r: (-r["ln"], r["p"]))
+        counts[name] = len(rows)
+        out[name] = rows[:limit] if limit else rows
+    out["counts"] = counts
+    return out
 
 def propose(tree, snap):
     """A .treespeak.json for the repository, skipping the shallowest directories that are mostly not authored."""
