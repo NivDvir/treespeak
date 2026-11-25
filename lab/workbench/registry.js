@@ -48,6 +48,11 @@ const WB_REALMS = [
   {id:'ink', label:'ink', kind:'css', type:'color'},
   {id:'muted', label:'muted', kind:'css', type:'color'},
   {id:'line', label:'line', kind:'css', type:'color'}]},
+ {id:'tissue', title:'Tissue', slot:'right', args:[
+  {id:'tissue', label:'code as tissue', kind:'wb', type:'bool', def:false},
+  {id:'tissuePigment', label:'pigment', kind:'wb', options:['brand','state'], def:'brand'},
+  {id:'tissueFibers', label:'fibres in the wood', kind:'wb', type:'bool', def:true},
+  {id:'tissueCells', label:'cells at close range', kind:'wb', type:'bool', def:true}]},
  {id:'touch', title:'Touch', slot:'top', args:[
   {id:'TAP_REACH', label:'finger reach px', kind:'global', min:0, max:40, step:2, def:12},
   {id:'TAP_DRIFT', label:'tap drift px', kind:'global', min:4, max:40, step:2, def:18},

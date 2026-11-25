@@ -54,6 +54,7 @@ toolbar renders itself from it.
 | Wood | left | trunk width, branch angle °, tip angle °, tip zone, strand lo, strand hi, strand passes, leaf zone start, leaf zone cap, scale seed |
 | Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |
 | Palette | right | theme (system, light, dark) and one colour per token: wood, added, mod, ren, del, flight, frozen, orange, bg, surface, ink, muted, line. The technologies' brand colours live in the page's `BRAND` table, not in tokens |
+| Tissue | right | code as tissue, pigment (state, brand), fibres in the wood, cells at close range |
 | Frame | top | fit (right, centre, left), pad, box height vh, panel width %, file tree |
 | Touch | top | finger reach px, tap drift px, tip position |
 
@@ -146,3 +147,36 @@ A workbench setting stays a comparison until Niv says otherwise. Graduating mean
 values (or the replacement function) into `plugin/server/tree_watch.html` as an ordinary product
 change with a version bump in `plugin/.claude-plugin/plugin.json` — never wiring `lab/` into the
 product.
+
+## Tissue
+
+A working hypothesis (`lab/strategies/tissue/strategy.json`), off by default: the code is the plant's material
+instead of a label on it. Nothing is written on the drawing.
+
+| Plant | Code | Law |
+|---|---|---|
+| Secondary vein | a block: a line with deeper-indented lines under it | where it leaves the midrib is where the block starts in the file; its reach and weight grow with the block's length; sides alternate in file order |
+| Veinlet | a block inside a block, two levels down | same law, on its parent vein |
+| Cell | a line | the blade holds as many cells as the file has lines (capped at 2,500), drawn from 150 px of leaf |
+| Fibre | a file | a limb shows as many fibres as it carries files, as far as its width resolves |
+| Coloured fibre | a file changed since the start date | in its state's colour, in every limb from its leaf to the trunk |
+| Vein, petiole and wood colour | the technology's brand colour | one colour runs from the limb into the leaf |
+| Blade pigment | the technology's brand | the product's own brand colours, two-tone brands split along the midrib; `state` paints the blade by git state, pulled halfway to chlorophyll, instead |
+| Variegation | the brand's letters or mark | the product's own mark at its own size and threshold, sampled cell by cell: a cell inside the mark takes its pigment, so the mark is made of the blade's cells, under the veins and the light |
+| Margin | git state | the product's outline, in the state's colour |
+| Blade shape | role and brand | the product's own: half leaf for a header, toothed for a test, the brand's polygon where it has one |
+| Pale blade | untouched, or stale | the product's fade, over an opaque ground so the limb does not show through |
+| Browned outer rim | over `warn lines` | replaces the red rim |
+| Root | a dependency manifest (`package.json`, `requirements*.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml` and the like) | one root per manifest, up to eight, sides alternating in path order; reach grows with its lines; a changed one carries its state's colour along its spine |
+| Beaded outer rim | hotspot | replaces the orange dashes |
+
+`lab/workbench.py` reads the nesting from the working tree (`blocks`, indentation only, any language) and serves it
+at `/outline`, or inlines it with `--static`. A corpus snapshot has no text, so its veins are a function of the line
+count alone. The tree's build is drawn, not laid out: every limb keeps the two ends the layout gave it and bends between them,
+leaving its parent along the parent's line; a limb narrows to its widest child, the trunk flares at the base, and
+the leaves on a limb move with its bend. `segd` follows the bend so a limb is hit where it is drawn. The stability
+measured by `lab/stability.py` holds, since the ends are the layout's. The strategy's recipe adds a wider trunk
+(`trunk width` 30), which is a layout argument like any other on the bench. Light comes from the upper left; one blurred pass casts the shadow.
+
+Not done: the hover's accent line still runs straight between a limb's ends, a root cannot be hovered, and nothing
+here is measured against a reader.
