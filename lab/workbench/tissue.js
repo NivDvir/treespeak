@@ -3,7 +3,7 @@
 // files it carries, and a changed file's fibre runs coloured from its leaf to the trunk. Everything the product
 // says about a file stays: brand colours and mark as the blade's pigment, state as its margin, role as its
 // shape. Off by default, and off means drawBase is the product's own (2026-11-24)
-const WBT={outline:(typeof WB_OUTLINE==='object'&&WB_OUTLINE)||null,asked:false,base:drawBase,LX:-0.55,LY:-0.83,GREEN:'#6aa04a',PALE:'#f2efdc'};
+const WBT={outline:(typeof WB_OUTLINE==='object'&&WB_OUTLINE)||null,asked:false,base:drawBase,LX:-0.55,LY:-0.83,CELL:4,GREEN:'#6aa04a',PALE:'#f2efdc'};
 WBT.rgb=h=>{const n=parseInt(h.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255];};
 WBT.tone=function(h,f,a){const c=WBT.rgb(h).map(v=>Math.round(f<=1?v*f:v+(255-v)*Math.min(1,f-1)));
   return 'rgba('+c[0]+','+c[1]+','+c[2]+','+(a===undefined?1:a)+')';};
@@ -12,8 +12,8 @@ WBT.live=()=>WB.state.corpus==='live'&&WBT.outline;
 WBT.veins=function(f){const o=WBT.live()&&WBT.outline[f.p];if(o)return o;
   const n=Math.max(1,f.ln||1),c=Math.max(2,Math.min(14,Math.round(Math.sqrt(n)/1.5))),bl=[];
   for(let i=0;i<c;i++)bl.push([Math.round(n*i/c),Math.round(n/c),[]]);return [n,bl];};
-WBT.blade=function(g,px,py){const p=new Path2D(),bd=badgeOf(g.f);p.beginPath=()=>{};
-  if(bd)bladePath(p,bd,g,g.len,g.wid/2,px||0,py||0);else leafPath(p,g,g.len,g.wid/2,px||0,py||0);return p;};
+WBT.blade=function(g,px,py){if(!px&&!py&&g.bp)return g.bp;const p=new Path2D(),bd=badgeOf(g.f);p.beginPath=()=>{};
+  if(bd)bladePath(p,bd,g,g.len,g.wid/2,px||0,py||0);else leafPath(p,g,g.len,g.wid/2,px||0,py||0);if(!px&&!py)g.bp=p;return p;};
 WBT.pigment=function(f){const authored=f.kind==='authored',grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),bd=badgeOf(f);
   if(WB.state.tissuePigment==='brand'&&bd)return bd.bg;
   return blend(CC[grow?'A':f.s]||CC.F,WBT.GREEN,f.s==='F'&&!grow?0.38:0.5);};
@@ -28,20 +28,28 @@ WBT.markInk=function(b,g,bd,len,halfW,z){const poly=!!bd.blade,iface=!poly&&role
   const n=bd.text.length,px=poly?Math.min(side*0.7,side*0.62/Math.max(1,n*0.55)):Math.min(across,len*0.5/(n*0.6));if(px*z<5.5)return false;
   b.translate(cx,cy);if(poly){b.rotate(-Math.PI/2);if(Math.sin(g.ang)<0)b.rotate(Math.PI);}else if(Math.cos(g.ang)<0)b.rotate(Math.PI);
   b.fillStyle=bd.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(bd.text,0,0);return true;};
+// a cell's corners are worked out only when the cell is drawn (2026-11-25)
 WBT.hexes=function(len,hw,s,fn){const dx=s*1.732,dy=s*1.5;
   const v=(x,y)=>{const kx=Math.round(x/s*4),ky=Math.round(y/s*4),j=s*0.6;return [x+(hash(kx+','+ky)-0.5)*j,y+(hash(ky+';'+kx)-0.5)*j];};
-  for(let r=0,y=-hw;y<=hw+dy;y+=dy,r++)for(let x=(r%2?dx/2:0);x<=len+dx;x+=dx){const pts=[];
-    for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;pts.push(v(x+s*Math.cos(a),y+s*Math.sin(a)));}fn(x,y,pts);}};
+  for(let r=0,y=-hw;y<=hw+dy;y+=dy,r++)for(let x=(r%2?dx/2:0);x<=len+dx;x+=dx){const cx=x,cy=y;
+    fn(x,y,()=>{const pts=[];for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;pts.push(v(cx+s*Math.cos(a),cy+s*Math.sin(a)));}return pts;});}};
 WBT.grain=(len,hw,n)=>Math.sqrt(len*hw*1.5/Math.min(Math.max(n,12),2500)/2.6);
-WBT.mark=function(b,g,bd,len,hw,n,K){const s=Math.min(WBT.grain(len,hw,n),len/52),R=Math.min(2.2/s,300/len),HW=g.wid;
+// the cells a leaf's mark is made of are worked out once per file and size, and kept across redraws, so a
+// relayout after a day's work samples only the leaves that changed (2026-11-25)
+WBT.marks=new Map();
+WBT.mark=function(b,g,bd,len,hw,n,K){const f=g.f,key=[f.p,len,g.wid,g.ang,hw,n,K,DPR,bd.text,bd.mark,bd.bg,bd.fg,bd.half,!!bd.blade,roleOf(f).role,CC.dark].join('|');
+  let e=WBT.marks.get(f.p);if(!e||e.key!==key){e={key,cells:WBT.markCells(g,bd,len,hw,n,K)};WBT.marks.set(f.p,e);}
+  if(!e.cells)return;
+  for(const [pts,col] of e.cells){b.fillStyle=col;b.beginPath();pts.forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();b.fill();}};
+WBT.markCells=function(g,bd,len,hw,n,K){const s=Math.min(WBT.grain(len,hw,n),len/52),R=Math.min(2.2/s,300/len),HW=g.wid;
   const o=WBT.pad||(WBT.pad=document.createElement('canvas')),w=Math.max(2,Math.ceil(len*R)),h=Math.max(2,Math.ceil(2*HW*R));
   o.width=w;o.height=h;const c=o.getContext('2d',{willReadFrequently:true});c.setTransform(R,0,0,R,0,HW*R);
-  if(!WBT.markInk(c,g,bd,len,g.wid/2,K/DPR))return;
-  const d=c.getImageData(0,0,w,h).data;
-  WBT.hexes(len,hw,s,(x,y,pts)=>{const px=Math.round(x*R),py=Math.round((y+HW)*R);if(px<0||py<0||px>=w||py>=h)return;
+  if(!WBT.markInk(c,g,bd,len,g.wid/2,K/DPR))return null;
+  const d=c.getImageData(0,0,w,h).data,out=[];
+  WBT.hexes(len,hw,s,(x,y,corners)=>{const px=Math.round(x*R),py=Math.round((y+HW)*R);if(px<0||py<0||px>=w||py>=h)return;
     const i=(py*w+px)*4,al=d[i+3];if(al<70)return;
-    b.fillStyle='rgba('+d[i]+','+d[i+1]+','+d[i+2]+','+(0.3+0.4*hash(g.f.p+px+','+py)).toFixed(2)+')';
-    b.beginPath();pts.forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();b.fill();});};
+    out.push([corners(),'rgba('+d[i]+','+d[i+1]+','+d[i+2]+','+(0.3+0.4*hash(g.f.p+px+','+py)).toFixed(2)+')']);});
+  return out;};
 WBT.veinCol=function(f,pig){const t=techOf(f),own=t&&brandOf(t.name);
   if(WB.state.tissuePigment==='brand'||!own)return blend(pig,WBT.PALE,0.55);
   return blend(own,WBT.PALE,leafDim(f)?0.68:0.42);};
@@ -65,12 +73,16 @@ WBT.bend=function(segs,leaves){if(HITS.bent)return;HITS.bent=true;
   for(const g of segs)solve(g);
   for(const g of segs){const par=ends.get(key(g.x1,g.y1));if(par&&par!==g)par.kid=Math.max(par.kid||0,g.w);}
   const root=segs.filter(g=>g.orphan&&g.t==='b').sort((p,q)=>q.w-p.w)[0];if(root)root.root=true;
+  const C=WBT.CELL,grid=new Map(),cell=(i,j)=>i*65536+j;
+  segs.forEach((g,n)=>{if(g.x1===g.x2&&g.y1===g.y2)return;
+    for(let i=Math.floor((Math.min(g.x1,g.x2)-1.5)/C);i<=Math.floor((Math.max(g.x1,g.x2)+1.5)/C);i++)
+      for(let j=Math.floor((Math.min(g.y1,g.y2)-1.5)/C);j<=Math.floor((Math.max(g.y1,g.y2)+1.5)/C);j++){const k=cell(i,j),a=grid.get(k);if(a)a.push(n);else grid.set(k,[n]);}});
   for(const l of leaves){let best=null,bd=1.5,bt=0;
-    for(const g of segs){const dx=g.x2-g.x1,dy=g.y2-g.y1,L=dx*dx+dy*dy;if(!L)continue;
+    for(const n of grid.get(cell(Math.floor(l.ax/C),Math.floor(l.ay/C)))||[]){const g=segs[n],dx=g.x2-g.x1,dy=g.y2-g.y1,L=dx*dx+dy*dy;
       const t=Math.max(0,Math.min(1,((l.ax-g.x1)*dx+(l.ay-g.y1)*dy)/L)),d=Math.hypot(l.ax-g.x1-t*dx,l.ay-g.y1-t*dy);if(d<bd){bd=d;best=g;bt=t;}}
     if(!best)continue;const q=WBT.pt(best,bt),ox=q[0]-(best.x1+bt*(best.x2-best.x1)),oy=q[1]-(best.y1+bt*(best.y2-best.y1));
     l.ax+=ox;l.px+=ox;l.x+=ox;l.ay+=oy;l.py+=oy;l.y+=oy;}};
-WBT.rail=function(g,N){const out=[],c=g.bz;
+WBT.rail=function(g,N){if(g.rl&&g.rl.length===N+1)return g.rl;const out=[],c=g.bz;g.rl=out;
   for(let i=0;i<=N;i++){const t=i/N,u=1-t,q=WBT.pt(g,t);let tx=2*u*(c.cx-g.x1)+2*t*(g.x2-c.cx),ty=2*u*(c.cy-g.y1)+2*t*(g.y2-c.cy);const tl=Math.hypot(tx,ty)||1;
     const flare=g.root?1+0.8*Math.pow(Math.max(0,1-t/0.15),2.2):1,we=g.kid?Math.min(g.w2,g.kid):g.w2,v=Math.max(0,(t-0.55)/0.45),sm=v*v*(3-2*v);
     out.push([q[0],q[1],-ty/tl,tx/tl,((g.w+(g.w2-g.w)*t)*(1-sm)+we*sm)/2*flare]);}
@@ -111,7 +123,7 @@ WBT.roots=function(R){if(!R)return [];const w=R.w,out=[];
 WBT.rootPath=function(p,pts){pts.forEach((q,i)=>{const x=q[0]+q[2]*q[4],y=q[1]+q[3]*q[4];i?p.lineTo(x,y):p.moveTo(x,y);});
   for(let i=pts.length-1;i>=0;i--){const q=pts[i];p.lineTo(q[0]-q[2]*q[4],q[1]-q[3]*q[4]);}p.closePath();};
 WBT.cells=function(b,len,hw,n,pig,K){b.beginPath();
-  WBT.hexes(len,hw,WBT.grain(len,hw,n),(x,y,pts)=>{pts.forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();});
+  WBT.hexes(len,hw,WBT.grain(len,hw,n),(x,y,corners)=>{corners().forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();});
   b.strokeStyle=WBT.tone(pig,0.62,0.17);b.lineWidth=0.45/K;b.stroke();};
 WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.blade?g.wid:g.wid/2,authored=f.kind==='authored';
   const brand=WB.state.tissuePigment==='brand'&&bd,s=f.s,grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),dim=leafDim(f);
@@ -174,7 +186,9 @@ WBT.draw=function(b){const m=b.getTransform(),K=Math.hypot(m.a,m.b),cw=b.canvas.
     gr.addColorStop(0,WBT.tone(c,1.22));gr.addColorStop(1,WBT.tone(c,0.72));b.fillStyle=gr;b.beginPath();WBT.rootPath(b,r.pts);b.fill();
     if(r.f.s!=='F'){b.strokeStyle=WBT.tone(blend(CC[r.f.s]||CC.M,WBT.GREEN,0.25),1,0.85);b.lineWidth=Math.max(0.8/K,R.w*0.04);b.beginPath();r.pts.forEach((q,i)=>i?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.stroke();}}
   for(const g of segs)WBT.seg(b,g,K,cnt);
-  for(const g of leaves){const x=m.a*g.x+m.c*g.y+m.e,y=m.b*g.x+m.d*g.y+m.f,r=g.len*K;WBT.leaf(b,g,K,x>-r&&y>-r&&x<cw+r&&y<ch+r);}};
+  for(const g of leaves){const x=m.a*g.x+m.c*g.y+m.e,y=m.b*g.x+m.d*g.y+m.f,r=g.len*K,
+      out=(Math.hypot(g.x-g.ax,g.y-g.ay)+g.wid+g.len*0.1+4)*K+4;
+    if(x<-out||y<-out||x>cw+out||y>ch+out)continue;WBT.leaf(b,g,K,x>-r&&y>-r&&x<cw+r&&y<ch+r);}};
 const WBT_SEGD=segd;
 segd=function(mx,my,g){if(!g.bz)return WBT_SEGD(mx,my,g);let d=1e9,p=[g.x1,g.y1];
   for(let i=1;i<=8;i++){const q=WBT.pt(g,i/8),dx=q[0]-p[0],dy=q[1]-p[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((mx-p[0])*dx+(my-p[1])*dy)/L)):0;

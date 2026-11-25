@@ -2,6 +2,7 @@
 
     python3 lab/stability.py                every corpus snapshot
     python3 lab/stability.py --repo gin     one of them
+    python3 lab/stability.py --tissue       the same on the workbench page with the Tissue recipe applied
 
 For each snapshot the page is laid out, then one 120-line file is added to the busiest
 directory (the one holding the most files) and the page is laid out again as the live page
@@ -37,12 +38,37 @@ fit is computed afresh each time, the drawing is placed at 92% of it, and the pr
 is kept while it still fits and is not under 78% of the fit. Pre-registered for that: gin's
 share drops under 25% (the two `go` twigs' leaves and the newcomer's neighbours), every other
 repository stays where it was or lower, no limb turns, relayout stays a fixed point.
+
+With --tissue the page is the workbench's, the recipe in lab/strategies/tissue/strategy.json is
+applied, and the leaves are read after the draw, since Tissue bends each limb from its parent's
+tangent and carries its leaves onto the curve. Pre-registered (2026-11-25): relayout stays a fixed
+point, no limb turns, and the share of leaves moved more than 2 px is within one point of the
+product's on every corpus repository, because a bend is a function of limb ends the layout already
+keeps still.
+
+Measured the same day, the workbench page with nothing applied as the baseline (its canvas is
+smaller than the product's, so its numbers are its own), then Tissue alone, then the full recipe:
+
+    moved>2 px    django  express  flask    gin  react  requests
+    bench bare      4.0%     0.0%   0.0%  15.4%   3.2%     10.4%
+    Tissue alone    3.9%     0.0%   0.0%  15.4%   3.0%     11.2%
+    recipe          3.8%     0.0%   0.0%  100%    3.0%     11.2%
+
+Fixed point everywhere, no limb turned, and Tissue alone within a point of the bare bench: the
+prediction held. The recipe's 100% on gin is its `fit: centre`, not the tissue: centred on its own
+box, the drawing slides by a median 3.4 px whenever a newcomer widens the box. `pad` and `TRUNK_W`
+alone leave gin at 15.4%.
 """
 
-import argparse, pathlib, statistics as st, sys
+import argparse, json, pathlib, statistics as st, sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 from browser import OUTCOMES, launched, opened, page_file, snapshots
+import tree_watch
+from workbench import build_page
+
+RECIPE = json.loads((HERE / "strategies" / "tissue" / "strategy.json").read_text(encoding="utf-8"))["recipe"]
 
 LEAVES = """() => Object.fromEntries(HITS.filter(g => g.t === 'l').map(g => [g.p, [g.x, g.y]]))"""
 LIMBS = """() => Object.fromEntries(HITS.filter(g => g.t === 'b').map(g => [g.p, Math.atan2(g.y2 - g.y1, g.x2 - g.x1)]))"""
@@ -69,9 +95,18 @@ def turns(before, after):
     return out
 
 
-def measure(browser, name, snap):
-    path = page_file(snap, OUTCOMES / "stability", name)
+def tissue_file(snap, where, name):
+    where.mkdir(parents=True, exist_ok=True)
+    path = where / (name + "-tissue.html")
+    path.write_text(build_page(tree_watch.static_page(snap), True), encoding="utf-8")
+    return path
+
+
+def measure(browser, name, snap, tissue=False):
+    path = (tissue_file if tissue else page_file)(snap, OUTCOMES / "stability", name)
     pg, errs = opened(browser, path)
+    if tissue:
+        pg.evaluate("(r) => WB.applyRecipe(r)", RECIPE)
     pg.evaluate("() => relayout()")
     leaves0, limbs0 = pg.evaluate(LEAVES), pg.evaluate(LIMBS)
     pg.evaluate("() => relayout()")
@@ -90,12 +125,13 @@ def measure(browser, name, snap):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo")
+    ap.add_argument("--tissue", action="store_true")
     args = ap.parse_args()
     ok = True
     print("%-10s%7s%9s%10s%8s%9s   %s" % ("repo", "leaves", "moved>2", "median px", "limbs", "turned", "busiest directory"))
     with launched() as browser:
         for name, snap in snapshots(args.repo):
-            r = measure(browser, name, snap)
+            r = measure(browser, name, snap, args.tissue)
             ok = ok and r["fixed"]
             print("%-10s%7d%8.1f%%%9.2f%8d%8.1f%%   %s%s" % (name, r["n"], 100 * r["moved"], r["median"], r["limbs"], 100 * r["turned"],
                                                            r["busiest"], "" if r["fixed"] else "   NOT A FIXED POINT"))
