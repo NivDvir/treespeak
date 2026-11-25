@@ -2,6 +2,8 @@
 
     python3 lab/tissue_bench.py --repo ~/src/django
     python3 lab/tissue_bench.py --repo . --dpr 2 --reps 9
+    python3 lab/tissue_bench.py --repo ~/src/django --save     record Tissue's canvases before a change
+    python3 lab/tissue_bench.py --repo ~/src/django --same     after it: count the pixels that differ
 
 The workbench's static page is built for the repository exactly as `workbench.py --static` builds it
 (the snapshot plus every file's outline), and opened at 1280 x 900. Timed, as medians over the reps
@@ -34,6 +36,29 @@ ratio 2, and the relayout takes 3.5 to 5.7 s, over the 500 ms budget by seven to
 stay free because the frame is a bitmap. Of one 3.8 s relayout, 1.6 s was WBT.leaf (four gradients
 per leaf, at fit, where no vein is drawn) and 0.6 s WBT.bend, which tests every leaf against every
 limb. On this repository every Tissue frame stayed under 50 ms, so the small case is fine.
+
+Correction (2026-11-25): at fit the veins are drawn, on every leaf of 10 device pixels or more. On
+django at ratio 1 that is 1,915 of 6,950 leaves, and they hold 1.76 s of WBT.leaf's 2.0 s; the
+5,035 leaves under 10 pixels, gradients and all, cost 0.22 s. Each vein is its own beginPath and
+stroke, twice (shadow pass, then colour), so the cost is the number of stroke calls.
+
+Speed work, pre-registered (2026-11-25), before any change, against django at baa7a80973 in this
+container (ratio 1: relayout 4,465 ms, bend 636, leaf 1,992; ratio 2: relayout 7,012, leaf 4,591;
+the bare bench 1,431 and 1,542 ms, the product's own layout, frozen and out of reach):
+- bend indexes the limbs on a grid, so a leaf is tested only against limbs near it, in the same
+  order: bend under 40 ms, and the canvas identical to the pixel.
+- each blade path and limb rail is built once per draw, not twice: identical to the pixel.
+- a leaf wholly off the canvas is not drawn: identical to the pixel, and on this repository a
+  vector frame at zoom 8 drops from about 30 ms to under 20.
+- a leaf's veins are batched, one path per pass and line width instead of one per vein: leaf under
+  0.7 s at ratio 1 and under 1.5 s at ratio 2. This is not exact, since where two veins of the
+  shadow pass (alpha 0.4) overlap they now darken once: under 1% of the canvas's pixels differ at
+  fit, worst channel step under 60.
+- together: django's Tissue relayout under 2.4 s at ratio 1 and under 3.5 s at ratio 2.
+
+The `bend` and `leaf` columns split a Tissue relayout: the time in WBT.bend and in WBT.leaf.
+With --save the Tissue canvas at fit and at zoom 4 is recorded for each ratio; with --same it is
+compared against that record, pixel by pixel, as lab/pixeldiff.py compares the product's.
 """
 
 import argparse, json, pathlib, statistics as st, sys
@@ -41,6 +66,7 @@ import argparse, json, pathlib, statistics as st, sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from browser import OUTCOMES, launched, opened
+from pixeldiff import DIFF
 import tree_watch
 from treespeak import Config, Tree
 from workbench import build_page, outline
@@ -48,11 +74,14 @@ from workbench import build_page, outline
 RECIPE = json.loads((HERE / "strategies" / "tissue" / "strategy.json").read_text(encoding="utf-8"))["recipe"]
 
 TIME = """(reps) => {
-  const inner = window.drawBase; let ms = 0;
+  const inner = window.drawBase; let ms = 0; const part = {bend: 0, leaf: 0}, held = {};
+  if (typeof WBT === "object" && WB.state.tissue) for (const k in part) { const f = held[k] = WBT[k];
+    WBT[k] = function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { part[k] += performance.now() - t; } }; }
   window.drawBase = function (b) { const t = performance.now(); try { return inner.call(this, b); } finally { ms += performance.now() - t; } };
-  const out = {relayout: [], drawBase: []};
-  for (let i = 0; i <= reps; i++) { ms = 0; const t = performance.now(); relayout(); out.relayout.push(performance.now() - t); out.drawBase.push(ms); }
-  window.drawBase = inner; out.relayout.shift(); out.drawBase.shift(); return out;
+  const out = {relayout: [], drawBase: [], bend: [], leaf: []};
+  for (let i = 0; i <= reps; i++) { ms = 0; for (const k in part) part[k] = 0; const t = performance.now(); relayout();
+    out.relayout.push(performance.now() - t); out.drawBase.push(ms); for (const k in part) out[k].push(part[k]); }
+  window.drawBase = inner; if (typeof WBT === "object") Object.assign(WBT, held); for (const k in out) out[k].shift(); return out;
 }"""
 
 ZOOM = """([s, reps]) => {
@@ -64,9 +93,12 @@ ZOOM = """([s, reps]) => {
 }"""
 
 
-def page(repo):
+def page(repo, pin=False):
     cfg = Config.load(str(repo), None, None, None)
     snap = Tree(cfg).snapshot()
+    if pin:
+        snap["generated"] = max(f.get("mt", 0) for f in snap["files"]) + 3600
+        snap["files"].sort(key=lambda f: f["p"])
     veins = outline(cfg.repo, [f["p"] for f in snap["files"]])
     where = OUTCOMES / "tissue_bench"
     where.mkdir(parents=True, exist_ok=True)
@@ -75,19 +107,48 @@ def page(repo):
     return path, len(snap["files"]), len(veins)
 
 
-def run(browser, path, dpr, reps, recipe):
-    pg, errs = opened(browser, path, dpr=dpr)
+def shots(repo, dpr):
+    return OUTCOMES / "tissue_bench" / ("%s-dpr%d" % (pathlib.Path(repo).name, dpr))
+
+
+def compare(pg, where, save):
+    """The Tissue canvas at fit and at zoom 4, saved under `where` or compared against what is there."""
+    out = {}
+    for s in (1, 4):
+        if s > 1:
+            pg.evaluate("""(s) => { const big = HITS.filter(g => g.t === 'l').sort((p, q) => q.len - p.len)[0];
+              VIEW.s = s; VIEW.x = W / 2 - big.x * s; VIEW.y = H / 2 - big.y * s; paint(); }""", s)
+        else:
+            pg.evaluate("() => relayout()")
+        f = where.with_name(where.name + "-zoom%d.txt" % s)
+        if save:
+            f.write_text(pg.evaluate("() => cv.toDataURL()"), encoding="utf-8")
+        else:
+            out[s] = pg.evaluate(DIFF, f.read_text(encoding="utf-8"))
+    pg.evaluate("() => { VIEW.s = 1; VIEW.x = 0; VIEW.y = 0; paint(); }")
+    return out
+
+
+# a leaf's age is the snapshot's time less the file's, read through the wall clock, and the snapshot lists
+# its files in set order, which ties in the drawing follow, so a comparison pins all three (2026-11-25)
+FROZEN = "Date.now = () => 1764000000000;"
+
+
+def run(browser, path, dpr, reps, recipe, check=None):
+    pg, errs = opened(browser, path, dpr=dpr, init=FROZEN if check else None)
     if recipe:
         pg.evaluate("(r) => WB.applyRecipe(r)", recipe)
         pg.wait_for_timeout(100)
     t = pg.evaluate(TIME, reps)
     hits = pg.evaluate("() => HITS.length")
     zoom = {s: pg.evaluate(ZOOM, [s, reps]) for s in (2, 4, 8)}
+    same = compare(pg, *check) if check else None
     pg.close()
     if errs:
         raise SystemExit(errs[0])
     return {"relayout": st.median(t["relayout"]), "drawBase": st.median(t["drawBase"]), "hits": hits,
-            "zoom": {s: st.median(z["ms"]) for s, z in zoom.items()}, "vector": zoom[8]["vector"]}
+            "zoom": {s: st.median(z["ms"]) for s, z in zoom.items()}, "vector": zoom[8]["vector"],
+            "bend": st.median(t["bend"]), "leaf": st.median(t["leaf"]), "same": same}
 
 
 def main():
@@ -95,17 +156,28 @@ def main():
     ap.add_argument("--repo", default=".")
     ap.add_argument("--dpr", type=int, action="append")
     ap.add_argument("--reps", type=int, default=5)
+    ap.add_argument("--save", action="store_true", help="record Tissue's canvases as the baseline")
+    ap.add_argument("--same", action="store_true", help="compare Tissue's canvases against the baseline")
     args = ap.parse_args()
     repo = pathlib.Path(args.repo).expanduser().resolve()
-    path, files, outlined = page(repo)
+    path, files, outlined = page(repo, args.save or args.same)
     print("%s: %d files, %d outlined" % (repo.name, files, outlined))
-    print("%-6s%-8s%7s%11s%10s%9s%9s%9s   %s" % ("dpr", "page", "hits", "relayout", "drawBase", "zoom 2", "zoom 4", "zoom 8", "zoomed frame"))
+    print("%-6s%-8s%7s%11s%10s%9s%9s%9s%9s%9s   %s" % ("dpr", "page", "hits", "relayout", "drawBase", "bend", "leaf",
+                                                    "zoom 2", "zoom 4", "zoom 8", "zoomed frame"))
+    differ = False
     with launched() as browser:
         for dpr in args.dpr or [1, 2]:
             for label, recipe in (("bench", None), ("tissue", RECIPE)):
-                r = run(browser, path, dpr, args.reps, recipe)
-                print("%-6d%-8s%7d%9.0f ms%7.0f ms%6.0f ms%6.0f ms%6.0f ms   %s" % (dpr, label, r["hits"], r["relayout"], r["drawBase"],
-                      r["zoom"][2], r["zoom"][4], r["zoom"][8], "vector" if r["vector"] else "bitmap"))
+                check = (shots(repo, dpr), args.save) if recipe and (args.save or args.same) else None
+                r = run(browser, path, dpr, args.reps, recipe, check)
+                print("%-6d%-8s%7d%9.0f ms%7.0f ms%6.0f ms%6.0f ms%6.0f ms%6.0f ms%6.0f ms   %s" % (dpr, label, r["hits"], r["relayout"],
+                      r["drawBase"], r["bend"], r["leaf"], r["zoom"][2], r["zoom"][4], r["zoom"][8], "vector" if r["vector"] else "bitmap"))
+                for s, d in sorted((r["same"] or {}).items()):
+                    differ = differ or not d["same"]
+                    print("      zoom %d: %s" % (s, "same" if d["same"] else "%d pixels differ of %d, worst channel step %d"
+                                                  % (d["pixels"], d["size"][0] * d["size"][1], d["worst"])))
+    if differ:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
