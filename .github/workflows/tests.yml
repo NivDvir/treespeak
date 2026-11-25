@@ -1,0 +1,68 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # test_embed compares the page against a local `main` branch
+      - name: Make a local main branch
+        run: git show-ref --verify --quiet refs/heads/main || git branch main origin/main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lab dependencies and Chromium
+        run: |
+          python -m pip install -q -r lab/requirements.txt
+          sudo mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
+          sudo chown "$USER" "$PLAYWRIGHT_BROWSERS_PATH"
+          python -m playwright install --with-deps chromium
+          # the tests and the lab expect the binary at /opt/pw-browsers/chromium
+          ln -sf "$(ls -d "$PLAYWRIGHT_BROWSERS_PATH"/chromium-*/chrome-linux*/chrome | head -1)" "$PLAYWRIGHT_BROWSERS_PATH/chromium"
+          "$PLAYWRIGHT_BROWSERS_PATH/chromium" --version
+
+      # Ubuntu 24.04 blocks the unprivileged user namespaces Chrome's sandbox needs, and the
+      # export only passes --no-sandbox to root, so a bare --screenshot crashes (2026-11-25)
+      - name: Let Chrome's sandbox start
+        run: |
+          cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - name: Bootstrap the mcp venv
+        run: |
+          python -m venv ~/.treespeak/venv
+          ~/.treespeak/venv/bin/pip install -q -r plugin/server/requirements.txt
+
+      - name: Run the full suite
+        run: python -m pytest -q -rs --junitxml=report.xml
+
+      # a skipped test reports green, so a missing dependency would hide; none may skip here
+      - name: Fail on any skipped test
+        if: always()
+        run: |
+          python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse("report.xml").getroot()
+          suite = root if root.tag == "testsuite" else root.find("testsuite")
+          total, skipped = int(suite.get("tests")), int(suite.get("skipped"))
+          print("%d tests, %d skipped" % (total, skipped))
+          for case in suite.iter("testcase"):
+              s = case.find("skipped")
+              if s is not None:
+                  print("SKIPPED %s::%s: %s" % (case.get("classname"), case.get("name"), s.get("message")))
+          sys.exit(1 if skipped else 0)
+          PY
