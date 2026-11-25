@@ -92,17 +92,20 @@ def screenshot(url, out, width=1600, height=1000, scale=2, budget=BUDGET_MS):
     try:
         os.remove(out)
     except OSError: pass
-    with tempfile.TemporaryDirectory() as profile:
-        try: done = subprocess.run([browser, "--headless=new", "--screenshot=" + out, "--window-size=%d,%d" % (width, height),
-                               "--force-device-scale-factor=%g" % scale, "--hide-scrollbars",
-                               "--default-background-color=00000000", "--no-first-run", "--disable-gpu",
-                               "--user-data-dir=" + profile, "--virtual-time-budget=%d" % budget]
-                              + (["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []) + [url],
-                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
-        except subprocess.TimeoutExpired: return "the browser did not finish within 120 s"
-    if not os.path.isfile(out):
-        return "the browser wrote no screenshot: " + (done.stderr.decode("utf-8", "replace").strip().splitlines() or ["exit %d" % done.returncode])[-1]
-    return None
+    root = hasattr(os, "geteuid") and os.geteuid() == 0
+    tries = [["--no-sandbox"]] if root else [[], ["--no-sandbox"]] if platform.system() == "Linux" else [[]]
+    # Ubuntu 24.04 forbids the user namespaces Chrome's sandbox needs and the browser dies before
+    # drawing, so on Linux a sandboxed try that writes nothing is retried once without it (2026-11-25)
+    for flags in tries:
+        with tempfile.TemporaryDirectory() as profile:
+            try: done = subprocess.run([browser, "--headless=new", "--screenshot=" + out, "--window-size=%d,%d" % (width, height),
+                                   "--force-device-scale-factor=%g" % scale, "--hide-scrollbars",
+                                   "--default-background-color=00000000", "--no-first-run", "--disable-gpu",
+                                   "--user-data-dir=" + profile, "--virtual-time-budget=%d" % budget] + flags + [url],
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            except subprocess.TimeoutExpired: return "the browser did not finish within 120 s"
+        if os.path.isfile(out): return None
+    return "the browser wrote no screenshot: " + (done.stderr.decode("utf-8", "replace").strip().splitlines() or ["exit %d" % done.returncode])[-1]
 def export_png(data, out, width=1600, height=1000, scale=2, theme=None, focus=None):
     """Write the drawing of a snapshot to out through a headless Chrome; None, or the reason it failed."""
     if not find_browser(): return NO_BROWSER
