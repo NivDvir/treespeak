@@ -35,6 +35,13 @@ jobs:
           ln -sf "$(ls -d "$PLAYWRIGHT_BROWSERS_PATH"/chromium-*/chrome-linux*/chrome | head -1)" "$PLAYWRIGHT_BROWSERS_PATH/chromium"
           "$PLAYWRIGHT_BROWSERS_PATH/chromium" --version
 
+      # Ubuntu 24.04 blocks the unprivileged user namespaces Chrome's sandbox needs, and the
+      # export only passes --no-sandbox to root, so a bare --screenshot crashes (2026-11-25)
+      - name: Let Chrome's sandbox start
+        run: |
+          cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
       - name: Bootstrap the mcp venv
         run: |
           python -m venv ~/.treespeak/venv
