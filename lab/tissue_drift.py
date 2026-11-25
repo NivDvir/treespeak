@@ -54,7 +54,7 @@ def days(repo, ref, last):
     out = git(repo, "log", "--first-parent", "--format=%H %ct", ref).decode().split()
     ends = collections.OrderedDict()
     for sha, ts in zip(out[::2], out[1::2]):
-        day = datetime.datetime.utcfromtimestamp(int(ts)).date()
+        day = datetime.datetime.fromtimestamp(int(ts), datetime.timezone.utc).date()
         ends.setdefault(day, sha)   # newest first, so the first commit seen is the day's last
     pairs = list(ends.items())[:last + 1]
     return [(pairs[i + 1][1], d, sha) for i, (d, sha) in enumerate(pairs[:-1])][::-1]
@@ -147,9 +147,10 @@ def measure(repo, ref, last):
             d0, d1 = data[a0[p][0]], data[a1[p][0]]
             n0, n1 = d0.count(b"\n"), d1.count(b"\n")
             v0, v1 = veins(outline(d0, a0[p][1]), n0), veins(outline(d1, a1[p][1]), n1)
-            if v0 == v1:
+            k = kept(v0, v1)
+            if k >= 1:
                 continue
-            ks.append(kept(v0, v1))
+            ks.append(k)
             ever.add(p)
             quiet += n0 == n1
         c0, c1 = limb_counts(a0), limb_counts(a1)
@@ -172,6 +173,7 @@ def summary(name, rows, ever):
             "median_share": st.median(r["share"] for r in rows) if rows else 0,
             "max_share": max((r["share"] for r in rows), default=0),
             "median_kept": st.median(keptv) if keptv else None,
+            "visible": tot / max(1, sum(r["edited"] for r in rows)),
             "under_half": sum(r["under_half"] for r in rows) / max(1, tot),
             "same_lines": sum(r["same_lines"] for r in rows) / max(1, tot),
             "median_fibres": st.median(r["fibres"] for r in rows) if rows else 0,
@@ -188,11 +190,11 @@ def main():
     repo = pathlib.Path(args.repo).expanduser().resolve()
     rows, ever = measure(repo, args.ref, args.days)
     s = summary(repo.name, rows, ever)
-    print("%-12s %5s %7s %9s %9s %9s %11s %11s %8s %8s" % ("repo", "days", "leaves", "med day", "max day", "kept",
-                                                         "kept<half", "same lines", "fibres", "ever"))
+    print("%-12s %5s %7s %9s %9s %9s %9s %11s %11s %8s %8s" % ("repo", "days", "leaves", "med day", "max day", "visible",
+                                                              "kept", "kept<half", "same lines", "fibres", "ever"))
     pct = lambda v: "-" if v is None else "%.1f%%" % (100 * v)
-    print("%-12s %5d %7d %9s %9s %9s %11s %11s %8s %8s" % (s["repo"], s["days"], s["leaves"], pct(s["median_share"]),
-          pct(s["max_share"]), pct(s["median_kept"]), pct(s["under_half"]), pct(s["same_lines"]),
+    print("%-12s %5d %7d %9s %9s %9s %9s %11s %11s %8s %8s" % (s["repo"], s["days"], s["leaves"], pct(s["median_share"]),
+          pct(s["max_share"]), pct(s["visible"]), pct(s["median_kept"]), pct(s["under_half"]), pct(s["same_lines"]),
           pct(s["median_fibres"]), pct(s["ever"])))
     if args.json:
         pathlib.Path(args.json).write_text(json.dumps({"summary": s, "days": rows}, indent=1), encoding="utf-8")
