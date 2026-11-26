@@ -43,9 +43,11 @@ class Kernel32:
 @pytest.fixture
 def tree_mcp(monkeypatch):
     fastmcp = types.ModuleType("mcp.server.fastmcp")
-    fastmcp.FastMCP = lambda name: type("Stub", (), {"tool": lambda self: (lambda f: f)})()
+    fastmcp.FastMCP = lambda name: type("Stub", (), {"tool": lambda self, **kw: (lambda f: f)})()
+    mcp_types = types.ModuleType("mcp.types")
+    mcp_types.ToolAnnotations = lambda **kw: kw
     for name, module in (("mcp", types.ModuleType("mcp")), ("mcp.server", types.ModuleType("mcp.server")),
-                         ("mcp.server.fastmcp", fastmcp)):
+                         ("mcp.server.fastmcp", fastmcp), ("mcp.types", mcp_types)):
         monkeypatch.setitem(sys.modules, name, module)
     monkeypatch.delitem(sys.modules, "tree_mcp", raising=False)
     yield importlib.import_module("tree_mcp")
