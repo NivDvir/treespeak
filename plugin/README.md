@@ -46,7 +46,8 @@ The plugin gives Claude one skill and six MCP tools:
 
 ## Requirements and troubleshooting
 
-Python 3.7 or newer as `python3`, `python` or `py -3`, and `git`. If the MCP tools do not appear,
+Python 3.10 or newer as `python3`, `python3.10` to `python3.14`, `python` or `py -3` for the MCP tools
+(the `mcp` package needs it; the viewer run by hand needs only 3.7), and `git`. If the MCP tools do not appear,
 read `~/.treespeak/bootstrap.log`; deleting `~/.treespeak/venv` makes the next start rebuild it.
 If `tree_export` reports no browser, install Chrome or Chromium, or set `TREESPEAK_BROWSER` to
 one. Problems and questions: https://github.com/NivDvir/treespeak/issues

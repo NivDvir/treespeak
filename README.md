@@ -73,7 +73,7 @@ claude plugin update treespeak@treespeak-marketplace
 
 ### Windows
 
-Claude Code on Windows runs with Git for Windows, whose bash runs the plugin's launcher. A Python 3.7 or newer must answer as `py`, `python` or `python3`. The PNG export finds Chrome or Edge under Program Files or LocalAppData. The viewer is stopped with TerminateProcess. Windows support is built from the documentation and has not yet been run on a Windows machine.
+Claude Code on Windows runs with Git for Windows, whose bash runs the plugin's launcher. A Python 3.10 or newer must answer as `py`, `python` or `python3` for the MCP tools, since the `mcp` package needs it. The PNG export finds Chrome or Edge under Program Files or LocalAppData. The viewer is stopped with TerminateProcess. Windows support is built from the documentation and has not yet been run on a Windows machine.
 
 ## The tree on every pull request (GitHub Action)
 
