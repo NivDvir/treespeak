@@ -4,14 +4,21 @@
     python3 lab/backdrop/capture.py . --install scene.svg   a repository's live drawing
 """
 
-import argparse, base64, pathlib, re, subprocess, sys
+import argparse, base64, json, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from browser import OUTCOMES, launched, page_file, snapshots
 
 SVG_CTX = (HERE / "svg_ctx.js").read_text(encoding="utf-8")
+# 2026-11-26: the app counts the scene as an escaped string, so quotes count twice; a scene
+# 130,195 characters raw (138,765 escaped) was refused without a word
 MAX = 131072
+WRAP = 256
+
+
+def escaped(svg):
+    return len(json.dumps(svg))
 MIDDLE = None
 
 
@@ -70,10 +77,10 @@ def centered(svg, w, h, stage=(1600, 1000), opacity=0.45):
             '<g opacity="%s">%s</g></svg>' % (sw, sh, opacity, inner))
 
 
-def fit(svg):
+def fit(svg, room=0):
     for n, t in enumerate(TIERS):
         out = reshape(svg, *t)
-        if len(out) <= MAX:
+        if escaped(out) + room <= MAX:
             return out, n
     return out, len(TIERS) - 1
 
@@ -146,16 +153,17 @@ def main():
         svg, canvas = capture(browser, path, args.width, args.height, not args.light)
         (out / (args.repo + ".svg")).write_text(svg, encoding="utf-8")
         (out / (args.repo + ".png")).write_bytes(base64.b64decode(canvas.split(",", 1)[1]))
-        small, tier = fit(svg)
-        if args.center:
-            small = centered(small, args.width, args.height, opacity=args.center)
+        fitted, tier = fit(svg, WRAP if args.center else 0)
+        small = centered(fitted, args.width, args.height, opacity=args.center) if args.center else fitted
         (out / (args.repo + ".fit.svg")).write_text(small, encoding="utf-8")
         if args.install:
             pathlib.Path(args.install).write_text(small, encoding="utf-8")
-        got = compare(browser, small, canvas, args.width, args.height)
-    print("%s: %d chars exact, %d chars fitted (tier %d of %d, limit %d)  differing pixels %d of %d inked (%.2f%%)"
-          % (args.repo, len(svg), len(small), tier, len(TIERS) - 1, MAX, got["diff"], got["ink"],
+        got = compare(browser, fitted, canvas, args.width, args.height)
+    print("%s: %d chars exact, %d chars fitted, %d escaped (tier %d of %d, limit %d)  differing pixels %d of %d inked (%.2f%%)"
+          % (args.repo, len(svg), len(small), escaped(small), tier, len(TIERS) - 1, MAX, got["diff"], got["ink"],
              100 * got["diff"] / max(1, got["ink"])))
+    if escaped(small) > MAX:
+        sys.exit("over the limit even at the last tier: the app will refuse this scene")
 
 
 if __name__ == "__main__":
