@@ -22,14 +22,30 @@ def resolve_repo(repo=None):
         return {"error": "not a git repository: " + os.path.abspath(where)}
     return top.stdout.strip()
 
+def config_stamp(repo):
+    stamp = []
+    for name in (".treespeak.json", ".growing-tree.json"):
+        try:
+            st = os.stat(os.path.join(repo, name))
+            stamp.append((st.st_mtime_ns, st.st_size))
+        except OSError:
+            stamp.append(None)
+    return tuple(stamp)
+
+# the Tree was kept for the server's life, so an edited .treespeak.json, or one tree_init had
+# just written, was ignored until Claude restarted the server (2026-11-26)
 def tree_for(repo, since=None):
     """The cached Tree of a repository measured from since, or {"error": ...} when its configuration is refused."""
-    tree = TREES.get((repo, since))
-    if tree is None:
-        try:
-            tree = TREES[(repo, since)] = Tree(Config.load(repo, since=since))
-        except SystemExit as refused:
-            return {"error": str(refused)}
+    stamp = config_stamp(repo)
+    kept = TREES.get((repo, since))
+    if kept is not None and kept[0] == stamp:
+        return kept[1]
+    try:
+        tree = Tree(Config.load(repo, since=since))
+    except SystemExit as refused:
+        TREES.pop((repo, since), None)
+        return {"error": str(refused)}
+    TREES[(repo, since)] = (stamp, tree)
     return tree
 
 def state_files(repo):
