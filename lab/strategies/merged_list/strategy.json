@@ -1,0 +1,3 @@
+{"title": "Merged list",
+ "hypothesis": "A list that speaks the drawing's language (the branded leaf in each row), a hover that lifts its limb to full strength over the watermark with a tether from row to leaf, and a search that lights its matches, make the list and the drawing one instrument: a file found the familiar way is one more rehearsal of where it sits in the tree.",
+ "recipe": {"wb": {"filetree": true, "rowLeaf": true, "spotlight": true, "tether": true, "search": true}}}
