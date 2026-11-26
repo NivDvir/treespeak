@@ -1,0 +1,25 @@
+name: treespeak
+
+on:
+  pull_request:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: treespeak-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # this repository's growth start is frozen for Gate F′ (PLAN.md), so the drawing keeps its .treespeak.json
+      - uses: ./
+        with:
+          since: config

@@ -1,0 +1,96 @@
+import json, os, subprocess, sys, zlib
+from pathlib import Path
+
+import pytest
+
+ACTION = Path(__file__).resolve().parents[1] / "action"
+sys.path.insert(0, str(ACTION))
+import treespeak_action as ta
+
+CHROMIUM = "/opt/pw-browsers/chromium"
+needs_chromium = pytest.mark.skipif(not os.access(CHROMIUM, os.X_OK), reason="no Chromium at " + CHROMIUM)
+
+def blank(w, h):
+    return [bytearray(w * 4) for _ in range(h)]
+
+def test_trim_keeps_the_ink_and_pads_with_transparency(tmp_path):
+    rows = blank(20, 10)
+    rows[3][5 * 4:5 * 4 + 4] = b"\x10\x20\x30\xff"
+    rows[6][12 * 4:12 * 4 + 4] = b"\x40\x50\x60\x80"
+    path = tmp_path / "t.png"
+    ta.write_png(path, 20, 10, rows)
+    ta.trim(path, 2)
+    w, h, out = ta.read_png(path)
+    assert (w, h) == (8 + 4, 4 + 4)
+    assert bytes(out[2][2 * 4:2 * 4 + 4]) == b"\x10\x20\x30\xff"
+    assert bytes(out[5][9 * 4:9 * 4 + 4]) == b"\x40\x50\x60\x80"
+    assert sum(a for r in out for a in r[3::4]) == 0xff + 0x80
+
+def test_read_png_undoes_every_filter(tmp_path):
+    w, h = 3, 5
+    pixels = [bytes((x * 40 + y, y * 30, (x + y) * 20, 200 + x)) for y in range(h) for x in range(w)]
+    lines = [b"".join(pixels[y * w:(y + 1) * w]) for y in range(h)]
+    def filtered(kind, line, prev):
+        out = bytearray()
+        for i, v in enumerate(line):
+            a = line[i - 4] if i >= 4 else 0
+            b = prev[i]
+            c = prev[i - 4] if i >= 4 else 0
+            if kind == 0: pred = 0
+            elif kind == 1: pred = a
+            elif kind == 2: pred = b
+            elif kind == 3: pred = (a + b) >> 1
+            else:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pred = a if pa <= pb and pa <= pc else b if pb <= pc else c
+            out.append((v - pred) & 255)
+        return bytes([kind]) + bytes(out)
+    raw, prev = b"", bytes(w * 4)
+    for y, line in enumerate(lines):
+        raw += filtered(y % 5, line, prev)
+        prev = line
+    def chunk(kind, body):
+        return len(body).to_bytes(4, "big") + kind + body + (zlib.crc32(kind + body) & 0xFFFFFFFF).to_bytes(4, "big")
+    head = w.to_bytes(4, "big") + h.to_bytes(4, "big") + bytes([8, 6, 0, 0, 0])
+    path = tmp_path / "f.png"
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    assert [bytes(r) for r in ta.read_png(path)[2]] == lines
+
+def test_since_follows_the_config_then_the_event(tmp_path):
+    assert ta.choose_since(str(tmp_path), "pull_request", "") == "branch"
+    assert ta.choose_since(str(tmp_path), "push", "") == "tag"
+    assert ta.choose_since(str(tmp_path), "pull_request", "ref:v1") == "ref:v1"
+    assert ta.choose_since(str(tmp_path), "pull_request", "config") is None
+    (tmp_path / ".treespeak.json").write_text(json.dumps({"start": "2026-01-01 00:00"}))
+    assert ta.choose_since(str(tmp_path), "pull_request", "") is None
+
+def test_stats_line_reads_the_facts_summary():
+    fx = {"summary": {"tracked": 1203, "authored_lines": 5000, "authored_lines_at_start": 4800, "changed": 7}}
+    assert ta.stats_line(fx) == "**1,203 files · 5,000 written lines (+200) · 7 changed**"
+    assert ta.stats_line({}) == ""
+
+def test_comment_carries_the_marker_and_both_themes():
+    body = ta.comment_body({"light": "L", "dark": "D"}, "Since x.", "**s**", "R")
+    assert body.startswith(ta.MARKER)
+    assert "L#gh-light-mode-only" in body and "D#gh-dark-mode-only" in body and "(R)" in body
+
+@needs_chromium
+def test_mode_none_draws_both_themes_trimmed(make_repo, tmp_path, monkeypatch):
+    repo = make_repo("sapling")
+    repo.write("src/app.py", "line\n" * 12)
+    repo.write("src/web/index.ts", "line\n" * 30)
+    repo.commit("planted", "2026-09-01 10:00")
+    out = tmp_path / "out"
+    env = dict(os.environ, TS_MODE="none", TS_REPO=str(repo.path), TS_OUT=str(out), TS_WIDTH="640",
+               TS_HEIGHT="400", TS_SCALE="1", TS_PAD="10", GITHUB_EVENT_NAME="push",
+               TREESPEAK_BROWSER=CHROMIUM, GITHUB_OUTPUT=str(tmp_path / "gh_out"))
+    done = subprocess.run([sys.executable, str(ACTION / "treespeak_action.py")], env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    for theme in ("light", "dark"):
+        w, h, rows = ta.read_png(out / ("treespeak-%s.png" % theme))
+        assert w < 640 and h < 400
+        assert not any(rows[0][3::4]) and not any(r[3] for r in rows)
+        assert any(any(r[3::4]) for r in rows)
+    outputs = (tmp_path / "gh_out").read_text()
+    assert "light=" in outputs and "dark=" in outputs

@@ -1,0 +1,90 @@
+name: Treespeak
+description: Draw the repository as a Treespeak tree and show it on the pull request, or publish it for the README.
+author: Niv Dvir
+branding:
+  icon: git-branch
+  color: green
+
+inputs:
+  mode:
+    description: >-
+      auto (comment on a pull request, publish on a push), comment, publish, or none (only draw;
+      the images are left as the run's artifact).
+    default: auto
+  since:
+    description: >-
+      Where growth is measured from: branch (the merge base with the default branch), tag, ref:<rev>,
+      a date, or config (the repository's .treespeak.json). Empty: .treespeak.json when it sets since
+      or start, else branch on a pull request and tag otherwise.
+    default: ""
+  path:
+    description: The repository to draw.
+    default: .
+  width:
+    description: Window width in CSS pixels.
+    default: "1600"
+  height:
+    description: Window height in CSS pixels.
+    default: "1000"
+  scale:
+    description: Pixel ratio.
+    default: "2"
+  padding:
+    description: Transparent margin kept around the tree, in CSS pixels; -1 keeps the whole window.
+    default: "40"
+  images-branch:
+    description: The branch the images are committed to. It holds images only and is created when missing.
+    default: treespeak-images
+  folder:
+    description: With publish, the folder on the images branch; the files are <folder>/light.png and <folder>/dark.png.
+    default: latest
+  artifact:
+    description: Upload the images as a run artifact of this name; empty for none.
+    default: treespeak
+  github-token:
+    description: Token that pushes the images branch and writes the comment.
+    default: ${{ github.token }}
+
+outputs:
+  light:
+    description: Local path of the light PNG.
+    value: ${{ steps.draw.outputs.light }}
+  dark:
+    description: Local path of the dark PNG.
+    value: ${{ steps.draw.outputs.dark }}
+  light-url:
+    description: URL of the published light PNG.
+    value: ${{ steps.draw.outputs.light-url }}
+  dark-url:
+    description: URL of the published dark PNG.
+    value: ${{ steps.draw.outputs.dark-url }}
+  comment-url:
+    description: URL of the pull request comment.
+    value: ${{ steps.draw.outputs.comment-url }}
+
+runs:
+  using: composite
+  steps:
+    - id: draw
+      shell: bash
+      env:
+        TS_MODE: ${{ inputs.mode }}
+        TS_SINCE: ${{ inputs.since }}
+        TS_REPO: ${{ inputs.path }}
+        TS_WIDTH: ${{ inputs.width }}
+        TS_HEIGHT: ${{ inputs.height }}
+        TS_SCALE: ${{ inputs.scale }}
+        TS_PAD: ${{ inputs.padding }}
+        TS_BRANCH: ${{ inputs.images-branch }}
+        TS_FOLDER: ${{ inputs.folder }}
+        TS_TOKEN: ${{ inputs.github-token }}
+        TS_OUT: ${{ runner.temp }}/treespeak
+      run: |
+        PY=$(command -v python3 || command -v python)
+        "$PY" "$GITHUB_ACTION_PATH/action/treespeak_action.py"
+    - if: ${{ always() && inputs.artifact != '' && steps.draw.outputs.light != '' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}/treespeak/*.png
+        if-no-files-found: ignore
