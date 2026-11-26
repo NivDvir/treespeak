@@ -8,8 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LAUNCH = ROOT / "plugin" / "server" / "mcp_launch.sh"
 OLD_NAME = re.compile(r"growing[-_ ]tree|growing_tree|GROWING_TREE", re.I)
 # every mention of the old name left on purpose: the config fallback, the state-dir move in
-# Python and in the launcher, the README's two sentences, the ruling, and the tests of those
-ALLOWED = {"plugin/server/treespeak.py": 4, "plugin/server/mcp_launch.sh": 3, "README.md": 2, "CLAUDE.md": 1,
+# Python and in the launcher, the MCP server's config stamp, the README's two sentences, the ruling,
+# and the tests of those
+ALLOWED = {"plugin/server/treespeak.py": 4, "plugin/server/mcp_launch.sh": 3, "plugin/server/tree_mcp.py": 1,
+           "README.md": 2, "CLAUDE.md": 1,
            "tests/test_rename.py": 10}
 
 def seeded(make_repo):
