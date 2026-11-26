@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from treespeak import Config, Tree, compact, launcher_path, propose, state_dir, under, write_launcher
 import tree_watch
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
 mcp = FastMCP("treespeak")
@@ -115,7 +116,7 @@ def status_of(repo):
     return external_status(repo) or {"running": False, "pid": None, "port": None, "url": None,
             "generated": None, "tracked": None, "changed": None, "owner": None}
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Start the tree viewer", readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False))
 def tree_start(repo: str | None = None, port: int | None = None, since: str | None = None) -> dict:
     """Start the live viewer for a repository and return its URL; since measures growth from branch, tag, ref:<rev> or a date."""
     repo = resolve_repo(repo)
@@ -154,7 +155,7 @@ def tree_start(repo: str | None = None, port: int | None = None, since: str | No
     forget(pidf, portf)
     return {"error": "the viewer did not answer on port %d" % port, "log": tail(logf)}
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Viewer status", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
 def tree_status(repo: str | None = None) -> dict:
     """Report whether the viewer runs for a repository, and what it last drew."""
     repo = resolve_repo(repo)
@@ -162,7 +163,7 @@ def tree_status(repo: str | None = None) -> dict:
         return repo
     return status_of(repo)
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Stop the tree viewer", readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False))
 def tree_stop(repo: str | None = None) -> dict:
     """Stop the viewer this plugin started for a repository."""
     repo = resolve_repo(repo)
@@ -187,7 +188,7 @@ def tree_stop(repo: str | None = None) -> dict:
     forget(pidf, portf)
     return {"stopped": True}
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Read repository facts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
 def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = False, since: str | None = None,
                   path: str | None = None, limit: int = 20, depth: int = 2) -> dict:
     """Read architecture facts straight from git, without starting a viewer; compact by default: each list cut to limit, directories to depth levels, path narrows to one directory, counts holds the uncut lengths, limit=0 and depth=0 give everything."""
@@ -206,7 +207,7 @@ def tree_snapshot(repo: str | None = None, facts: bool = True, files: bool = Fal
         out["files"] = [f for f in snap["files"] if under(f["p"], scope)]
     return out
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Propose a .treespeak.json", readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False))
 def tree_init(repo: str | None = None, write: bool = False) -> dict:
     """Propose a .treespeak.json for a repository, list its heavy directories, and give the launch.json recipe; writes the file only when asked and never overwrites one."""
     repo = resolve_repo(repo)
@@ -237,7 +238,7 @@ def tree_init(repo: str | None = None, write: bool = False) -> dict:
                  "runtimeArgs": ["--repo", repo, "--port", str(port)], "port": port}]},
             "written": written}
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Export the tree as PNG", readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False))
 def tree_export(repo: str | None = None, path: str | None = None, width: int = 1600, height: int = 1000,
                 scale: int = 2, theme: str | None = None, focus: str | None = None) -> dict:
     """Write the drawing to a PNG file through a headless Chrome on this machine; by default under the repo's state dir."""

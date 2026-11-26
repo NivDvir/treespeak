@@ -1,4 +1,4 @@
-name: Treespeak
+name: Treespeak repository tree
 description: Draw the repository as a Treespeak tree and show it on the pull request, or publish it for the README.
 author: Niv Dvir
 branding:
