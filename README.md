@@ -3,6 +3,16 @@
 > "If the AI can communicate at terabits per second, and you're communicating at bits per second, it's like talking to a tree."
 > — Elon Musk, [Lex Fridman Podcast #438](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/), 2 August 2024; first said at the [World AI Conference, Shanghai](https://www.businessinsider.com/elon-musk-human-computer-communication-sounds-like-whale-speech-ai-2019-8), 29 August 2019.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/flask-dark.png">
+    <img src="docs/images/flask-light.png" width="480" alt="Flask drawn by Treespeak: a blue Python trunk, limbs per directory, each file a leaf in its technology's brand colours, outlined where it changed since June 2025">
+  </picture>
+  <br>
+  <sub><a href="https://github.com/pallets/flask">pallets/flask</a> at <code>49943b5</code> (30 October 2026), growth since 1 June 2025:
+  <code>tree_watch.py --repo flask --since 2025-06-01 --png flask.png</code></sub>
+</p>
+
 This is the tree. Treespeak draws a git repository as a growing plant — directories as branches, files as leaves sized by written lines, hotspots
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list beside the drawing, hover-linked both ways.
@@ -64,6 +74,55 @@ claude plugin update treespeak@treespeak-marketplace
 ### Windows
 
 Claude Code on Windows runs with Git for Windows, whose bash runs the plugin's launcher. A Python 3.7 or newer must answer as `py`, `python` or `python3`. The PNG export finds Chrome or Edge under Program Files or LocalAppData. The viewer is stopped with TerminateProcess. Windows support is built from the documentation and has not yet been run on a Windows machine.
+
+## The tree on every pull request (GitHub Action)
+
+`action.yml` at this repository's root draws the repository in a workflow and puts the tree on the
+pull request as a comment, light and dark, refreshed on every push to the branch. Growth is measured
+from where the branch left the default branch, so the outlines show what the pull request touches.
+
+```yaml
+name: treespeak
+on: pull_request
+permissions:
+  contents: write        # the images are committed to the treespeak-images branch
+  pull-requests: write   # the comment
+jobs:
+  tree:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # growth needs the history
+      - uses: NivDvir/treespeak@main
+```
+
+On a push (say to `main`), the action publishes `latest/light.png` and `latest/dark.png` on the
+`treespeak-images` branch instead, at fixed addresses a README can show:
+
+```markdown
+![tree](https://github.com/<owner>/<repo>/blob/treespeak-images/latest/light.png?raw=true#gh-light-mode-only)
+![tree](https://github.com/<owner>/<repo>/blob/treespeak-images/latest/dark.png?raw=true#gh-dark-mode-only)
+```
+
+The images live on their own branch, which holds nothing else and can be deleted at any time; the
+default branch is never written to. A pull request from a fork gets a read-only token, so there the
+images are only kept as the run's artifact. The runner needs Python 3.7 or newer and Chrome or
+Chromium, both already on GitHub's `ubuntu-latest`.
+
+| Input | Meaning |
+|---|---|
+| `mode` | `auto` (comment on a pull request, publish on a push), `comment`, `publish`, or `none` (only draw, keep the artifact). |
+| `since` | `branch`, `tag`, `ref:<rev>`, a date, or `config`. Empty: `.treespeak.json` when it sets `since` or `start`, else `branch` on a pull request and `tag` otherwise. |
+| `path` | The repository to draw; default `.`. |
+| `width`, `height`, `scale` | As `--width`, `--height`, `--scale`; default `1600`, `1000`, `2`. |
+| `padding` | Transparent margin kept around the tree in CSS pixels; default `40`, `-1` keeps the whole window. |
+| `images-branch` | Where the images are committed; default `treespeak-images`. |
+| `folder` | With `publish`, the folder on that branch; default `latest`. |
+| `artifact` | Name of the run artifact holding the PNGs; default `treespeak`, empty for none. |
+| `github-token` | Default the job's token. |
+
+Outputs: `light`, `dark` (local paths), `light-url`, `dark-url`, `comment-url`.
 
 ## Run the viewer by hand
 
