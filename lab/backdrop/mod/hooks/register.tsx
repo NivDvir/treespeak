@@ -9,7 +9,7 @@ const tick = atom({ plugin: 'treespeak-backdrop', key: 'tick' } as const, 0, { s
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     try {
-      await $.theme.set({ backdrop: { scene: 'treespeak' }, overrideColorScheme: 'dark' })
+      await $.theme.set({ backdrop: { scene: 'treespeak', glass: { blur: 3, tint: '#1b1b1d', opacity: 0.35 } }, overrideColorScheme: 'dark' })
     } catch {
       // older builds take no backdrop scene
     }

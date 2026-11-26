@@ -12,6 +12,7 @@ from browser import OUTCOMES, launched, page_file, snapshots
 
 SVG_CTX = (HERE / "svg_ctx.js").read_text(encoding="utf-8")
 MAX = 131072
+MIDDLE = None
 
 
 NUM = re.compile(r"-?\d+(?:\.\d+)?")
@@ -59,6 +60,16 @@ TIERS = [  # stroke decimals, fill decimals, drop strokes at most this wide
     (1, 1, 0), (1, 1, 0.6), (0, 1, 0.6), (1, 1, 0.8), (0, 1, 0.8), (0, 1, 1.0), (0, 1, 1.2)]
 
 
+def centered(svg, w, h, stage=(1600, 1000), opacity=0.45):
+    """The drawing in the middle of a wider stage, dimmed, so it sits behind the conversation."""
+    sw, sh = stage
+    head = re.match(r"<svg[^>]*>", svg).group(0)
+    inner = svg.replace(head, '<svg x="%d" y="0" width="%d" height="%d" viewBox="0 0 %d %d">'
+                        % ((sw - w) // 2 + int(w / 2 - (MIDDLE or w / 2)), w, sh, w, h), 1)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" preserveAspectRatio="xMidYMid slice">'
+            '<g opacity="%s">%s</g></svg>' % (sw, sh, opacity, inner))
+
+
 def fit(svg):
     for n, t in enumerate(TIERS):
         out = reshape(svg, *t)
@@ -80,6 +91,10 @@ def capture(browser, path, w, h, dark):
     pg.evaluate("() => relayout()")
     svg = pg.evaluate("() => { const c = new SvgCtx(W, H); drawBase(c); return c.svg(); }")
     canvas = pg.evaluate("() => BASE.toDataURL()")
+    global MIDDLE
+    MIDDLE = pg.evaluate("""() => { let a = 1e9, b = -1e9;
+      for (const g of HITS) for (const x of g.t === 'l' ? [g.x] : [g.x1, g.x2]) { a = Math.min(a, x); b = Math.max(b, x); }
+      return (a + b) / 2; }""")
     pg.close()
     if errs:
         raise SystemExit("%s: %s" % (name, errs[0]))
@@ -109,6 +124,8 @@ def main():
     ap.add_argument("--width", type=int, default=1600)
     ap.add_argument("--height", type=int, default=1000)
     ap.add_argument("--light", action="store_true")
+    ap.add_argument("--center", type=float, metavar="OPACITY",
+                    help="place the drawing in the middle of a 1600x1000 stage at this opacity")
     ap.add_argument("--install", help="also write the fitted scene to this file")
     ap.add_argument("--out", default=str(OUTCOMES / "backdrop"))
     args = ap.parse_args()
@@ -130,6 +147,8 @@ def main():
         (out / (args.repo + ".svg")).write_text(svg, encoding="utf-8")
         (out / (args.repo + ".png")).write_bytes(base64.b64decode(canvas.split(",", 1)[1]))
         small, tier = fit(svg)
+        if args.center:
+            small = centered(small, args.width, args.height, opacity=args.center)
         (out / (args.repo + ".fit.svg")).write_text(small, encoding="utf-8")
         if args.install:
             pathlib.Path(args.install).write_text(small, encoding="utf-8")
