@@ -1,6 +1,6 @@
 """One place for the corpus, the static page and the browser the lab tools share."""
 
-import contextlib, json, pathlib, sys
+import contextlib, json, os, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "plugin" / "server"))
@@ -8,7 +8,7 @@ import tree_watch
 
 CORPUS = ROOT / "lab" / "corpus"
 OUTCOMES = ROOT / "lab" / "outcomes"
-CHROMIUM = "/opt/pw-browsers/chromium"
+CHROMIUM = os.environ.get("TREESPEAK_CHROMIUM") or ("/opt/pw-browsers/chromium" if os.path.exists("/opt/pw-browsers/chromium") else None)
 
 
 def snapshots(only=None):
