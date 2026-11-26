@@ -1,0 +1,1 @@
+{ "name": "treespeak-backdrop", "version": "0.1.0", "types": "./types/index.d.ts", "description": "Treespeak's tree drawn as the window backdrop (prototype)" }
