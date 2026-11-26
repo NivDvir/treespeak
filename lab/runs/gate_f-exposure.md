@@ -12,6 +12,11 @@ Growth start for this repository (set on day 0, never changed): 2026-11-27 00:00
 snapshot it reads are byte-identical and the exposure clock holds. Installing either is not a new
 look.
 
+0.8.4 (2026-11-26, Niv's word) changes the snapshot and the page's text, not the drawing: "new
+since start" now means absent from the start tree, so the breadcrumb and the "Since start" card
+agree. The same snapshot drawn by the 0.8.3 and 0.8.4 pages gives byte-identical PNGs; recorded in
+`PLAN.md`, "Exceptions". The exposure clock holds.
+
 Prediction before the sitting (own, of 6 / serilog, of 6):
 
 | date | minutes open | look first, then check? | pointings right | one thing noticed |

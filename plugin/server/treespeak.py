@@ -277,15 +277,17 @@ class Tree:
                  if not self.cfg.skip(p)] if sha else []
         blobs = self.read_blobs(sha, paths)
         ln0 = {p: count_lines(blobs.get(p, b"")[:self.cfg.max_read]) for p in paths}
-        self.base = {"sha": sha, "start_tracked": len(paths), "ln0": ln0, "epoch": epoch,
+        self.base = {"sha": sha, "start_tracked": len(paths), "ln0": ln0, "paths": set(paths), "epoch": epoch,
                      "short": self.run(["rev-parse", "--short", sha]).strip() if sha else None}
         return self.base
 
     def file_entry(self, path, letter, when, subj, ch):
         mt, sz = (0, 0) if letter == "D" else self.file_stat(path)
         ln = 0 if letter == "D" else self.line_count(path, mt, sz)
-        return {"p": path, "s": letter, "t": when, "n": 1, "m": subj, "mt": mt, "ln": ln,
-                "ln0": self.base["ln0"].get(path, 0), "ch": ch, "kind": self.cfg.classify(path)}
+        entry = {"p": path, "s": letter, "t": when, "n": 1, "m": subj, "mt": mt, "ln": ln,
+                 "ln0": self.base["ln0"].get(path, 0), "ch": ch, "kind": self.cfg.classify(path)}
+        if letter != "D" and path not in self.base["paths"]: entry["nw"] = 1
+        return entry
 
     def snapshot(self):
         history, ch_map = self.refresh_log()
@@ -362,7 +364,7 @@ class Tree:
             "fat_dirs": [r for r in by_lines if r["direct_files"] > self.cfg.leaf_cap or r["p"] in fattest],
             "hotspots": [{"p": f["p"], "ch": f["ch"], "ln": f["ln"]} for f in churned[:hot_cut]],
             "grown_since_start": [entry(f) for f in grown],
-            "new_since_start": [entry(f) for f in authored if f["ln0"] == 0 and f["s"] != "D"],
+            "new_since_start": [entry(f) for f in authored if f.get("nw") and f["s"] != "D"],
         }
 
 FACT_LISTS = ("fat_files", "directories", "thin_dirs", "fat_dirs", "hotspots", "grown_since_start", "new_since_start")

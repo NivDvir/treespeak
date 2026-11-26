@@ -53,6 +53,17 @@ with its pixel diff on this repository. Over 5% of this repository's inked pixel
 clock. PR 4 changed how growth is measured; it merged before exposure began, so 0.8.0 is the
 baseline and nothing of it restarts the clock.
 
+- 2026-11-26, 0.8.4, Niv's word (in the second Claude Desktop test session): "new since start"
+  means absent from the start tree, not zero lines at start. Before, binary and empty files that
+  existed at start counted as new (113 on this repository), and the line under the breadcrumb
+  ("221 files · +115 files") disagreed with the "Since start" card ("added 0 · 219 files, was
+  219"). A file entry now carries `nw` when it is absent from the start tree; `new_since_start`,
+  the breadcrumb's "+N files", the card's "added" and branch tips read it, and the breadcrumb and
+  the card's "tree" count the non-deleted files. This repository's snapshot changes (the `nw`
+  field; `new_since_start` 113 to 3). Pixel diff on this repository, same snapshot drawn by the
+  0.8.3 and 0.8.4 pages at 1600x1000, ratios 1 and 2: byte-identical PNGs, 0 pixels;
+  `lab/pixeldiff.py`: every canvas identical. The clock does not restart.
+
 **The lab keeps working**, on other repositories. Tissue, Merge and any workbench setting that
 is not the default stay off this repository's drawing until the sitting, because seeing this
 repository drawn another way is exposure to a different drawing.
