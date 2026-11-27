@@ -63,6 +63,19 @@ baseline and nothing of it restarts the clock.
   field; `new_since_start` 113 to 3). Pixel diff on this repository, same snapshot drawn by the
   0.8.3 and 0.8.4 pages at 1600x1000, ratios 1 and 2: byte-identical PNGs, 0 pixels;
   `lab/pixeldiff.py`: every canvas identical. The clock does not restart.
+- 2026-11-27, Niv's word: exposure day 1 is postponed before it began. Niv works inside Claude
+  Desktop and rarely opens the viewer, so the daily exposure is to come from a chat backdrop
+  drawn per project from the product's own `drawBase` (`lab/backdrop/`). It enters this
+  repository only when it differs from the product canvas by at most 2.0% of inked pixels
+  (alpha and colour), drops no path, and Niv rules it in; over 5% it is abandoned and the viewer
+  stays the exposure. That day is the new day 0: the growth start is set then, once, and the
+  earliest sitting is three weeks after the new day 1. `serilog` never gets a backdrop before
+  the sitting. No pixel of the product changes.
+  Ruled in the same day, Niv's word: the packed backdrop measured 0.81% (alpha or colour) on
+  this repository, no path dropped, and drew in the app. Day 0 is 2026-11-27, day 1 is
+  2026-11-28, the growth start is 2026-11-28 00:00, the earliest sitting is 2026-12-19. In "Every
+  working day" below, the backdrop behind a full-size Code session stands for "the viewer" in
+  step 1 and 3; step 2 looks at the backdrop first and checks by hovering in the viewer.
 
 **The lab keeps working**, on other repositories. Tissue, Merge and any workbench setting that
 is not the default stay off this repository's drawing until the sitting, because seeing this

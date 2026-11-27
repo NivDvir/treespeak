@@ -4,12 +4,11 @@ class SvgCtx {
     this.height = height;
     this._state = this._initialState();
     this._stack = [];
-    this._body = [];
-    this._defs = [];
+    this._items = [];
+    this._clips = {};
     this._clipStack = [];
     this._path = null;
     this._clipId = 0;
-    this._lastFill = null; // for merging consecutive fills
   }
 
   _initialState() {
@@ -28,7 +27,6 @@ class SvgCtx {
     };
   }
 
-  // ----- matrix helpers -----
   static _mMult(m, n) {
     return [
       m[0]*n[0] + m[2]*n[1],
@@ -42,17 +40,16 @@ class SvgCtx {
   static _mTransform(m, x, y) {
     return [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]];
   }
-  static _mDet(m) { return m[0]*m[3] - m[1]*m[2]; }
-  static _mSqrtAbsDet(m) { return Math.sqrt(Math.abs(SvgCtx._mDet(m))); }
-  static _mRotateDeg(m) {
-    // extract rotation in degrees from matrix (assuming no skew)
-    return Math.atan2(m[1], m[0]) * 180 / Math.PI;
+  static _mInvert(m) {
+    const det = m[0]*m[3] - m[1]*m[2];
+    return [m[3]/det, -m[1]/det, -m[2]/det, m[0]/det,
+            (m[2]*m[5] - m[3]*m[4])/det, (m[1]*m[4] - m[0]*m[5])/det];
+  }
+  static _linearIdentity(m) {
+    return Math.abs(m[0] - 1) < 1e-9 && Math.abs(m[1]) < 1e-9 && Math.abs(m[2]) < 1e-9 && Math.abs(m[3] - 1) < 1e-9;
   }
 
-  // ----- color parsing -----
   static _parseColor(str) {
-    // returns {color: 'rgb(...)', opacity: 1} or {color: '#...', opacity: 1}
-    // handles rgba, hsla, rgb, hsl, hex, named
     SvgCtx._cc = SvgCtx._cc || new Map();
     if (SvgCtx._cc.has(str)) return SvgCtx._cc.get(str);
     const r = SvgCtx._parseColor0(str);
@@ -61,31 +58,18 @@ class SvgCtx {
   }
   static _parseColor0(str) {
     const ctx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
-    if (ctx) {
-      ctx.fillStyle = str;
-      const computed = ctx.fillStyle;
-      if (computed.startsWith('rgba') || computed.startsWith('hsla')) {
-        const m = computed.match(/\(([^)]+)\)/)[1].split(',');
-        const alpha = parseFloat(m.pop());
-        return {color: `${computed.split('(')[0]}(${m.join(',')})`, opacity: alpha};
-      }
-      return {color: computed, opacity: 1};
-    }
-    // Node fallback: simple parsing for common formats
-    if (str.startsWith('rgba(') || str.startsWith('hsla(')) {
-      const m = str.match(/\(([^)]+)\)/)[1].split(',');
+    const s = ctx ? (ctx.fillStyle = str, ctx.fillStyle) : str;
+    if (s.startsWith('rgba') || s.startsWith('hsla')) {
+      const m = s.match(/\(([^)]+)\)/)[1].split(',');
       const alpha = parseFloat(m.pop());
-      return {color: `${str.split('(')[0]}(${m.join(',')})`, opacity: alpha};
+      return {color: `${s.split('(')[0].replace('a', '')}(${m.map(v => v.trim()).join(',')})`, opacity: alpha};
     }
-    return {color: str, opacity: 1};
+    return {color: s, opacity: 1};
   }
 
-  // ----- font parsing -----
   static _parseFont(font) {
-    // returns {size: px, family: string, weight: string, style: string}
-    // very simplified: expects "size family" or "weight style size family"
     const parts = font.split(' ');
-    let i = 0, weight = 'normal', style = 'normal', size = 10, family = 'sans-serif';
+    let i = 0, weight = 'normal', style = 'normal', size = 10;
     while (i < parts.length) {
       const p = parts[i];
       if (p.endsWith('px')) { size = parseFloat(p); i++; break; }
@@ -93,48 +77,56 @@ class SvgCtx {
       if (['italic','oblique'].includes(p)) { style = p; i++; continue; }
       break;
     }
-    family = parts.slice(i).join(' ');
-    return {size, family, weight, style};
+    return {size, family: parts.slice(i).join(' '), weight, style};
   }
 
-  // ----- number formatting -----
-  static _fmt(n) {
-    const s = Number(n.toFixed(1)).toString();
-    return s.endsWith('.0') ? s.slice(0, -2) : s;
+  static _num(n, dec) {
+    const s = Number(n.toFixed(dec)).toString();
+    return s === '-0' ? '0' : s;
+  }
+  static _fmt(n) { return SvgCtx._num(n, 1); }
+  static _op(n) { return SvgCtx._num(n, 3); }
+  // 2026-11-27: a stroke under a rotation rasterises heavier than the same stroke baked into device
+  // coordinates (an 8px line of width 1: 2198 against 1700 alpha), so a rotated draw keeps its transform
+  static _matrix(m) {
+    if (SvgCtx._linearIdentity(m)) return null;
+    const n = SvgCtx._num;
+    if (Math.abs(m[0] - m[3]) < 1e-9 && Math.abs(m[1] + m[2]) < 1e-9 && Math.abs(m[0]*m[0] + m[1]*m[1] - 1) < 1e-9) {
+      const move = Math.abs(m[4]) < 5e-3 && Math.abs(m[5]) < 5e-3 ? '' : `translate(${n(m[4], 2)} ${n(m[5], 2)})`;
+      return move + `rotate(${n(Math.atan2(m[1], m[0]) * 180 / Math.PI, 2)})`;
+    }
+    return 'matrix(' + m.slice(0, 4).map(v => n(v, 5)).concat(m.slice(4).map(v => n(v, 2))).join(' ') + ')';
   }
 
-  // ----- path builder -----
-  _beginPath() {
-    this._path = {cmds: [], start: null, current: null};
-  }
+  // the path is kept in device space; it is written out in the space of the transform current when it is painted
+  _beginPath() { this._path = {cmds: [], start: null, current: null}; }
+  _dev(x, y) { return SvgCtx._mTransform(this._state.transform, x, y); }
   _moveTo(x, y) {
-    const [tx, ty] = SvgCtx._mTransform(this._state.transform, x, y);
-    this._path.cmds.push(`M${SvgCtx._fmt(tx)} ${SvgCtx._fmt(ty)}`);
-    this._path.start = this._path.current = [tx, ty];
+    const p = this._dev(x, y);
+    this._path.cmds.push(['M', p]);
+    this._path.start = this._path.current = p;
   }
   _lineTo(x, y) {
-    const [tx, ty] = SvgCtx._mTransform(this._state.transform, x, y);
-    this._path.cmds.push(`L${SvgCtx._fmt(tx)} ${SvgCtx._fmt(ty)}`);
-    this._path.current = [tx, ty];
+    if (!this._path.current) return this._moveTo(x, y);
+    const p = this._dev(x, y);
+    this._path.cmds.push(['L', p]);
+    this._path.current = p;
   }
   _bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y) {
-    const [tx1, ty1] = SvgCtx._mTransform(this._state.transform, cp1x, cp1y);
-    const [tx2, ty2] = SvgCtx._mTransform(this._state.transform, cp2x, cp2y);
-    const [tx, ty] = SvgCtx._mTransform(this._state.transform, x, y);
-    this._path.cmds.push(`C${SvgCtx._fmt(tx1)} ${SvgCtx._fmt(ty1)} ${SvgCtx._fmt(tx2)} ${SvgCtx._fmt(ty2)} ${SvgCtx._fmt(tx)} ${SvgCtx._fmt(ty)}`);
-    this._path.current = [tx, ty];
+    if (!this._path.current) this._moveTo(cp1x, cp1y);
+    const p = this._dev(x, y);
+    this._path.cmds.push(['C', this._dev(cp1x, cp1y), this._dev(cp2x, cp2y), p]);
+    this._path.current = p;
   }
   _quadraticCurveTo(cpx, cpy, x, y) {
-    const m = this._state.transform;
-    const [qx, qy] = SvgCtx._mTransform(m, cpx, cpy);
-    const [tx, ty] = SvgCtx._mTransform(m, x, y);
-    if (!this._path.current) { this._moveTo(cpx, cpy); }
-    this._path.cmds.push(`Q${SvgCtx._fmt(qx)} ${SvgCtx._fmt(qy)} ${SvgCtx._fmt(tx)} ${SvgCtx._fmt(ty)}`);
-    this._path.current = [tx, ty];
+    if (!this._path.current) this._moveTo(cpx, cpy);
+    const p = this._dev(x, y);
+    this._path.cmds.push(['Q', this._dev(cpx, cpy), p]);
+    this._path.current = p;
   }
   _closePath() {
     if (this._path.current && this._path.start) {
-      this._path.cmds.push('Z');
+      this._path.cmds.push(['Z']);
       this._path.current = this._path.start;
     }
   }
@@ -146,157 +138,83 @@ class SvgCtx {
     this._closePath();
   }
   _roundRect(x, y, w, h, radii) {
-    // radii: number or [tl, tr, br, bl] or [tl, tr, br, bl] each can be number or [x,y]
-    // simplified: assume number for all corners
     const r = typeof radii === 'number' ? radii : (Array.isArray(radii) ? radii[0] : 0);
     if (r <= 0) { this._rect(x, y, w, h); return; }
     const r2 = Math.min(r, w/2, h/2);
     this._moveTo(x + r2, y);
     this._lineTo(x + w - r2, y);
-    this._arcToBezier(x + w - r2, y + r2, x + w, y + r2, r2, r2, 0, false);
+    this._ellipse(x + w - r2, y + r2, r2, r2, 0, -Math.PI/2, 0, false);
     this._lineTo(x + w, y + h - r2);
-    this._arcToBezier(x + w - r2, y + h - r2, x + w - r2, y + h, r2, r2, 0, false);
+    this._ellipse(x + w - r2, y + h - r2, r2, r2, 0, 0, Math.PI/2, false);
     this._lineTo(x + r2, y + h);
-    this._arcToBezier(x + r2, y + h - r2, x, y + h - r2, r2, r2, 0, false);
+    this._ellipse(x + r2, y + h - r2, r2, r2, 0, Math.PI/2, Math.PI, false);
     this._lineTo(x, y + r2);
-    this._arcToBezier(x + r2, y + r2, x + r2, y, r2, r2, 0, false);
+    this._ellipse(x + r2, y + r2, r2, r2, 0, Math.PI, 3*Math.PI/2, false);
     this._closePath();
   }
-  _arcToBezier(cx, cy, x, y, rx, ry, rot, ccw) {
-    // helper for roundRect: quarter circle/ellipse from current point to (x,y) with center (cx,cy)
-    // We'll use a single cubic bezier for 90 deg.
-    const [sx, sy] = this._path.current;
-    // angle from center to start and end
-    const a0 = Math.atan2(sy - cy, sx - cx);
-    const a1 = Math.atan2(y - cy, x - cx);
-    let da = a1 - a0;
-    if (ccw) { while (da > 0) da -= 2*Math.PI; }
-    else { while (da < 0) da += 2*Math.PI; }
-    // split into 90 deg segments
-    const segments = Math.ceil(Math.abs(da) / (Math.PI/2));
-    for (let i = 0; i < segments; i++) {
-      const aStart = a0 + da * i / segments;
-      const aEnd = a0 + da * (i+1) / segments;
-      const cosS = Math.cos(aStart), sinS = Math.sin(aStart);
-      const cosE = Math.cos(aEnd), sinE = Math.sin(aEnd);
-      const k = 4/3 * Math.tan((aEnd - aStart)/4);
-      const cp1x = cx + rx * (cosS - k * sinS);
-      const cp1y = cy + ry * (sinS + k * cosS);
-      const cp2x = cx + rx * (cosE + k * sinE);
-      const cp2y = cy + ry * (sinE - k * cosE);
-      const ex = cx + rx * cosE;
-      const ey = cy + ry * sinE;
-      this._bezierCurveTo(cp1x, cp1y, cp2x, cp2y, ex, ey);
-    }
-  }
-  _arc(x, y, r, a0, a1, ccw) {
-    this._ellipse(x, y, r, r, 0, a0, a1, ccw);
-  }
   _ellipse(x, y, rx, ry, rot, a0, a1, ccw) {
-    // if subpath open, lineTo start point
-    const cosA0 = Math.cos(a0), sinA0 = Math.sin(a0);
-    const startX = x + rx * cosA0;
-    const startY = y + ry * sinA0;
-    if (this._path.current) {
-      const [cx, cy] = this._path.current;
-      if (cx !== startX || cy !== startY) this._lineTo(startX, startY);
-    } else {
-      this._moveTo(startX, startY);
-    }
+    const rc = Math.cos(rot), rs = Math.sin(rot);
+    const at = (cx, cy) => { const dx = cx - x, dy = cy - y; return [x + dx*rc - dy*rs, y + dx*rs + dy*rc]; };
+    const [sx, sy] = at(x + rx * Math.cos(a0), y + ry * Math.sin(a0));
+    const cur = this._path.current, dev = this._dev(sx, sy);
+    if (!cur) this._moveTo(sx, sy);
+    else if (Math.abs(cur[0] - dev[0]) > 1e-6 || Math.abs(cur[1] - dev[1]) > 1e-6) this._lineTo(sx, sy);
     let da = a1 - a0;
-    if (ccw) { while (da > 0) da -= 2*Math.PI; }
+    if (!ccw && da >= 2*Math.PI) da = 2*Math.PI;
+    else if (ccw && da <= -2*Math.PI) da = -2*Math.PI;
+    else if (ccw) { while (da > 0) da -= 2*Math.PI; }
     else { while (da < 0) da += 2*Math.PI; }
-    const segments = Math.ceil(Math.abs(da) / (Math.PI/2));
+    const segments = Math.max(1, Math.ceil(Math.abs(da) / (Math.PI/2) - 1e-9));
     for (let i = 0; i < segments; i++) {
-      const aStart = a0 + da * i / segments;
-      const aEnd = a0 + da * (i+1) / segments;
-      const cosS = Math.cos(aStart), sinS = Math.sin(aStart);
-      const cosE = Math.cos(aEnd), sinE = Math.sin(aEnd);
-      const k = 4/3 * Math.tan((aEnd - aStart)/4);
-      // control points in unrotated ellipse space
-      const cp1x = x + rx * (cosS - k * sinS);
-      const cp1y = y + ry * (sinS + k * cosS);
-      const cp2x = x + rx * (cosE + k * sinE);
-      const cp2y = y + ry * (sinE - k * cosE);
-      const ex = x + rx * cosE;
-      const ey = y + ry * sinE;
-      // rotate control points and end point
-      const rotCos = Math.cos(rot), rotSin = Math.sin(rot);
-      const rotPt = (px, py) => {
-        const dx = px - x, dy = py - y;
-        return [x + dx*rotCos - dy*rotSin, y + dx*rotSin + dy*rotCos];
-      };
-      const [rcp1x, rcp1y] = rotPt(cp1x, cp1y);
-      const [rcp2x, rcp2y] = rotPt(cp2x, cp2y);
-      const [rex, rey] = rotPt(ex, ey);
-      this._bezierCurveTo(rcp1x, rcp1y, rcp2x, rcp2y, rex, rey);
+      const aS = a0 + da * i / segments, aE = a0 + da * (i+1) / segments;
+      const cS = Math.cos(aS), sS = Math.sin(aS), cE = Math.cos(aE), sE = Math.sin(aE);
+      const k = 4/3 * Math.tan((aE - aS)/4);
+      const [p1x, p1y] = at(x + rx * (cS - k * sS), y + ry * (sS + k * cS));
+      const [p2x, p2y] = at(x + rx * (cE + k * sE), y + ry * (sE - k * cE));
+      const [ex, ey] = at(x + rx * cE, y + ry * sE);
+      this._bezierCurveTo(p1x, p1y, p2x, p2y, ex, ey);
     }
   }
-  _arcTo(x1, y1, x2, y2, r) {
-    // simplified: not fully implemented, fallback to lineTo
-    this._lineTo(x1, y1);
+
+  _pathEmpty() { return !this._path || this._path.cmds.length === 0; }
+  _pathString(m) {
+    const inv = m ? SvgCtx._mInvert(this._state.transform) : null, f = SvgCtx._fmt;
+    const pt = p => { const q = inv ? SvgCtx._mTransform(inv, p[0], p[1]) : p; return f(q[0]) + ' ' + f(q[1]); };
+    return this._path.cmds.map(c => c[0] + c.slice(1).map(pt).join(' ')).join(' ');
+  }
+  _put(tag, attrs, extra) {
+    const t = SvgCtx._matrix(this._state.transform);
+    this._items.push(Object.assign({tag, a: attrs, t, clip: this._clipStack.slice()}, extra));
+    return t;
   }
 
-  _pathString() {
-    return this._path.cmds.join(' ');
-  }
-  _pathEmpty() {
-    return !this._path || this._path.cmds.length === 0;
-  }
-
-  // ----- SVG emission -----
   _emitFill(fillRule) {
     if (this._pathEmpty()) return;
-    const {fillStyle, globalAlpha} = this._state;
-    const {color, opacity} = SvgCtx._parseColor(fillStyle);
-    const finalOpacity = opacity * globalAlpha;
-    if (finalOpacity <= 0) return;
-    const d = this._pathString();
+    const {color, opacity} = SvgCtx._parseColor(this._state.fillStyle);
+    const op = opacity * this._state.globalAlpha;
+    if (op <= 0) return;
     const attrs = {fill: color};
-    if (finalOpacity < 1) attrs['fill-opacity'] = SvgCtx._fmt(finalOpacity);
+    if (op < 1) attrs['fill-opacity'] = SvgCtx._op(op);
     if (fillRule === 'evenodd') attrs['fill-rule'] = 'evenodd';
-    attrs.d = d;
-    // clip group
-    const clipAttr = '';
-    const el = `<path ${Object.entries(attrs).map(([k,v])=>`${k}="${v}"`).join(' ')}/>`;
-    // merge with previous fill if same attributes and same clip group
-    const last = this._lastFill;
-    if (last && last.clip === this._clipStack.length &&
-        last.color === color && last.opacity === finalOpacity && last.rule === (fillRule||'nonzero')) {
-      // merge: replace last element's d with concatenated
-      const idx = this._body.length - 1;
-      const oldEl = this._body[idx];
-      const newD = oldEl.replace(/d="[^"]*"/, `d="${oldEl.match(/d="([^"]*)"/)[1]} ${d}"`);
-      this._body[idx] = newD;
-      last.d += ' ' + d;
-    } else {
-      this._body.push(el);
-      this._lastFill = {clip: this._clipStack.length, color, opacity: finalOpacity, rule: fillRule||'nonzero', d};
-    }
+    const t = this._put('path', attrs, {});
+    this._items[this._items.length - 1].d = this._pathString(t);
   }
   _emitStroke() {
     if (this._pathEmpty()) return;
     const {strokeStyle, lineWidth, lineCap, lineJoin, lineDash, globalAlpha} = this._state;
     const {color, opacity} = SvgCtx._parseColor(strokeStyle);
-    const finalOpacity = opacity * globalAlpha;
-    if (finalOpacity <= 0) return;
-    const scale = SvgCtx._mSqrtAbsDet(this._state.transform);
-    const sw = lineWidth * scale;
-    const d = this._pathString();
+    const op = opacity * globalAlpha;
+    if (op <= 0) return;
     const attrs = {fill: 'none', stroke: color};
-    if (finalOpacity < 1) attrs['stroke-opacity'] = SvgCtx._fmt(finalOpacity);
-    attrs['stroke-width'] = SvgCtx._fmt(sw);
+    if (op < 1) attrs['stroke-opacity'] = SvgCtx._op(op);
+    attrs['stroke-width'] = SvgCtx._num(lineWidth, 2);
     if (lineCap !== 'round') attrs['stroke-linecap'] = lineCap;
     if (lineJoin !== 'round') attrs['stroke-linejoin'] = lineJoin;
-    if (lineDash.length) attrs['stroke-dasharray'] = lineDash.map(v => SvgCtx._fmt(v * scale)).join(',');
-    attrs.d = d;
-    const clipAttr = '';
-    const el = `<path ${Object.entries(attrs).map(([k,v])=>`${k}="${v}"`).join(' ')}/>`;
-    this._body.push(el);
-    this._lastFill = null; // break fill merging
+    if (lineDash.length) attrs['stroke-dasharray'] = lineDash.map(v => SvgCtx._num(v, 2)).join(',');
+    const t = this._put('path', attrs, {});
+    this._items[this._items.length - 1].d = this._pathString(t);
   }
 
-  // ----- public API -----
   save() {
     const copy = JSON.parse(JSON.stringify(this._state));
     copy._clipDepth = this._clipStack.length;
@@ -305,45 +223,33 @@ class SvgCtx {
   restore() {
     if (this._stack.length) {
       this._state = this._stack.pop();
-      // close clip groups if any were opened after the save
-      while (this._clipStack.length > this._state._clipDepth) {
-        this._body.push('</g>');
-        this._clipStack.pop();
-        this._lastFill = null;
-      }
+      this._clipStack.length = Math.min(this._clipStack.length, this._state._clipDepth);
     }
   }
 
-  // transform
   setTransform(a, b, c, d, e, f) {
-    if (typeof a === 'object' && a) { // DOMMatrix-like
-      this._state.transform = [a.a, a.b, a.c, a.d, a.e, a.f];
-    } else {
-      this._state.transform = [a, b, c, d, e, f];
-    }
+    if (typeof a === 'object' && a) this._state.transform = [a.a, a.b, a.c, a.d, a.e, a.f];
+    else this._state.transform = [a, b, c, d, e, f];
   }
-  transform(a, b, c, d, e, f) {
-    this._state.transform = SvgCtx._mMult(this._state.transform, [a, b, c, d, e, f]);
-  }
+  getTransform() { const m = this._state.transform; return new DOMMatrix(m); }
+  transform(a, b, c, d, e, f) { this._state.transform = SvgCtx._mMult(this._state.transform, [a, b, c, d, e, f]); }
   translate(x, y) { this.transform(1, 0, 0, 1, x, y); }
   rotate(angle) { this.transform(Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), 0, 0); }
   scale(x, y) { this.transform(x, 0, 0, y, 0, 0); }
   resetTransform() { this._state.transform = [1,0,0,1,0,0]; }
 
-  // path
   beginPath() { this._beginPath(); }
   closePath() { this._closePath(); }
   moveTo(x, y) { this._moveTo(x, y); }
   lineTo(x, y) { this._lineTo(x, y); }
   quadraticCurveTo(cpx, cpy, x, y) { this._quadraticCurveTo(cpx, cpy, x, y); }
   bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y) { this._bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y); }
-  arc(x, y, r, a0, a1, ccw) { this._arc(x, y, r, a0, a1, ccw); }
+  arc(x, y, r, a0, a1, ccw) { this._ellipse(x, y, r, r, 0, a0, a1, ccw); }
   ellipse(x, y, rx, ry, rot, a0, a1, ccw) { this._ellipse(x, y, rx, ry, rot, a0, a1, ccw); }
-  arcTo(x1, y1, x2, y2, r) { this._arcTo(x1, y1, x2, y2, r); }
+  arcTo(x1, y1, x2, y2, r) { this._lineTo(x1, y1); }
   rect(x, y, w, h) { this._rect(x, y, w, h); }
   roundRect(x, y, w, h, radii) { this._roundRect(x, y, w, h, radii); }
 
-  // painting
   fill(fillRule) { this._emitFill(fillRule); }
   stroke() { this._emitStroke(); }
   fillRect(x, y, w, h) {
@@ -362,64 +268,45 @@ class SvgCtx {
   }
   clearRect(x, y, w, h) {
     if (x <= 0 && y <= 0 && w >= this.width && h >= this.height) {
-      this._body = [];
-      this._defs = [];
+      this._items = [];
+      this._clips = {};
       this._clipStack = [];
-      this._lastFill = null;
     }
   }
   fillText(text, x, y) {
     const {font, textAlign, textBaseline, globalAlpha, fillStyle} = this._state;
     const {color, opacity} = SvgCtx._parseColor(fillStyle);
-    const finalOpacity = opacity * globalAlpha;
-    if (finalOpacity <= 0) return;
+    const op = opacity * globalAlpha;
+    if (op <= 0) return;
     const {size, family, weight, style} = SvgCtx._parseFont(font);
-    const scale = SvgCtx._mSqrtAbsDet(this._state.transform);
-    const fs = size * scale;
-    const [tx, ty] = SvgCtx._mTransform(this._state.transform, x, y);
-    const rot = SvgCtx._mRotateDeg(this._state.transform);
-    // text-anchor
-    let anchor = 'start';
-    if (textAlign === 'center') anchor = 'middle';
-    else if (textAlign === 'end' || textAlign === 'right') anchor = 'end';
-    // dominant-baseline
-    let baseline = 'alphabetic';
-    const map = {middle: 'central', top: 'hanging', bottom: 'text-after-edge', hanging: 'hanging', ideographic: 'ideographic'};
-    if (map[textBaseline]) baseline = map[textBaseline];
-    // escape XML
-    const esc = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
-    let transformAttr = '';
-    if (Math.abs(rot) > 0.01) {
-      transformAttr = ` transform="rotate(${SvgCtx._fmt(rot)} ${SvgCtx._fmt(tx)} ${SvgCtx._fmt(ty)})"`;
-    }
-    const clipAttr = '';
-    const el = `<text x="${SvgCtx._fmt(tx)}" y="${SvgCtx._fmt(ty)}" font-family="${family}" font-size="${SvgCtx._fmt(fs)}" font-weight="${weight}" font-style="${style}" text-anchor="${anchor}" dominant-baseline="${baseline}" fill="${color}" fill-opacity="${SvgCtx._fmt(finalOpacity)}"${clipAttr}${transformAttr}>${esc}</text>`;
-    this._body.push(el);
-    this._lastFill = null;
+    const anchor = textAlign === 'center' ? 'middle' : (textAlign === 'end' || textAlign === 'right') ? 'end' : 'start';
+    const baseline = {middle: 'central', top: 'hanging', bottom: 'text-after-edge', hanging: 'hanging', ideographic: 'ideographic'}[textBaseline] || 'alphabetic';
+    const attrs = {'font-family': family, 'font-size': SvgCtx._num(size, 2) + 'px', 'font-weight': weight, 'font-style': style,
+                   'text-anchor': anchor, 'dominant-baseline': baseline, fill: color};
+    if (op < 1) attrs['fill-opacity'] = SvgCtx._op(op);
+    const t = this._put('text', attrs, {text});
+    const [px, py] = t ? [x, y] : this._dev(x, y);
+    Object.assign(this._items[this._items.length - 1], {x: SvgCtx._fmt(px), y: SvgCtx._fmt(py)});
   }
-  strokeText() {} // ignored
+  strokeText() {}
 
-  // clip
   clip(fillRule) {
     if (this._pathEmpty()) return;
-    const id = `c${++this._clipId}`;
-    const d = this._pathString();
-    this._defs.push(`<clipPath id="${id}"><path d="${d}" fill-rule="${fillRule||'nonzero'}"/></clipPath>`);
+    const id = `c-${++this._clipId}`, t = SvgCtx._matrix(this._state.transform);
+    this._clips[id] = {d: this._pathString(t), t, rule: fillRule === 'evenodd' ? 'evenodd' : 'nonzero'};
     this._clipStack.push(id);
-    this._lastFill = null;
-    this._body.push(`<g clip-path="url(#${id})">`);
   }
 
-  // text measurement
   measureText(text) {
     const {size} = SvgCtx._parseFont(this._state.font);
     return {width: text.length * size * 0.55};
   }
 
-  // unsupported no-ops
   createLinearGradient() { return {addColorStop(){}, _first: '#000'}; }
   createRadialGradient() { return {addColorStop(){}, _first: '#000'}; }
   drawImage() {}
+  setLineDash(v) { this._state.lineDash = Array.from(v || []); }
+  getLineDash() { return this._state.lineDash.slice(); }
   get shadowBlur() { return 0; } set shadowBlur(v) {}
   get globalCompositeOperation() { return 'source-over'; } set globalCompositeOperation(v) {}
   get imageSmoothingEnabled() { return true; } set imageSmoothingEnabled(v) {}
@@ -427,7 +314,6 @@ class SvgCtx {
   isPointInPath() { return false; }
   isPointInStroke() { return false; }
 
-  // properties (plain fields)
   get fillStyle() { return this._state.fillStyle; }
   set fillStyle(v) { this._state.fillStyle = v; }
   get strokeStyle() { return this._state.strokeStyle; }
@@ -440,8 +326,6 @@ class SvgCtx {
   set lineJoin(v) { this._state.lineJoin = v; }
   get globalAlpha() { return this._state.globalAlpha; }
   set globalAlpha(v) { this._state.globalAlpha = v; }
-  get lineDash() { return this._state.lineDash; }
-  set lineDash(v) { this._state.lineDash = v; }
   get font() { return this._state.font; }
   set font(v) { this._state.font = v; }
   get textAlign() { return this._state.textAlign; }
@@ -449,60 +333,29 @@ class SvgCtx {
   get textBaseline() { return this._state.textBaseline; }
   set textBaseline(v) { this._state.textBaseline = v; }
 
-  // serialization
+  // the draw list in paint order: capture.py packs it, svg() writes it out plainly
+  list() { return {width: this.width, height: this.height, items: this._items, clips: this._clips}; }
+
   svg() {
-    // close any open clip groups
-    while (this._clipStack.length) {
-      this._body.push('</g>');
-      this._clipStack.pop();
+    const q = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const at = a => Object.entries(a).map(([k, v]) => ` ${k}="${q(v)}"`).join('');
+    const defs = Object.entries(this._clips).map(([id, c]) =>
+      `<clipPath id="${id}"><path${c.t ? ` transform="${c.t}"` : ''} clip-rule="${c.rule}" d="${c.d}"/></clipPath>`).join('');
+    let open = [], body = '';
+    for (const it of this._items) {
+      let n = 0;
+      while (n < open.length && n < it.clip.length && open[n] === it.clip[n]) n++;
+      while (open.length > n) { body += '</g>'; open.pop(); }
+      for (const id of it.clip.slice(n)) { body += `<g clip-path="url(#${id})">`; open.push(id); }
+      const t = it.t ? ` transform="${it.t}"` : '';
+      body += it.tag === 'text'
+        ? `<text${t} x="${it.x}" y="${it.y}"${at(it.a)}>${q(it.text)}</text>`
+        : `<path${t}${at(it.a)} d="${it.d}"/>`;
     }
-    const defs = this._defs.length ? `<defs>${this._defs.join('')}</defs>` : '';
-    const body = this._body.join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.width} ${this.height}" preserveAspectRatio="xMidYMid slice">${defs}<g stroke="none" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+    body += '</g>'.repeat(open.length);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.width} ${this.height}" preserveAspectRatio="xMidYMid slice">${defs ? `<defs>${defs}</defs>` : ''}<g stroke="none" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
   }
 }
 
-// exports
 if (typeof module !== 'undefined' && module.exports) module.exports = SvgCtx;
 if (typeof window !== 'undefined') window.SvgCtx = SvgCtx;
-
-// Node test
-if (typeof require !== 'undefined' && require.main === module) {
-  const ctx = new SvgCtx(200, 200);
-  // rotated filled ellipse
-  ctx.save();
-  ctx.translate(100, 100);
-  ctx.rotate(Math.PI/6);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 50, 30, 0, 0, 2*Math.PI);
-  ctx.fillStyle = 'rgba(255,0,0,0.8)';
-  ctx.fill();
-  ctx.restore();
-  // stroked quadratic curve with lineCap round
-  ctx.beginPath();
-  ctx.moveTo(20, 180);
-  ctx.quadraticCurveTo(100, 20, 180, 180);
-  ctx.strokeStyle = 'blue';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  // clipped rectangle
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(50, 50, 100, 100);
-  ctx.clip();
-  ctx.fillStyle = 'green';
-  ctx.fillRect(0, 0, 200, 200); // only shows inside clip
-  ctx.restore();
-  // rotated label
-  ctx.save();
-  ctx.translate(100, 50);
-  ctx.rotate(-Math.PI/4);
-  ctx.font = 'bold 16px Arial';
-  ctx.fillStyle = 'black';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('Rotated', 0, 0);
-  ctx.restore();
-  console.log(ctx.svg());
-}

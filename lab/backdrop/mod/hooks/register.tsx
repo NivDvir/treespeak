@@ -16,7 +16,35 @@ async function trace($: { plugin: { root: string }; fs: { write(path: string, te
   } catch {}
 }
 
+const STALE_MS = 30 * 60_000
+const PYTHON = '/opt/homebrew/bin/python3'
+
+type Host = {
+  plugin: { root: string }
+  fs: { stat(path: string): Promise<{ mtimeMs: number }>; write(path: string, text: string): Promise<unknown> }
+  process: {
+    run(argv: readonly string[], init?: { cwd?: string; timeoutMs?: number }): Promise<{ exitCode: number | null; stdout: string; stderr: string }>
+  }
+}
+
+async function refresh($: Host) {
+  try {
+    const scene = `${$.plugin.root}/${SCENE}`
+    const stat = await $.fs.stat(scene)
+    if (Date.now() - stat.mtimeMs < STALE_MS) return
+    const repo = `${$.plugin.root}/../../..`
+    const run = await $.process.run(
+      [PYTHON, `${repo}/lab/backdrop/capture.py`, repo, '--center', '0.9', '--install', scene],
+      { cwd: repo, timeoutMs: 300_000 },
+    )
+    await trace($, `refresh exit ${run.exitCode}: ${run.stdout.trim().split('\n').slice(-1)[0] ?? ''}${run.exitCode ? ' ' + run.stderr.slice(-300) : ''}`)
+  } catch (err) {
+    await trace($, `refresh failed: ${err instanceof Error ? err.message : String(err)}`)
+  }
+}
+
 const tick = atom({ plugin: 'treespeak-backdrop', key: 'tick' } as const, 0, { shape: 'tick-1' })
+const flip = atom({ plugin: 'treespeak-backdrop', key: 'flip' } as const, 0, { shape: 'flip-1' })
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -38,7 +66,20 @@ export const register: Register = on => {
       await trace($, `session.start ${said}`)
     }
     $.clock.every(EVERY_MS, () => update($, tick, n => n + 1))
+    void refresh($)
+    $.clock.every(15_000, async () => {
+      try {
+        if (await $.fs.exists(`${$.plugin.root}/probe`)) await update($, flip, n => n + 1)
+      } catch {}
+    })
 
+    return next(e)
+  })
+
+  on('prompt.submit', async ($, e, next) => {
+    try {
+      if (await $.fs.exists(`${$.plugin.root}/probe`)) await update($, flip, n => n + 1)
+    } catch {}
     return next(e)
   })
 
@@ -48,11 +89,55 @@ export const register: Register = on => {
       await trace($, `ui.render Backdrop asked on ${e.surface}`)
       if (e.surface === 'desktop') $.ui.toast('treespeak-backdrop: the desktop asked for the tree')
     }
-    if (e.surface !== 'desktop' && e.surface !== 'mobile') {
+    if (e.surface !== 'desktop') {
       return next(e)
     }
     await read($, tick)
-    const { Svg } = $.ui.resolve(e)
+    const { Svg, Box } = $.ui.resolve(e)
+    if (await $.fs.exists(`${$.plugin.root}/probe`)) {
+      try {
+        const n = await read($, flip)
+        const v = n % 5
+        if (v === 4) {
+          await trace($, 'probe on, variant V4, the known scene alone')
+          return <Svg source={await $.fs.read(`${$.plugin.root}/${SCENE}`)} alt="The repository as a tree" />
+        }
+        const top = Math.floor(n / 4) % 2 === 0 ? 'probe-b.svg' : 'probe-b2.svg'
+        const [a0, b] = await Promise.all([$.fs.read(`${$.plugin.root}/probe-a.svg`), $.fs.read(`${$.plugin.root}/${top}`)])
+        const a = a0.replace('</svg>', `<text x="800" y="960" font-size="72" text-anchor="middle" fill="#0050c8">V${v}</text></svg>`)
+        await trace($, `probe on, variant V${v}, ${top} over probe-a.svg`)
+        if (v === 0) return <Svg source={a} alt="Probe layer A" />
+        if (v === 1) {
+          return (
+            <Box>
+              <Svg source={a} alt="Probe layer A" />
+              <Box position="absolute" top={0} left={0} right={0} bottom={0}>
+                <Svg source={b} alt="Probe layer B" />
+              </Box>
+            </Box>
+          )
+        }
+        if (v === 2) {
+          return (
+            <Box>
+              <Svg source={a} alt="Probe layer A" />
+              <Svg source={b} alt="Probe layer B" />
+            </Box>
+          )
+        }
+        return (
+          <>
+            <Svg source={a} alt="Probe layer A" />
+            <Box position="absolute" top={0} left={0} right={0} bottom={0}>
+              <Svg source={b} alt="Probe layer B" />
+            </Box>
+          </>
+        )
+      } catch (err) {
+        await trace($, `probe error: ${err instanceof Error ? err.message : String(err)}`)
+        return next(e)
+      }
+    }
     let source: string
     try {
       source = await $.fs.read(`${$.plugin.root}/${SCENE}`)
