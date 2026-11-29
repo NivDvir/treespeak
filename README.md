@@ -1,8 +1,5 @@
 # Treespeak
 
-> "If the AI can communicate at terabits per second, and you're communicating at bits per second, it's like talking to a tree."
-> — Elon Musk, [Lex Fridman Podcast #438](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/), 2 August 2024; first said at the [World AI Conference, Shanghai](https://www.businessinsider.com/elon-musk-human-computer-communication-sounds-like-whale-speech-ai-2019-8), 29 August 2019.
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/flask-dark.png">
@@ -12,6 +9,9 @@
   <sub><a href="https://github.com/pallets/flask">pallets/flask</a> at <code>49943b5</code> (30 October 2026), growth since 1 June 2025:
   <code>tree_watch.py --repo flask --since 2025-06-01 --png flask.png</code></sub>
 </p>
+
+> "If the AI can communicate at terabits per second, and you're communicating at bits per second, it's like talking to a tree."
+> — Elon Musk, [Lex Fridman Podcast #438](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/), 2 August 2024; first said at the [World AI Conference, Shanghai](https://www.businessinsider.com/elon-musk-human-computer-communication-sounds-like-whale-speech-ai-2019-8), 29 August 2019.
 
 This is the tree. Treespeak draws a git repository as a growing plant — directories as branches, files as leaves sized by written lines, hotspots
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
