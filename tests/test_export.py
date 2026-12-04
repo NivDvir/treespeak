@@ -108,3 +108,11 @@ def test_a_browser_without_a_sandbox_is_tried_once_more_without_it(tmp_path, mon
     assert tree_watch.screenshot("http://127.0.0.1:9/", str(out)) is None
     assert out.read_bytes() == b"png"
     assert (tmp_path / "chrome.calls").read_text().splitlines() == ["|", "--no-sandbox|"]
+
+
+def test_a_still_picture_forgets_when_the_files_were_touched():
+    data = {"generated": 5, "files": [{"p": "a.py", "mt": 1796400000, "ln": 3}, {"p": "b.py", "mt": 0, "ln": 1}]}
+    quiet = tree_watch.still(data)
+    assert [f["mt"] for f in quiet["files"]] == [0, 0]
+    assert quiet["generated"] == 5 and quiet["files"][0]["ln"] == 3
+    assert data["files"][0]["mt"] == 1796400000

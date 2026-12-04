@@ -133,10 +133,15 @@ def screenshot(url, out, width=1600, height=1000, scale=2, budget=BUDGET_MS):
             except subprocess.TimeoutExpired: return "the browser did not finish within 120 s"
         if os.path.isfile(out): return None
     return "the browser wrote no screenshot: " + (done.stderr.decode("utf-8", "replace").strip().splitlines() or ["exit %d" % done.returncode])[-1]
+# a fresh checkout stamps every file with the present, and the page haloes a file touched in the
+# last minute, so a still picture forgets when the files were touched (2026-12-05)
+def still(data):
+    """The snapshot with no file's touch time, so a picture taken of it carries no halo."""
+    return dict(data, files=[dict(f, mt=0) for f in data["files"]])
 def export_png(data, out, width=1600, height=1000, scale=2, theme=None, focus=None):
     """Write the drawing of a snapshot to out through a headless Chrome; None, or the reason it failed."""
     if not find_browser(): return NO_BROWSER
-    server = serve(data)
+    server = serve(still(data))
     try:
         return screenshot(page_url("http://127.0.0.1:%d/" % server.server_address[1], theme, focus),
                           out, width, height, scale)
