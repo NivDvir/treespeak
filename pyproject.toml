@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "treespeak"
+version = "0.8.5"
+description = "Treespeak draws a git repository as a growing plant: the live viewer, as a command."
+readme = "README.md"
+requires-python = ">=3.7"
+dependencies = []
+authors = [{ name = "Niv Dvir" }]
+classifiers = ["License :: Other/Proprietary License"]
+
+[project.urls]
+Homepage = "https://github.com/NivDvir/treespeak"
+
+[project.scripts]
+treespeak = "tree_watch:main"
+
+[tool.setuptools]
+package-dir = { "" = "plugin/server" }
+py-modules = ["treespeak", "tree_watch"]
+license-files = ["LICENSE.md"]

@@ -71,6 +71,17 @@ claude plugin marketplace update treespeak-marketplace
 claude plugin update treespeak@treespeak-marketplace
 ```
 
+### Without Claude Code
+
+The viewer is also a plain Python command, with no MCP server and no dependencies beyond `git`. From the git URL, with Python 3.7 or newer (the package is not on PyPI):
+
+```
+uvx --from git+https://github.com/NivDvir/treespeak treespeak --repo <path> --port 8770
+pip install git+https://github.com/NivDvir/treespeak
+```
+
+The command takes the flags of [the viewer run by hand](#run-the-viewer-by-hand). The MCP tools stay in the plugin.
+
 ### Windows
 
 Claude Code on Windows runs with Git for Windows, whose bash runs the plugin's launcher. A Python 3.10 or newer must answer as `py`, `python` or `python3` for the MCP tools, since the `mcp` package needs it. The PNG export finds Chrome or Edge under Program Files or LocalAppData. The viewer is stopped with TerminateProcess. Windows support is built from the documentation and has not yet been run on a Windows machine.
