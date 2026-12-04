@@ -162,11 +162,12 @@ def image_urls(server, repository, ref, names):
     return {t: "%s/%s/blob/%s/%s?raw=true" % (server, repository, ref, n) for t, n in names.items()}
 
 
-def comment_body(urls, since_note, stats, run_url):
+def comment_body(urls, since_note, stats, run_url, shape=""):
     lines = [MARKER, "### Treespeak", "",
              '<img alt="The repository drawn as a tree" src="%s#gh-light-mode-only">' % urls["light"],
              '<img alt="The repository drawn as a tree" src="%s#gh-dark-mode-only">' % urls["dark"], ""]
     if stats: lines.append(stats)
+    if shape: lines += ["", shape, ""]
     lines.append("Directories are branches and files are leaves sized by their lines, each wearing its technology's "
                  "brand. A leaf's outline is its git state: green added, orange modified, blue moved, red deleted. "
                  "Untouched leaves are faded. " + since_note)
@@ -183,6 +184,29 @@ def stats_line(fx):
         parts.append("%s written lines (%+d)" % (format(sm["authored_lines"], ","), grown))
     if isinstance(sm.get("changed"), int): parts.append("%d changed" % sm["changed"])
     return "**" + " · ".join(parts) + "**"
+
+
+def rows(fx, name):
+    got = fx.get(name)
+    return [r for r in got if isinstance(r, dict) and r.get("p")] if isinstance(got, list) else []
+
+
+def shape_lines(fx, top=3):
+    out = []
+    fat = rows(fx, "fat_files")
+    if fat:
+        named = ", ".join("`%s` (%s lines)" % (r["p"], format(r.get("ln", 0), ",")) for r in fat[:top])
+        out.append("- %d file%s over the warn line: %s" % (len(fat), "" if len(fat) == 1 else "s", named))
+    touched = {r["p"] for r in rows(fx, "grown_since_start") + rows(fx, "new_since_start")}
+    hot = [r for r in rows(fx, "hotspots") if r["p"] in touched]
+    if hot:
+        out.append("- Hotspots this change grew: " + ", ".join("`%s`" % r["p"] for r in hot[:top]))
+    fat_dirs = rows(fx, "fat_dirs")
+    if fat_dirs:
+        out.append("- Fat directories: " + ", ".join(
+            "`%s/`" % r["p"] + (" (%s files)" % format(r["files"], ",") if isinstance(r.get("files"), int) else "")
+            for r in fat_dirs[:top]))
+    return "\n".join(out)
 
 
 def upsert_comment(api_url, repository, number, token, body):
@@ -261,7 +285,7 @@ def main():
     if mode == "comment":
         try:
             link = upsert_comment(api_url, repository, pr["number"], env("TS_COMMENT_TOKEN") or token,
-                                  comment_body(urls, note, stats_line(fx), run_url))
+                                  comment_body(urls, note, stats_line(fx), run_url, shape_lines(fx)))
         except urllib.error.HTTPError as e:
             raise SystemExit("the comment failed with HTTP %d (does the job have permissions: pull-requests: write?)"
                              % e.code)

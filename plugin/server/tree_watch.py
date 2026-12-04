@@ -3,8 +3,12 @@ import argparse, json, os, pathlib, platform, shutil, subprocess, sys, tempfile,
 import http.server, urllib.parse
 from treespeak import Config, Tree, propose
 PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tree_watch.html")
-STATE = {"data": None, "hash": None, "version": 0}
+STATE = {"data": None, "hash": None, "version": 0, "taken": None}
 LOCK = threading.Lock()
+SNAPPING = threading.RLock()
+DEMAND = {"last": None}
+IDLE_AFTER = 30
+FRESH_FOR = 2
 TREE = None
 BOOT = "fetch('/data').then(r=>r.json()).then(receive);const es=new EventSource('/events');es.onmessage=e=>receive(JSON.parse(e.data));\nes.onerror=()=>{connlost.hidden=false;cv.classList.add('dim');};"
 BUDGET_MS = 5000
@@ -12,14 +16,31 @@ def static_page(data):
     page = pathlib.Path(PAGE_PATH).read_text(encoding="utf-8")
     if BOOT not in page: raise SystemExit("tree_watch.html no longer carries the boot line static_page replaces")
     return page.replace(BOOT, "const SNAP=" + json.dumps(data, separators=(",", ":")).replace("<", "\\u003c") + ";receive(SNAP);")
+def demand():
+    DEMAND["last"] = time.monotonic()
+def wanted():
+    last = DEMAND["last"]
+    return last is not None and time.monotonic() - last < IDLE_AFTER
+def refresh():
+    with SNAPPING:
+        data = TREE.snapshot(); h = TREE.snap_hash(data)
+        with LOCK:
+            STATE["data"], STATE["taken"] = data, time.monotonic()
+            if h != STATE["hash"]: STATE["hash"], STATE["version"] = h, STATE["version"] + 1
+def fresh():
+    with LOCK: taken = STATE["taken"]
+    if taken is not None and time.monotonic() - taken < FRESH_FOR: return
+    with SNAPPING:
+        with LOCK: taken = STATE["taken"]
+        if taken is not None and time.monotonic() - taken < FRESH_FOR: return
+        refresh()
 def updater():
+    first = True
     while True:
-        try:
-            data = TREE.snapshot(); h = TREE.snap_hash(data)
-            with LOCK:
-                STATE["data"] = data
-                if h != STATE["hash"]: STATE["hash"], STATE["version"] = h, STATE["version"] + 1
-        except Exception: pass
+        if first or wanted():
+            try: refresh()
+            except Exception: pass
+        first = False
         time.sleep(1)
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -27,8 +48,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _send(self, code, ctype, body):
         self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def do_GET(self):
+        demand()
         if urllib.parse.urlsplit(self.path).path == "/": self._send(200, "text/html; charset=utf-8", pathlib.Path(PAGE_PATH).read_text(encoding="utf-8").encode())
         elif self.path == "/data":
+            try: fresh()
+            except Exception: pass
             with LOCK: data = STATE["data"] or {}
             self._send(200, "application/json", json.dumps(data).encode())
         elif self.path == "/events": self._events()
@@ -38,8 +62,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         for k, v in (("Content-Type", "text/event-stream"), ("Cache-Control", "no-cache"), ("Connection", "keep-alive")): self.send_header(k, v)
         self.end_headers()
         last, last_ping = None, time.time()
+        try: fresh()
+        except Exception: pass
         try:
             while True:
+                demand()
                 with LOCK: ver, data = STATE["version"], STATE["data"]
                 if ver != last and data is not None:
                     self.wfile.write(("data: " + json.dumps(data) + "\n\n").encode()); self.wfile.flush(); last, last_ping = ver, time.time()

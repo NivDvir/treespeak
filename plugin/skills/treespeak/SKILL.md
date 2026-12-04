@@ -41,6 +41,13 @@ same numbers the drawing is made of, or write the drawing to a file.
 
 Read facts through `tree_snapshot`. Never scrape the page or the `/data` route.
 
+## Before finishing a coding task
+
+When the task added or grew several files, call `tree_snapshot` with its compact defaults before
+finishing, and report in one or two lines any file the change pushed over the warn line (in
+`fat_files`, and in `new_since_start` or `grown_since_start`) and any directory newly in
+`fat_dirs`. If there is none, say nothing about it.
+
 ## Embedding
 
 The page with `?bare=1` is the canvas alone on a transparent background, to lie under a list

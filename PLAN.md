@@ -19,7 +19,7 @@ tests, and that gate has never been sat.
 | Tissue | lab only, merged 2026-11-24 (PR 6): the code as the plant's own material; not measured for drift or speed |
 | Gates | 0 void and retired; A failed; B unfailable as written; C failed and needs a ruling; D passed in the lab; E resolved as habit and brand; **F′ built and dry-checked, never sat** |
 | tests | with Python playwright and `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`: 174 passed, 10 skipped (the MCP and export tests, which need `~/.treespeak/venv`). A plain `pytest -q` skips 72 and still shows green |
-| CI | none; nothing runs the tests on push |
+| CI | `.github/workflows/tests.yml` runs the tests on push to `main`, on every pull request and by hand (`workflow_dispatch`); `.github/workflows/treespeak.yml` runs this repository's own action (`uses: ./`, `since: config`) on every pull request |
 
 `python3 lab/gate_f.py --dry` ran again today on 0.7.0, before PR 4 merged: twelve answers, VOID by design, as
 predicted. The scramble of this repository moves 86% of its 194 files' substance across a

@@ -94,3 +94,33 @@ def test_mode_none_draws_both_themes_trimmed(make_repo, tmp_path, monkeypatch):
         assert any(any(r[3::4]) for r in rows)
     outputs = (tmp_path / "gh_out").read_text()
     assert "light=" in outputs and "dark=" in outputs
+
+FULL_FACTS = {
+    "summary": {"tracked": 10},
+    "fat_files": [{"p": "a/big.py", "ln": 1203}, {"p": "b.py", "ln": 900}, {"p": "c.py", "ln": 500},
+                  {"p": "d.py", "ln": 450}],
+    "hotspots": [{"p": "a/big.py", "ch": 9, "ln": 1203}, {"p": "cold.py", "ch": 4, "ln": 80}],
+    "grown_since_start": [{"p": "a/big.py", "ln": 1203}],
+    "new_since_start": [],
+    "fat_dirs": [{"p": "a", "files": 30}],
+}
+
+def test_shape_lines_reads_fat_files_touched_hotspots_and_fat_dirs():
+    lines = ta.shape_lines(FULL_FACTS).splitlines()
+    assert lines == ["- 4 files over the warn line: `a/big.py` (1,203 lines), `b.py` (900 lines), `c.py` (500 lines)",
+                     "- Hotspots this change grew: `a/big.py`",
+                     "- Fat directories: `a/` (30 files)"]
+    body = ta.comment_body({"light": "L", "dark": "D"}, "Since x.", "**s**", "R", ta.shape_lines(FULL_FACTS))
+    assert body.index("**s**") < body.index("- 4 files") < body.index("Directories are branches")
+
+def test_shape_lines_is_empty_for_empty_facts():
+    assert ta.shape_lines({}) == ""
+    empty = {"summary": {}, "fat_files": [], "hotspots": [], "grown_since_start": [], "new_since_start": [], "fat_dirs": []}
+    assert ta.shape_lines(empty) == ""
+    assert "\n\n\n" not in ta.comment_body({"light": "L", "dark": "D"}, "Since x.", "**s**", "R", "")
+
+def test_shape_lines_omits_a_bullet_whose_data_is_missing():
+    no_change = {k: v for k, v in FULL_FACTS.items() if k not in ("grown_since_start", "new_since_start")}
+    assert ta.shape_lines(no_change).splitlines() == ta.shape_lines(FULL_FACTS).splitlines()[::2]
+    only_dirs = {"fat_dirs": [{"p": "x"}], "hotspots": "garbage"}
+    assert ta.shape_lines(only_dirs) == "- Fat directories: `x/`"
