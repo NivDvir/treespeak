@@ -57,7 +57,6 @@ const WB_REALMS = [
   {id:'listShift', label:'shift tree past list', kind:'wb', type:'bool', def:true},
   {id:'rowLeaf', label:'leaf in each row', kind:'wb', type:'bool', def:false},
   {id:'spotlight', label:'spotlight on hover', kind:'wb', type:'bool', def:false},
-  {id:'tether', label:'tether row to leaf', kind:'wb', type:'bool', def:false},
   {id:'search', label:'search', kind:'wb', type:'bool', def:false}]},
  {id:'touch', title:'Touch', slot:'top', args:[
   {id:'TAP_REACH', label:'finger reach px', kind:'global', min:0, max:40, step:2, def:12},

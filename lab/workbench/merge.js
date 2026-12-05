@@ -1,7 +1,7 @@
 // The Merge realm: the list and the drawing as one instrument. Every argument is off by default, and off
 // means no element is added and no function body runs past its guard, so the bare bench stays the product.
 const WBM={over:null,q:'',saved:null,cache:{},box:null};
-WBM.on=()=>WB.state.spotlight||WB.state.tether||!!WBM.q;
+WBM.on=()=>WB.state.spotlight||!!WBM.q;
 WBM.wrap=()=>document.querySelector('.cvwrap');
 WBM.mini=function(k){const key=k+'|'+WB.theme();if(WBM.cache[key])return WBM.cache[key];
   const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.setTransform(2,0,0,2,0,0);
@@ -42,12 +42,7 @@ WBM.draw=function(){const wrap=WBM.wrap();if(!wrap)return;
       if(g.t==='l'){x.arc(g.x,g.y,g.r*2.6+2,0,TAU);x.fill();x.beginPath();x.moveTo(g.ax,g.ay);x.lineTo(g.px,g.py);x.lineWidth=4;x.stroke();}
       else{x.moveTo(g.x1,g.y1);if(g.bz)x.quadraticCurveTo(g.bz.cx,g.bz.cy,g.x2,g.y2);else x.lineTo(g.x2,g.y2);x.lineWidth=g.w+8;x.stroke();}}
     x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-in';x.drawImage(cv,0,0);x.globalCompositeOperation='source-over';}
-  if(WB.state.tether&&HOVER&&treelist.mounted){const row=treelist.el.querySelector('.row.hl');
-    if(row){const cr=cv.getBoundingClientRect(),er=treelist.el.getBoundingClientRect(),nr=(row.querySelector('.fig')||row).getBoundingClientRect();
-      if(nr.bottom>er.top&&nr.top<er.bottom){const a=anchorOf(HOVER),x1=nr.right+6-cr.left,y1=(nr.top+nr.bottom)/2-cr.top,x2=a.x-cr.left,y2=a.y-cr.top,k=Math.max(40,Math.abs(x2-x1)*0.45);
-        x.setTransform(DPR,0,0,DPR,0,0);x.strokeStyle=x.fillStyle=CC.accent;x.lineWidth=1.25;x.globalAlpha=0.85;
-        x.beginPath();x.moveTo(x1,y1);x.bezierCurveTo(x1+k,y1,x2-k,y2,x2,y2);x.stroke();
-        x.beginPath();x.arc(x1,y1,2.2,0,TAU);x.fill();x.globalAlpha=1;}}}};
+};
 WBM.search=function(v){WBM.q=String(v||'').trim().toLowerCase();
   if(WBM.q){if(!WBM.saved)WBM.saved=new Set(treelist.expanded);const open=new Set(WBM.saved);
     for(const f of WBM.matches().slice(0,300))for(let d=dirOf(f.p);d;d=dirOf(d))open.add(d);treelist.expanded=open;}
@@ -69,4 +64,3 @@ const WBM_PAINT=paint;
 paint=function(){WBM_PAINT();if(WBM.on()||WBM.over)WBM.draw();};
 const WBM_HOVER=hover;
 hover=function(g,px,py){WBM_HOVER(g,px,py);if(WBM.on())WBM.draw();};
-document.addEventListener('scroll',e=>{if(WB.state.tether&&treelist.mounted&&e.target===treelist.el)WBM.draw();},true);

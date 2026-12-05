@@ -424,14 +424,22 @@ function hiliteOn(ctx){if(!HOVER)return;const rp=FOCUS||'',tp=HOVER.t==='l'?dirO
     ctx.globalAlpha=0.3;ctx.lineWidth=(g.w+6)*VIEW.s;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=Math.min(2.2,g.w*0.5+0.6)*VIEW.s;ctx.stroke();}
   ctx.lineWidth=1.6*VIEW.s;ctx.beginPath();const [hx,hy]=HOVER.t==='l'?[HOVER.x,HOVER.y]:bzPt(HOVER,HOVER.tEnd||1);ctx.arc(hx*VIEW.s+VIEW.x,hy*VIEW.s+VIEW.y,(HOVER.t==='l'?HOVER.r*2.4:5)*VIEW.s,0,TAU);ctx.stroke();}
 function hilite(){hiliteOn(X);}
+function tether(ctx){if(!HOVER||!treelist.el)return;const row=treelist.el.querySelector('.row.hl');if(!row)return;
+  const cr=cv.getBoundingClientRect(),er=treelist.el.getBoundingClientRect(),nr=(row.querySelector('.fig')||row).getBoundingClientRect();if(nr.bottom<=er.top||nr.top>=er.bottom)return;
+  const a=anchorOf(HOVER),x1=nr.right+6-cr.left,y1=(nr.top+nr.bottom)/2-cr.top,x2=a.x-cr.left,y2=a.y-cr.top,k=Math.max(40,Math.abs(x2-x1)*0.45);
+  ctx.strokeStyle=ctx.fillStyle=CC.accent;ctx.lineWidth=1.25;ctx.globalAlpha=0.85;ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(x1+k,y1,x2-k,y2,x2,y2);ctx.stroke();
+  ctx.beginPath();ctx.arc(x1,y1,2.2,0,TAU);ctx.fill();ctx.globalAlpha=1;}
 const VECTOR_ZOOM=1.4,VECTOR_HITS=2500;
 function pkey(r){return [r.width,r.height,DPR,VIEW.x,VIEW.y,VIEW.s,HOVER?HOVER.t+HOVER.p:'',FOCUS||'',treelist.hi?1:0].join();}
 function paint(tick){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,DPR,0,0);X.clearRect(0,0,r.width,r.height);
   if(BASE){X.setTransform(DPR*VIEW.s,0,0,DPR*VIEW.s,DPR*VIEW.x,DPR*VIEW.y);
     if(VIEW.s>VECTOR_ZOOM&&HITS.length<=VECTOR_HITS){DRAW_ZOOM=VIEW.s;drawBase(X);DRAW_ZOOM=1;}else X.drawImage(BASE,0,0,r.width,r.height);
     X.setTransform(DPR,0,0,DPR,0,0);}
-  halos();PKEY=pkey(r);PBASE=BASE;const hi=treelist.hi;if(hi){if(tick===true)return;if(hi.width!==cv.width||hi.height!==cv.height){hi.width=cv.width;hi.height=cv.height;}
-    const hx=hi.getContext('2d');hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,r.width,r.height);hiliteOn(hx);}else hilite();}
+  halos();PKEY=pkey(r);PBASE=BASE;if(treelist.hi){if(tick!==true)paintHi(r);}else hilite();}
+function paintHi(r){const hi=treelist.hi;if(!hi)return;r=r||cv.getBoundingClientRect();if(hi.width!==cv.width||hi.height!==cv.height){hi.width=cv.width;hi.height=cv.height;}
+  const hx=hi.getContext('2d');hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,r.width,r.height);hiliteOn(hx);tether(hx);}
+let HIRAF=0;
+function hiSoon(){if(!HIRAF)HIRAF=requestAnimationFrame(()=>{HIRAF=0;paintHi();});}
 // stagger's factors are scratch for one layout, and reflow already threw them away; a direct
 // relayout did not, so it resumed a relaxation the cap had left unfinished and the same snapshot
 // drew differently every pass (2026-09-14)
@@ -522,7 +530,7 @@ let COARSE=false,TAPFROM=null,TAPOWN=false;
 const sameHit=(a,b)=>!!a&&!!b&&(a.t==='l'?b.t==='l'&&a.f.p===b.f.p:a.p===b.p);
 // touch has no leaving the element: the lift fires pointerleave, and its hover(null) wiped the tap (2026-09-12)
 let TOLD='null|null';
-function hover(g,px,py){if(g===null&&COARSE&&!TAPOWN)return;HOVER=g;const kind=g?(g.t==='l'?'leaf':g.t==='g'?'twig':'branch'):null,told=kind+'|'+(g?g.p:null);if(told!==TOLD){TOLD=told;toHost({event:'hover',path:g?g.p:null,kind});}showTip(g,px,py);paint();treelist.mark(g);}
+function hover(g,px,py){if(g===null&&COARSE&&!TAPOWN)return;HOVER=g;const kind=g?(g.t==='l'?'leaf':g.t==='g'?'twig':'branch'):null,told=kind+'|'+(g?g.p:null);if(told!==TOLD){TOLD=told;toHost({event:'hover',path:g?g.p:null,kind});}showTip(g,px,py);treelist.mark(g);paint();}
 const treelist={el:null,hi:null,mounted:false,expanded:new Set(['']),last:null,
   init(){document.getElementById('treelist-toggle').addEventListener('click',()=>this.toggle(!this.mounted));let on=false;try{on=localStorage.getItem('treespeak.treelist')==='1';}catch(e){}if(on&&!BARE)this.toggle(true);},
   toggle(on){if(on)this.mount();else this.unmount();document.getElementById('treelist-toggle').setAttribute('aria-pressed',String(this.mounted));try{localStorage.setItem('treespeak.treelist',this.mounted?'1':'0');}catch(e){}},
@@ -538,7 +546,7 @@ const treelist={el:null,hi:null,mounted:false,expanded:new Set(['']),last:null,
     for(const f of node.f.slice().sort((a,b)=>a.p<b.p?-1:1)){const authored=f.kind==='authored',fc=(authored?'':' hollow')+(authored&&leafDim(f)?' dim':'')+(this.inside(p)?'':' off');
       out.push('<div class="row f'+fc+'" data-p="'+esc(f.p)+'" data-kind="f" style="--depth:'+(depth+1)+'"><i class="dot" style="background:'+CC[f.s]+'"></i><button class="name">'+esc(baseName(f.p))+'</button><span class="fig">'+(authored?(f.ln||0):'')+'</span></div>');}},
   render(){if(!this.mounted||!TREE)return;const top=this.el.scrollTop,out=[],had=document.activeElement,keep=had&&this.el.contains(had)?{p:had.closest('.row').dataset.p,cls:had.className}:null;
-    this.rows(TREE,0,out);this.el.innerHTML=out.join('');this.el.scrollTop=top;this.last=null;this.applyMarks(HOVER);
+    this.rows(TREE,0,out);this.el.innerHTML=out.join('');this.el.scrollTop=top;this.last=null;this.applyMarks(HOVER);hiSoon();
     if(keep){const b=this.rowEl(keep.p)?.querySelector('.'+keep.cls);if(b)b.focus({preventScroll:true});}},
   rowEl(p){return this.el.querySelector('.row[data-p="'+CSS.escape(p)+'"]');},
   ancestors(g){const dirs=p=>{const a=[];for(let d=p;d;d=dirOf(d))a.push(d);a.push('');return a;};
@@ -556,6 +564,7 @@ const treelist={el:null,hi:null,mounted:false,expanded:new Set(['']),last:null,
   bind(){const el=this.el;
     el.addEventListener('pointerover',e=>{const row=e.target.closest('.row');if(!row||row.dataset.p===this.last)return;this.last=row.dataset.p;this.hoverRow(row.dataset.p);});
     el.addEventListener('pointerleave',()=>{this.last=null;hover(null);});
+    el.addEventListener('scroll',()=>{if(HOVER)hiSoon();},{passive:true});
     el.addEventListener('focusin',e=>{const row=e.target.closest('.row');if(row)this.hoverRow(row.dataset.p);});
     el.addEventListener('click',e=>{const row=e.target.closest('.row');if(!row)return;const p=row.dataset.p;
       if(e.target.closest('button.disc')){if(this.expanded.has(p))this.expanded.delete(p);else this.expanded.add(p);this.render();relayout();return;}

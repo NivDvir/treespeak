@@ -14,7 +14,7 @@ restarting the Gate F′ exposure clock at 0.9.0 once merged and installed.
 | item | state |
 |---|---|
 | product | 0.9.0: tangential curved limbs (`g.bz`), root flare and collar narrowing, living hierarchical bark, bowed polygon brand blades with midribs, marks under veins, opaque matte untouched leaves, curved forward-swept test serrations inside smooth warning/hotspot hulls, horizontal `ox` shift beside `#treelist` and a full-strength `#hi` hover overlay; on top of 0.8.6's halo-free PNG export and 0.8.0's `since` presets and compact `tree_snapshot` |
-| PR 5, Merge | `listShift` (`shift tree past list`, default `true`) and `#hi` hover overlay now in the product (0.9.0); `rowLeaf`, `spotlight`, `tether` and `search` stay in the lab, off by default, not yet measured against a reader |
+| PR 5, Merge | `listShift` (`shift tree past list`, default `true`) and `#hi` hover overlay now in the product (0.9.0), `tether` too (0.9.2); `rowLeaf`, `spotlight` and `search` stay in the lab, off by default, not yet measured against a reader |
 | Tissue | lab only, merged 2026-11-24 (PR 6): the code as the plant's own material; reads `HITS.bent` from 0.9.0 without double-shifting leaves; not measured for drift or speed |
 | Gates | 0 void and retired; A failed; B unfailable as written; C failed and needs a ruling; D passed in the lab; E resolved as habit and brand (re-verified at 0.9.0); **F′ built and dry-checked, clock restarted at 0.9.0** |
 | tests | 248 tests total; `.github/workflows/tests.yml` runs the full suite (`PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` + `~/.treespeak/venv`) and fails on any skipped test; on macOS, Playwright browser suites run via `lab.browser.CHROMIUM` |
@@ -92,6 +92,9 @@ was the first baseline.
 - 2026-12-05, 0.9.1, Niv's word: the 250 ms timer repaints only while a halo is live or something
   changed since the last paint, and `#hi` is redrawn on a change only. `lab/pixeldiff.py` against
   0.9.0: zero differing pixels on all six snapshots; the exposure clock is not restarted.
+- 2026-12-05, 0.9.2, Niv's word: the tether (from the lab's Merge) goes into the product, a thin
+  accent curve on `#hi` from the lit row to the hovered leaf or limb, drawn only while the file list
+  is mounted and the row is in view; the list's scroll repaints it. The canvas itself is untouched.
 
 **The lab keeps working**, on other repositories. Tissue, the four remaining Merge hypotheses and
 any workbench setting that is not the default stay off this repository's drawing until the sitting,

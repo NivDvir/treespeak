@@ -15,7 +15,7 @@
 
 This is the tree. Treespeak draws a git repository as a growing plant — directories as branches, files as leaves sized by written lines, hotspots
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
-architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list over the watermarked canvas, shifting the tree into the open space beside the list and lighting hover at full strength both ways.
+architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list over the watermarked canvas, shifting the tree into the open space beside the list and lighting hover at full strength both ways, with a thin accent curve tying the lit row to its leaf or limb.
 
 A leaf wears its technology's brand: a natural leaf on its stalk, turned at its habit's angle,
 painted in the brand's colours with the brand's mark set into the lamina under the midrib — Angular's

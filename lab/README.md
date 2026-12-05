@@ -55,7 +55,7 @@ toolbar renders itself from it.
 | Growth | right | written only, leaf cap, warn lines, hotspot dashes, stale dimming |
 | Palette | right | theme (system, light, dark) and one colour per token: wood, added, mod, ren, del, flight, frozen, orange, bg, surface, ink, muted, line. The technologies' brand colours live in the page's `BRAND` table, not in tokens |
 | Tissue | right | code as tissue, pigment (state, brand), fibres in the wood, cells at close range |
-| Merge | right | shift tree past list (on by default, matching the product), leaf in each row, spotlight on hover, tether row to leaf, search |
+| Merge | right | shift tree past list (on by default, matching the product), leaf in each row, spotlight on hover, search |
 | Frame | top | fit (right, centre, left), pad, box height vh, panel width %, file tree |
 | Touch | top | finger reach px, tap drift px, tip position |
 
@@ -76,11 +76,10 @@ still the product byte for byte.
 | `shift tree past list` | The product's `LIST_SHIFT` (on by default): translates `ox` into the open space right of `#treelist` when mounted, leaving scale untouched; turning it off restores the unshifted frame fit. |
 | `leaf in each row` | A file row's dot becomes its technology's own leaf, the one the Made-of card draws, faded when the leaf in the drawing is faded and ringed in the git state's colour when it is not frozen; a directory row gets a chip in its limb's wood colour. |
 | `spotlight on hover` | Copies the hovered leaf, twig or curved limb (`g.bz`), and the limbs down to the trunk, at full strength onto `#wbm-over` above the watermark. |
-| `tether row to leaf` | A thin accent curve from the lit row to the leaf or limb it names, on the same overlay. |
 | `search` | A `find` box beside the file-tree button. Typing filters the list to the matching paths, opens their directories (the earlier disclosure state comes back when the box is cleared), drops the canvas to `--wm` and lights the matching leaves at full strength; Enter lights the first match, Escape clears. |
 
-`lab/strategies/merged_list/` records the four together. Known gaps: the tip can sit on the tether's
-far end when a row is hovered, and nothing here has been measured against a reader.
+`lab/strategies/merged_list/` records them together; the tether it also recorded is in the product since 0.9.2, where the tip
+can still sit on the tether's far end when a row is hovered. Nothing here has been measured against a reader.
 
 ## Touch
 

@@ -183,7 +183,7 @@ def test_the_tissue_realm_redraws_the_tree_and_reset_returns_the_product(browser
     assert not errs, errs
     assert on != before and after == before
 
-MERGE = "{wb: {filetree: true, rowLeaf: true, spotlight: true, tether: true, search: true}}"
+MERGE = "{wb: {filetree: true, rowLeaf: true, spotlight: true, search: true}}"
 INKED = "() => { const o = document.getElementById('wbm-over'); if (!o) return -1;" \
         " const d = o.getContext('2d').getImageData(0, 0, o.width, o.height).data; let n = 0;" \
         " for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }"
