@@ -442,7 +442,7 @@ function paint(tick){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,D
     if(VIEW.s>VECTOR_ZOOM&&HITS.length<=VECTOR_HITS){DRAW_ZOOM=VIEW.s;drawBase(X);DRAW_ZOOM=1;}else X.drawImage(BASE,0,0,r.width,r.height);
     X.setTransform(DPR,0,0,DPR,0,0);}
   halos();PKEY=pkey(r);PBASE=BASE;if(treelist.hi){if(tick!==true)paintHi(r);}else hilite();}
-function paintHi(r){const hi=treelist.hi;if(!hi)return;r=r||cv.getBoundingClientRect();if(hi.width!==cv.width||hi.height!==cv.height){hi.width=cv.width;hi.height=cv.height;}
+function paintHi(r){const hi=treelist.hi;if(!hi)return;r=r||cv.getBoundingClientRect();if(hi.width!==cv.width||hi.height!==cv.height){hi.width=cv.width;hi.height=cv.height;}const hs=hi.style,hw=cv.clientWidth+'px',hh=cv.clientHeight+'px';if(hs.width!==hw||hs.height!==hh){hs.left=cv.offsetLeft+cv.clientLeft+'px';hs.top=cv.offsetTop+cv.clientTop+'px';hs.right=hs.bottom='auto';hs.width=hw;hs.height=hh;}
   const hx=hi.getContext('2d');hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,r.width,r.height);hiliteOn(hx);tether(hx);}
 let HIRAF=0;
 function hiSoon(){if(!HIRAF)HIRAF=requestAnimationFrame(()=>{HIRAF=0;paintHi();});}

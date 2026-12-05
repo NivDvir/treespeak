@@ -73,7 +73,7 @@ def test_the_default_canvas_is_the_one_main_draws(browser, tmp_path):  # noqa: F
     if tree_watch.BOOT not in before: pytest.skip("main's page carries another boot line")
     here = json.loads((ROOT / "plugin/.claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
     # 2026-12-05: 0.9.3 blends each limb's base into its parent on Niv's word; the guard is back the moment main carries it
-    if here == "0.9.3" and shipped != here: return
+    if here == "0.9.4" and shipped != here: return
     old = tmp_path / "main.html"
     old.write_text(before.replace(tree_watch.BOOT, "const SNAP=" + json.dumps(SNAP, separators=(",", ":")).replace("<", "\\u003c")
                                   + ";receive(SNAP);"), encoding="utf-8")
@@ -243,3 +243,24 @@ def test_the_tab_reads_treespeak_before_data_and_the_trunk_after(browser, tmp_pa
         titles.append(pg.title())
         ctx.close()
     assert titles == ["Treespeak", SNAP["name"] + " · Treespeak"]
+
+def test_the_highlight_layer_sits_on_the_canvas_box_on_a_2x_screen(browser, tmp_path):  # noqa: F811
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="dark", device_scale_factor=2)
+    pg = ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(page_at(tmp_path).as_uri())
+    pg.wait_for_function("() => document.documentElement.dataset.ready === '1'")
+    pg.evaluate("() => { halos = () => {}; treelist.toggle(true); }")
+    pg.wait_for_function("() => !!document.getElementById('hi')")
+    at = pg.evaluate("""() => { const r = [...document.querySelectorAll('#treelist .row.f')]
+      .map(e => e.getBoundingClientRect()).find(q => q.height > 0 && q.top >= 0 && q.bottom <= innerHeight);
+      return [r.left + 40, r.top + r.height / 2]; }""")
+    pg.mouse.move(*at)
+    pg.wait_for_function("() => HOVER !== null")
+    pg.wait_for_timeout(300)
+    boxes = pg.evaluate("""() => { const c = cv.getBoundingClientRect(), h = document.getElementById('hi').getBoundingClientRect();
+      return [[c.left + cv.clientLeft, c.top + cv.clientTop, cv.clientWidth, cv.clientHeight], [h.left, h.top, h.width, h.height]]; }""")
+    ctx.close()
+    assert not errs, errs
+    assert all(abs(a - b) <= 1 for a, b in zip(*boxes)), boxes

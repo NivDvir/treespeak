@@ -105,6 +105,11 @@ was the first baseline.
   `lab/stability.py` row for row as before. `lab/gate_e.py --habits` passes; `--roles` as before
   (the 16 px lens needle header still 0.15); `lab/ladder.py --bark` unchanged. The default canvas
   changes, so the exposure clock restarts when this release is installed.
+- 2026-12-06, 0.9.4: the highlight layer `#hi` was laid out at its bitmap size, so on a 2x screen
+  the hover ring and the tether were drawn at double scale and off their place since 0.9.0; it is
+  now sized to the canvas's box. `lab/pixeldiff.py` against 0.9.3: zero differing pixels on all six
+  snapshots at dpr 1, 2 and 3; the default canvas is untouched, so the exposure clock is not
+  restarted by this release.
 
 **The lab keeps working**, on other repositories. Tissue, the four remaining Merge hypotheses and
 any workbench setting that is not the default stay off this repository's drawing until the sitting,
