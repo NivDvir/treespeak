@@ -95,6 +95,16 @@ was the first baseline.
 - 2026-12-05, 0.9.2, Niv's word: the tether (from the lab's Merge) goes into the product, a thin
   accent curve on `#hi` from the lit row to the hovered leaf or limb, drawn only while the file list
   is mounted and the row is in view; the list's scroll repaints it. The canvas itself is untouched.
+- 2026-12-05, 0.9.3, Niv's word: a limb whose wood differs from its parent's starts in the
+  parent's colour and reaches its own in two steps just past the parent's edge (`baseBand`), filled
+  in the existing per-colour passes. Banded limbs: django 32 of 3281, express 2/69, flask 7/52, gin
+  2/18, react 24/642, requests 8/24. `lab/pixeldiff.py` against 0.9.2 at dpr 1: django 2155,
+  express 211, flask 1567, gin 257, react 1663, requests 1487 differing pixels, all at limb bases.
+  `drawBase` on django, median of 30 runs taken twice: 175.8 and 176.0 ms on 0.9.1, 178.2 and
+  176.7 ms here. Idle main-thread CPU over 30 s: 0.40% here, 0.41 to 0.46% on 0.9.1.
+  `lab/stability.py` row for row as before. `lab/gate_e.py --habits` passes; `--roles` as before
+  (the 16 px lens needle header still 0.15); `lab/ladder.py --bark` unchanged. The default canvas
+  changes, so the exposure clock restarts when this release is installed.
 
 **The lab keeps working**, on other repositories. Tissue, the four remaining Merge hypotheses and
 any workbench setting that is not the default stay off this repository's drawing until the sitting,

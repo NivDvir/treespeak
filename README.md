@@ -31,7 +31,7 @@ leaf's outline (green added, orange modified, blue moved, red deleted), warning 
 follow smooth outer hulls around the blade, and an untouched leaf desaturates into opaque matte
 pigment rather than turning transparent, so growth still reads cleanly without limbs bleeding through
 foliage. A limb's wood is living bark tinted by what the limb is mostly made of and blended with its
-parent's wood, and a "Made of" card draws each technology's leaf beside its share, for the whole tree
+parent's wood, its base starting in the parent's colour and stepping to its own just past the knee, and a "Made of" card draws each technology's leaf beside its share, for the whole tree
 or the focused limb. Within a technology a file's role shapes the blade: a header or a declaration is
 a half leaf, a test wears curved forward-swept serrations across both lens and polygon blades. Each
 technology family also keeps a twig habit (needles for the C family, pairs for the Java family,

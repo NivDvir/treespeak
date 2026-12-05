@@ -398,20 +398,26 @@ function segAt(g,t){const [x,y]=bzPt(g,t),[tx,ty]=bzTan(g,t),w0=g.wb||g.w,w1=g.w
   const v=Math.max(0,(t-0.5)/0.5),sm=v*v*(3-2*v),fl=g.root&&t<0.24?(w0-g.w)*Math.pow(1-t/0.24,2):0;
   const r=((g.w+(w1-g.w)*t)*(1-sm)+we*sm+fl)/2;return[x,y,-ty,tx,r,Math.atan2(ty,tx)];}
 function quadThru(b,x0,y0,xm,ym,x1,y1){b.quadraticCurveTo(2*xm-0.5*(x0+x1),2*ym-0.5*(y0+y1),x1,y1);}
-function segEdges(g){const te=g.tEnd||1,P=[0,0.225,0.45,0.725,1].map(t=>segAt(g,t*te));
+function segEdges(g,t0,t1){const a=t0||0,e=t1==null?g.tEnd||1:t1,P=[0,0.225,0.45,0.725,1].map(t=>segAt(g,a+t*(e-a)));
   return{P,L:P.map(q=>[q[0]+q[2]*q[4],q[1]+q[3]*q[4]]),R:P.map(q=>[q[0]-q[2]*q[4],q[1]-q[3]*q[4]])};}
-function segPath(b,g){const {P,L,R}=segEdges(g),h=Math.PI/2;
+function segPath(b,g,t0,t1,flat0,flat1){const {P,L,R}=segEdges(g,t0,t1),h=Math.PI/2;
   b.moveTo(L[0][0],L[0][1]);quadThru(b,L[0][0],L[0][1],L[1][0],L[1][1],L[2][0],L[2][1]);quadThru(b,L[2][0],L[2][1],L[3][0],L[3][1],L[4][0],L[4][1]);
-  b.arc(P[4][0],P[4][1],P[4][4],P[4][5]+h,P[4][5]-h,true);
+  if(flat1)b.lineTo(R[4][0],R[4][1]);else b.arc(P[4][0],P[4][1],P[4][4],P[4][5]+h,P[4][5]-h,true);
   quadThru(b,R[4][0],R[4][1],R[3][0],R[3][1],R[2][0],R[2][1]);quadThru(b,R[2][0],R[2][1],R[1][0],R[1][1],R[0][0],R[0][1]);
-  b.arc(P[0][0],P[0][1],P[0][4],P[0][5]-h,P[0][5]+h,true);b.closePath();}
+  if(!flat0)b.arc(P[0][0],P[0][1],P[0][4],P[0][5]-h,P[0][5]+h,true);b.closePath();}
+// a limb's base is filled in its parent's pass, so the colour changes a little way out from the knee and the two never stack there (2026-12-05)
+function baseBand(g,par){if(!par||g.t!=='b'||g.w<=2.5||!par.wood||par.wood===g.wood)return null;
+  const te=g.tEnd||1,len=Math.hypot(g.x2-g.x1,g.y2-g.y1)*te;if(!(len>0))return null;const tp=Math.min(0.25*te,(par.we||par.w)/2/len*te),tb=Math.min(0.45*te,tp+Math.max(8,2*g.w)/len*te);
+  return tb-tp>0.01?[tp,tp+(tb-tp)/2,tb]:null;}
 function segSides(b,g){const {L,R}=segEdges(g);
   b.moveTo(L[0][0],L[0][1]);quadThru(b,L[0][0],L[0][1],L[1][0],L[1][1],L[2][0],L[2][1]);quadThru(b,L[2][0],L[2][1],L[3][0],L[3][1],L[4][0],L[4][1]);
   b.moveTo(R[4][0],R[4][1]);quadThru(b,R[4][0],R[4][1],R[3][0],R[3][1],R[2][0],R[2][1]);quadThru(b,R[2][0],R[2][1],R[1][0],R[1][1],R[0][0],R[0][1]);}
-function drawBase(b){b.lineCap='round';b.lineJoin='round';const groups=new Map();
-  for(const g of HITS){if(g.t!=='b'&&g.t!=='g')continue;const w=g.wood||woodOf(g.tech,null),key=w+'|'+((g.hot?1:0.38)*(g.t==='g'?0.7:1));if(!groups.has(key))groups.set(key,[]);groups.get(key).push(g);}
-  for(const [key,segs] of groups){const [wood,alpha]=key.split('|');b.globalAlpha=+alpha;b.fillStyle=wood;b.beginPath();for(const g of segs)segPath(b,g);b.fill();
-    b.strokeStyle=darken(wood,0.72);b.lineWidth=0.6;b.beginPath();for(const g of segs)if(g.w>2.5)segSides(b,g);b.stroke();}
+function drawBase(b){b.lineCap='round';b.lineJoin='round';const groups=new Map(),byK=new Map(),put=(key,s)=>{if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);};
+  for(const g of HITS)if(g.t==='b')byK.set(g.k,g);
+  for(const g of HITS){if(g.t!=='b'&&g.t!=='g')continue;const w=g.wood||woodOf(g.tech,null),al=(g.hot?1:0.38)*(g.t==='g'?0.7:1),bb=baseBand(g,byK.get(g.pk));
+    if(bb){const pw=byK.get(g.pk).wood;put(pw+'|'+al,{g,t0:0,t1:bb[0],flat1:true});put(blend(pw,w,1/3)+'|'+al,{g,t0:bb[0],t1:bb[1],flat0:true,flat1:true});put(blend(pw,w,2/3)+'|'+al,{g,t0:bb[1],t1:bb[2],flat0:true,flat1:true});put(w+'|'+al,{g,t0:bb[2],flat0:true});}else put(w+'|'+al,{g});}
+  for(const [key,segs] of groups){const [wood,alpha]=key.split('|');b.globalAlpha=+alpha;b.fillStyle=wood;b.beginPath();for(const s of segs)segPath(b,s.g,s.t0,s.t1,s.flat0,s.flat1);b.fill();
+    b.strokeStyle=darken(wood,0.72);b.lineWidth=0.6;b.beginPath();for(const s of segs)if(s.g.w>2.5&&!s.flat1)segSides(b,s.g);b.stroke();}
   b.globalAlpha=1;const leaves=HITS.filter(g=>g.t==='l').sort((p,q)=>q.len-p.len);for(const g of leaves)drawLeaf(b,g);}
 let LIVE=false,PKEY='',PBASE=null;
 function halos(){const t=Date.now()/1000;LIVE=false;
