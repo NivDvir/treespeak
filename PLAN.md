@@ -89,6 +89,9 @@ was the first baseline.
   16.0% (0.5.17: 0.9, 0.0, 7.8, 15.4, 2.3, 10.4), median move under 0.6 px everywhere. Gate E′
   (`--habits`) and E″ (`--roles`) pass at the 0.25 bar; `lab/ladder.py --bark` unchanged, closest
   pair Python / TypeScript at 4.5 dE2000.
+- 2026-12-05, 0.9.1, Niv's word: the 250 ms timer repaints only while a halo is live or something
+  changed since the last paint, and `#hi` is redrawn on a change only. `lab/pixeldiff.py` against
+  0.9.0: zero differing pixels on all six snapshots; the exposure clock is not restarted.
 
 **The lab keeps working**, on other repositories. Tissue, the four remaining Merge hypotheses and
 any workbench setting that is not the default stay off this repository's drawing until the sitting,

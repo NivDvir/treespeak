@@ -413,8 +413,9 @@ function drawBase(b){b.lineCap='round';b.lineJoin='round';const groups=new Map()
   for(const [key,segs] of groups){const [wood,alpha]=key.split('|');b.globalAlpha=+alpha;b.fillStyle=wood;b.beginPath();for(const g of segs)segPath(b,g);b.fill();
     b.strokeStyle=darken(wood,0.72);b.lineWidth=0.6;b.beginPath();for(const g of segs)if(g.w>2.5)segSides(b,g);b.stroke();}
   b.globalAlpha=1;const leaves=HITS.filter(g=>g.t==='l').sort((p,q)=>q.len-p.len);for(const g of leaves)drawLeaf(b,g);}
-function halos(){const t=Date.now()/1000;
-  for(const g of HITS){if(g.t!=='l'||g.f.kind!=='authored')continue;const a=age(g.f);if(a>60)continue;
+let LIVE=false,PKEY='',PBASE=null;
+function halos(){const t=Date.now()/1000;LIVE=false;
+  for(const g of HITS){if(g.t!=='l'||g.f.kind!=='authored')continue;const a=age(g.f);if(a>60)continue;LIVE=true;
     const osc=RM?0.6:0.5+0.5*Math.sin(t*3.2+g.x*0.07);const rad=a<10?g.r*(2.1+osc*1.3):g.r*2.1;
     X.globalAlpha=a<10?0.45:Math.max(0.08,0.42*(1-(a-10)/50));X.fillStyle=CC[g.f.s];X.beginPath();X.arc(g.x*VIEW.s+VIEW.x,g.y*VIEW.s+VIEW.y,rad,0,TAU);X.fill();}X.globalAlpha=1;}
 function hiliteOn(ctx){if(!HOVER)return;const rp=FOCUS||'',tp=HOVER.t==='l'?dirOf(HOVER.p):HOVER.p;ctx.strokeStyle=CC.accent;ctx.lineCap='round';
@@ -424,11 +425,12 @@ function hiliteOn(ctx){if(!HOVER)return;const rp=FOCUS||'',tp=HOVER.t==='l'?dirO
   ctx.lineWidth=1.6*VIEW.s;ctx.beginPath();const [hx,hy]=HOVER.t==='l'?[HOVER.x,HOVER.y]:bzPt(HOVER,HOVER.tEnd||1);ctx.arc(hx*VIEW.s+VIEW.x,hy*VIEW.s+VIEW.y,(HOVER.t==='l'?HOVER.r*2.4:5)*VIEW.s,0,TAU);ctx.stroke();}
 function hilite(){hiliteOn(X);}
 const VECTOR_ZOOM=1.4,VECTOR_HITS=2500;
-function paint(){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,DPR,0,0);X.clearRect(0,0,r.width,r.height);
+function pkey(r){return [r.width,r.height,DPR,VIEW.x,VIEW.y,VIEW.s,HOVER?HOVER.t+HOVER.p:'',FOCUS||'',treelist.hi?1:0].join();}
+function paint(tick){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,DPR,0,0);X.clearRect(0,0,r.width,r.height);
   if(BASE){X.setTransform(DPR*VIEW.s,0,0,DPR*VIEW.s,DPR*VIEW.x,DPR*VIEW.y);
     if(VIEW.s>VECTOR_ZOOM&&HITS.length<=VECTOR_HITS){DRAW_ZOOM=VIEW.s;drawBase(X);DRAW_ZOOM=1;}else X.drawImage(BASE,0,0,r.width,r.height);
     X.setTransform(DPR,0,0,DPR,0,0);}
-  halos();const hi=treelist.hi;if(hi){if(hi.width!==cv.width||hi.height!==cv.height){hi.width=cv.width;hi.height=cv.height;}
+  halos();PKEY=pkey(r);PBASE=BASE;const hi=treelist.hi;if(hi){if(tick===true)return;if(hi.width!==cv.width||hi.height!==cv.height){hi.width=cv.width;hi.height=cv.height;}
     const hx=hi.getContext('2d');hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,r.width,r.height);hiliteOn(hx);}else hilite();}
 // stagger's factors are scratch for one layout, and reflow already threw them away; a direct
 // relayout did not, so it resumed a relaxation the cap had left unfinished and the same snapshot
@@ -578,5 +580,5 @@ addEventListener('message',e=>{const m=e.data;if(!HOST||e.origin!==HOST||!m||m.t
   else if(m.action==='export'&&e.source&&DATA)e.source.postMessage({type:'treespeak',event:'export',dataURL:exportCanvas(m.scale).toDataURL('image/png')},HOST_TO);});
 controls();treelist.init();if(QS.get('focus'))setFocus(QS.get('focus'));fetch('/data').then(r=>r.json()).then(receive);const es=new EventSource('/events');es.onmessage=e=>receive(JSON.parse(e.data));
 es.onerror=()=>{connlost.hidden=false;cv.classList.add('dim');};
-setInterval(paint,250);setInterval(()=>{if(DATA)aside();},1000);
+setInterval(()=>{if(PBASE!==BASE||PKEY!==pkey(cv.getBoundingClientRect()))paint();else if(LIVE)paint(true);},250);setInterval(()=>{if(DATA)aside();},1000);
 </script>
