@@ -7,7 +7,7 @@ import tree_watch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests.test_mcp import SERVER, VENV
 
-CHROMIUM = "/opt/pw-browsers/chromium"
+CHROMIUM = os.environ.get("TREESPEAK_CHROMIUM") or "/opt/pw-browsers/chromium"
 needs_chromium = pytest.mark.skipif(not os.access(CHROMIUM, os.X_OK), reason="no Chromium at " + CHROMIUM)
 
 @pytest.fixture

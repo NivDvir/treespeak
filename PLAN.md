@@ -1,41 +1,41 @@
 <!-- The live plan. KNOWLEDGE_BASE.md holds the external evidence this project draws on;
      this holds the project's own measurements, its gates, and the decisions taken on them.
      Every gate verdict here was run in lab/, and a claim without a measurement behind it does
-     not belong in the settled table. Started 2026-09-14, current as of 2026-11-25. -->
+     not belong in the settled table. Started 2026-09-14, current as of 2026-12-05. -->
 
 # Treespeak — strategy and staged plan (2026-09-14)
 
-## Where things stand (2026-11-25)
+## Where things stand (2026-12-05)
 
-The product is 0.8.0 on `main` (PR 4 merged 2026-11-25). The look of the drawing is **frozen** at
-0.8.0 from today until Gate F′ is
-sat (see "The look is frozen" below), because every new look restarts the learning that Gate F′
-tests, and that gate has never been sat.
+The product moves to **0.9.0** (on top of 0.8.6 on `main`), lifting the 0.8.0 look freeze on Niv's
+word for the six-part botanical-brand and list-shift hybridization (Stage E, ninth word) and
+restarting the Gate F′ exposure clock at 0.9.0 once merged and installed.
 
 | item | state |
 |---|---|
-| product | 0.8.0 on `main`: `since` presets (growth measured from a branch, tag, ref or date), a compact `tree_snapshot`; on top of 0.7.0's launcher shim, Windows and `tree_init` |
-| PR 5, Merge | lab only, draft since 2026-11-11: the list and the drawing as one instrument; not measured against a reader |
-| Tissue | lab only, merged 2026-11-24 (PR 6): the code as the plant's own material; not measured for drift or speed |
-| Gates | 0 void and retired; A failed; B unfailable as written; C failed and needs a ruling; D passed in the lab; E resolved as habit and brand; **F′ built and dry-checked, never sat** |
-| tests | with Python playwright and `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`: 174 passed, 10 skipped (the MCP and export tests, which need `~/.treespeak/venv`). A plain `pytest -q` skips 72 and still shows green |
+| product | 0.9.0: tangential curved limbs (`g.bz`), root flare and collar narrowing, living hierarchical bark, bowed polygon brand blades with midribs, marks under veins, opaque matte untouched leaves, curved forward-swept test serrations inside smooth warning/hotspot hulls, horizontal `ox` shift beside `#treelist` and a full-strength `#hi` hover overlay; on top of 0.8.6's halo-free PNG export and 0.8.0's `since` presets and compact `tree_snapshot` |
+| PR 5, Merge | `listShift` (`shift tree past list`, default `true`) and `#hi` hover overlay now in the product (0.9.0); `rowLeaf`, `spotlight`, `tether` and `search` stay in the lab, off by default, not yet measured against a reader |
+| Tissue | lab only, merged 2026-11-24 (PR 6): the code as the plant's own material; reads `HITS.bent` from 0.9.0 without double-shifting leaves; not measured for drift or speed |
+| Gates | 0 void and retired; A failed; B unfailable as written; C failed and needs a ruling; D passed in the lab; E resolved as habit and brand (re-verified at 0.9.0); **F′ built and dry-checked, clock restarted at 0.9.0** |
+| tests | 248 tests total; `.github/workflows/tests.yml` runs the full suite (`PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` + `~/.treespeak/venv`) and fails on any skipped test; on macOS, Playwright browser suites run via `lab.browser.CHROMIUM` |
 | CI | `.github/workflows/tests.yml` runs the tests on push to `main`, on every pull request and by hand (`workflow_dispatch`); `.github/workflows/treespeak.yml` runs this repository's own action (`uses: ./`, `since: config`) on every pull request |
 
-`python3 lab/gate_f.py --dry` ran again today on 0.7.0, before PR 4 merged: twelve answers, VOID by design, as
+`python3 lab/gate_f.py --dry` ran on 0.7.0 before PR 4 merged: twelve answers, VOID by design, as
 predicted. The scramble of this repository moves 86% of its 194 files' substance across a
 directory.
 
-## The look is frozen (Niv's word, 2026-11-25)
+## The look is frozen (Niv's word, 2026-11-25; restarted at 0.9.0 on 2026-12-05)
 
 **Why.** Gate F′ asks whether a break in a drawing Niv has learned feels wrong. Learning needs
 weeks against a drawing that holds still. Since 0.5.12 the look changed every few days, so the
 learning clock never ran long enough. The freeze is what lets it run.
 
-**When.** The freeze holds from 2026-11-25, at 0.8.0, until Gate F′ is sat. Exposure day 1 is the
-first day after Niv has installed 0.8.0 (`claude plugin marketplace update treespeak-marketplace &&
-claude plugin update treespeak@treespeak-marketplace`). The earliest sitting is 2026-12-16 (three
-weeks). If it has not been sat by 2027-01-06, Niv decides whether to keep the freeze or lift it.
-Lifting it before the sitting restarts the exposure clock from zero.
+**When.** First set on 2026-11-25 at 0.8.0, lifted and re-frozen at **0.9.0** on 2026-12-05 on Niv's
+word before Gate F′ had been sat. Exposure day 1 is the first working day after Niv installs 0.9.0
+(`claude plugin marketplace update treespeak-marketplace && claude plugin update
+treespeak@treespeak-marketplace`) with the recaptured 0.9.0 backdrop (`lab/backdrop/mod/scene.svg`).
+The earliest sitting is three weeks after the new day 1 (and at least 15 logged days). Lifting the
+freeze again before the sitting restarts the exposure clock from zero.
 
 **What is frozen**, for this repository's drawing:
 
@@ -48,10 +48,10 @@ Lifting it before the sitting restarts the exposure clock from zero.
 pixels over its six repositories at three ratios, and when this repository's snapshot is the same
 before and after. That admits CI, docs, the MCP tools, the launcher, and all lab work.
 
-**Exceptions.** A bug fix that changes pixels needs Niv's word, as always, and is recorded here
-with its pixel diff on this repository. Over 5% of this repository's inked pixels restarts the
-clock. PR 4 changed how growth is measured; it merged before exposure began, so 0.8.0 is the
-baseline and nothing of it restarts the clock.
+**Exceptions and resets.** A bug fix that changes pixels needs Niv's word, as always, and is
+recorded here with its pixel diff on this repository. Over 5% of this repository's inked pixels
+restarts the clock. PR 4 changed how growth is measured; it merged before exposure began, so 0.8.0
+was the first baseline.
 
 - 2026-11-26, 0.8.4, Niv's word (in the second Claude Desktop test session): "new since start"
   means absent from the start tree, not zero lines at start. Before, binary and empty files that
@@ -72,14 +72,27 @@ baseline and nothing of it restarts the clock.
   earliest sitting is three weeks after the new day 1. `serilog` never gets a backdrop before
   the sitting. No pixel of the product changes.
   Ruled in the same day, Niv's word: the packed backdrop measured 0.81% (alpha or colour) on
-  this repository, no path dropped, and drew in the app. Day 0 is 2026-11-27, day 1 is
-  2026-11-28, the growth start is 2026-11-28 00:00, the earliest sitting is 2026-12-19. In "Every
+  this repository, no path dropped, and drew in the app. Day 0 was 2026-11-27, day 1 was
+  2026-11-28, the growth start was 2026-11-28 00:00, the earliest sitting was 2026-12-19. In "Every
   working day" below, the backdrop behind a full-size Code session stands for "the viewer" in
   step 1 and 3; step 2 looks at the backdrop first and checks by hovering in the viewer.
+- 2026-12-05, 0.8.6, Niv's word: a still picture carries no halo (`tree_watch.still` zeroes `mt`
+  on PNG export and the action); `tree_watch.html` and the live page are unchanged.
+- 2026-12-05, 0.9.0, Niv's word: the freeze is lifted for the six-part botanical-brand and
+  list-shift hybridization (Stage E, ninth word below) and re-established at 0.9.0. Against 0.8.6,
+  `lab/pixeldiff.py` at dpr 1 differs on requests 4.7%, gin 5.6%, express 5.9%, flask 7.7%, react
+  15.9%, django 16.6% of canvas pixels; the recaptured backdrop (`lab/backdrop/mod/scene.svg`)
+  packs in 1 layer of 112,421 escaped characters at 0.96% of inked pixels from the 0.9.0 canvas
+  (0 subpaths dropped). The exposure clock restarts from zero once 0.9.0 is installed.
+  `lab/stability.py` at 0.9.0: `relayout` a fixed point on every snapshot, limbs turned 0% on all
+  six; leaves moved >2 px django 0.9%, express 0.0%, flask 7.8%, gin 0.0%, react 1.0%, requests
+  16.0% (0.5.17: 0.9, 0.0, 7.8, 15.4, 2.3, 10.4), median move under 0.6 px everywhere. Gate E′
+  (`--habits`) and E″ (`--roles`) pass at the 0.25 bar; `lab/ladder.py --bark` unchanged, closest
+  pair Python / TypeScript at 4.5 dE2000.
 
-**The lab keeps working**, on other repositories. Tissue, Merge and any workbench setting that
-is not the default stay off this repository's drawing until the sitting, because seeing this
-repository drawn another way is exposure to a different drawing.
+**The lab keeps working**, on other repositories. Tissue, the four remaining Merge hypotheses and
+any workbench setting that is not the default stay off this repository's drawing until the sitting,
+because seeing this repository drawn another way is exposure to a different drawing.
 
 ## The vision
 

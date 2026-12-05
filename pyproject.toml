@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "treespeak"
-version = "0.8.6"
+version = "0.9.0"
 description = "Treespeak draws a git repository as a growing plant: the live viewer, as a command."
 readme = "README.md"
 requires-python = ">=3.7"

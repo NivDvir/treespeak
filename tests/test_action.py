@@ -7,7 +7,7 @@ ACTION = Path(__file__).resolve().parents[1] / "action"
 sys.path.insert(0, str(ACTION))
 import treespeak_action as ta
 
-CHROMIUM = "/opt/pw-browsers/chromium"
+CHROMIUM = os.environ.get("TREESPEAK_CHROMIUM") or "/opt/pw-browsers/chromium"
 needs_chromium = pytest.mark.skipif(not os.access(CHROMIUM, os.X_OK), reason="no Chromium at " + CHROMIUM)
 
 def blank(w, h):

@@ -6,9 +6,9 @@ import tree_watch
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from lab import workbench
+from lab.browser import CHROMIUM
 
 PAGE = pathlib.Path(tree_watch.PAGE_PATH).read_text(encoding="utf-8")
-CHROMIUM = "/opt/pw-browsers/chromium"
 CACHE = {}
 
 def md5(b): return hashlib.md5(b).hexdigest()
@@ -45,10 +45,12 @@ def test_the_static_page_keeps_its_snapshot_and_carries_the_registry():
 @pytest.fixture(scope="module")
 def browser():
     api = pytest.importorskip("playwright.sync_api")
+    pw = None
     try:
         pw = api.sync_playwright().start()
         b = pw.chromium.launch(executable_path=CHROMIUM, args=["--no-proxy-server"])
     except Exception as exc:
+        if pw: pw.stop()
         pytest.skip("playwright cannot launch: %s" % exc)
     yield b
     b.close(); pw.stop()
@@ -220,3 +222,20 @@ def test_the_merge_realm_dresses_the_rows_lights_the_hover_and_finds_a_file(brow
     assert found[0].startswith("2 of ") and sorted(found[1]) == ["plugin/server/tree_watch.html", "plugin/server/tree_watch.py"] and found[2]
     assert lit > 0
     assert back == [False, False, False]
+
+def test_the_file_list_shifts_the_tree_and_lights_hover_above_the_watermark(browser, tmp_path):
+    pg, errs = opened(browser, built(tmp_path)[1], "", 900, 700)
+    pg.evaluate("() => { WB.applyRecipe({wb: {fit: 'left', filetree: false}}); relayout(); }")
+    x_closed = pg.evaluate("() => HITS.find(g => g.t === 'b' && g.p === '').x1")
+    pg.evaluate("() => { WB.applyRecipe({wb: {fit: 'left', filetree: true}}); relayout(); }")
+    x_open = pg.evaluate("() => HITS.find(g => g.t === 'b' && g.p === '').x1")
+    pg.evaluate("() => treelist.hoverRow('plugin/server/treespeak.py')")
+    hi_ink = pg.evaluate("() => { const h = document.getElementById('hi'); if (!h) return -1;"
+                         " const d = h.getContext('2d').getImageData(0, 0, h.width, h.height).data;"
+                         " let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }")
+    pg.evaluate("() => { WB.set('listShift', false); relayout(); }")
+    x_unshifted = pg.evaluate("() => HITS.find(g => g.t === 'b' && g.p === '').x1")
+    pg.close()
+    assert not errs, errs
+    assert x_open > x_closed + 80 and abs(x_unshifted - x_closed) < 1e-6, (x_closed, x_open, x_unshifted)
+    assert hi_ink > 0

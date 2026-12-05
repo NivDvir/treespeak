@@ -40,7 +40,7 @@ WBM.draw=function(){const wrap=WBM.wrap();if(!wrap)return;
   if(mask.length){x.setTransform(DPR*VIEW.s,0,0,DPR*VIEW.s,DPR*VIEW.x,DPR*VIEW.y);x.fillStyle=x.strokeStyle='#000';x.lineCap='round';
     for(const g of mask){x.beginPath();
       if(g.t==='l'){x.arc(g.x,g.y,g.r*2.6+2,0,TAU);x.fill();x.beginPath();x.moveTo(g.ax,g.ay);x.lineTo(g.px,g.py);x.lineWidth=4;x.stroke();}
-      else{x.moveTo(g.x1,g.y1);x.lineTo(g.x2,g.y2);x.lineWidth=g.w+8;x.stroke();}}
+      else{x.moveTo(g.x1,g.y1);if(g.bz)x.quadraticCurveTo(g.bz.cx,g.bz.cy,g.x2,g.y2);else x.lineTo(g.x2,g.y2);x.lineWidth=g.w+8;x.stroke();}}
     x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-in';x.drawImage(cv,0,0);x.globalCompositeOperation='source-over';}
   if(WB.state.tether&&HOVER&&treelist.mounted){const row=treelist.el.querySelector('.row.hl');
     if(row){const cr=cv.getBoundingClientRect(),er=treelist.el.getBoundingClientRect(),nr=(row.querySelector('.fig')||row).getBoundingClientRect();

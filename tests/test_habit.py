@@ -225,3 +225,39 @@ def test_the_wood_takes_the_icons_colour(browser, tmp_path):  # noqa: F811
     pg.close()
     assert not errs, errs
     assert got == ["#3776ab", "#00599c", "#dd0031"], got
+
+
+def test_limbs_leave_tangentially_and_hit_testing_follows_the_curve(browser, tmp_path):  # noqa: F811
+    files = [("a/f%d.py" % i, 200) for i in range(4)] + [("b/f%d.rs" % i, 120) for i in range(3)] + [("c/f%d.md" % i, 90) for i in range(2)]
+    pg, errs = opened(browser, tmp_path, grove(files))
+    got = pg.evaluate("""() => {
+      const root = HITS.find(g => g.t === 'b' && g.p === ''), side = HITS.find(g => g.t === 'b' && g.p === 'c');
+      const [tpx, tpy] = bzTan(root, 1), [tcx, tcy] = bzTan(side, 0), [mx, my] = bzPt(side, 0.5);
+      const chordMid = [(side.x1 + side.x2) / 2, (side.y1 + side.y2) / 2];
+      return {flare: root.wb > root.w, dot: tpx * tcx + tpy * tcy, bow: Math.hypot(mx - chordMid[0], my - chordMid[1]),
+              onCurve: segd(mx, my, side), darkBark: woodBark('Markdown') !== '#141414'}; }""")
+    pg.close()
+    assert not errs, errs
+    assert got["flare"] and got["dot"] > 0.99 and got["bow"] > 1.0 and got["onCurve"] < 0.05 and got["darkBark"], got
+
+
+def test_untouched_leaves_stay_opaque_and_polygon_tests_serrate_inside_smooth_hulls(browser, tmp_path):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, grove([("src/app/a.component.ts", 500), ("src/app/a.component.spec.ts", 500)]))
+    got = pg.evaluate("""() => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+      x.fillStyle = '#00ff00'; x.fillRect(0, 0, 64, 64);
+      const g = HITS.find(h => h.t === 'l' && h.f.p === 'src/app/a.component.ts');
+      drawLeaf(x, Object.assign({}, g, {ax: 8, ay: 32, px: 12, py: 32, x: 28, y: 32, ang: 0, len: 32, wid: 27}));
+      const p = x.getImageData(24, 32, 1, 1).data;
+      const mask = (p, hull) => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+        const b = cv.getContext('2d'); b.setTransform(1, 0, 0, 1, 8, 32); const f = {p};
+        bladePath(b, badgeOf(f), {f}, 36, 15, hull ? 2 : 0, hull ? 1 : 0, hull); b.fillStyle = '#000'; b.fill();
+        const d = b.getImageData(0, 0, 64, 64).data, out = []; for (let i = 3; i < d.length; i += 4) out.push(d[i] > 0 ? 1 : 0); return out; };
+      const src = mask('src/app/a.component.ts', false), tst = mask('src/app/a.component.spec.ts', false), hull = mask('src/app/a.component.spec.ts', true);
+      let diff = 0, union = 0, outside = 0;
+      for (let i = 0; i < src.length; i++) { if (src[i] || tst[i]) union++; if (src[i] !== tst[i]) diff++; if (tst[i] && !hull[i]) outside++; }
+      return {green: p[1], alpha: p[3], jac: diff / union, outside}; }""")
+    pg.close()
+    assert not errs, errs
+    assert got["alpha"] == 255 and got["green"] < 120, got
+    assert got["jac"] >= 0.08 and got["outside"] == 0, got

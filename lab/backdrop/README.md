@@ -17,5 +17,5 @@ Measured in the desktop app (2026-11-27, Claude Code 2.1.331), with a probe the 
 
 - One `Svg` as the whole answer draws, at device resolution (0.5-unit hairlines stay apart).
 - Two `Svg`s in one answer, in a `Box` with an absolute `Box`, in a `Box` in flow, or as a bare fragment, draw nothing, with no reason shown in a `CLAUDE_CODE_PLUGIN_DIRS` session; `claude plugin test` accepts all of them, so only the app tells. Layers are out: a repository whose packed scene exceeds 131,072 escaped characters has no full-fidelity backdrop.
-- The packed scene draws: classes in `<style>` and hyphenated ids are accepted. This repository: 86,487 escaped characters, 0.81% of inked pixels differ from the canvas on alpha or colour, no path dropped.
+- The packed scene draws: classes in `<style>` and hyphenated ids are accepted. This repository at 0.9.0 (`--light --center 0.9 --budget 131072`): 112,421 escaped characters, 0.96% of inked pixels differ from the canvas on alpha or colour, no path dropped (0.8.0 was 86,487 escaped characters, 0.81%).
 - A split pane does not ask for a backdrop; a session shown full-size does.

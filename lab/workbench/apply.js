@@ -14,6 +14,7 @@ WB.globals={TROPISM:v=>TROPISM=v,LEAF_CAP:v=>LEAF_CAP=v,WARN_LINES:v=>WARN_LINES
 WB.fns={blade:v=>{drawLeaf=WB.blades[v]||WB.blades.lens;}};
 WB.wb={
  written:v=>{WRITTEN=v;const b=document.querySelector('#ctl button[data-w]');if(b)b.setAttribute('aria-pressed',String(v));},
+ listShift:v=>{LIST_SHIFT=v;},
  theme:v=>{if(v==='system')delete WB.root.dataset.theme;else WB.root.dataset.theme=v;WB.retheme();},
  cvHeight:(v,d)=>{cv.style.height=d?'':v+'vh';},
  panelWidth:(v,d)=>{WB.rule('panel',d?'':'#treelist{max-width:'+v+'%}');},
@@ -94,13 +95,13 @@ leafJitter=f=>{const h=habitOf(f);return (h.ang+(WB.state.jitterBase-35)+hash(f.
 const WB_HABIT_OF=habitOf;
 habitOf=f=>WB.state.habit==='by technology'?WB_HABIT_OF(f):HABITS[WB.state.habit];
 fitBox=function(out,W,H,s){const box=bboxOf(out),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
-  const mid=(W-bw)/2,fit=WB.state.fit;
-  const ox=(fit==='centre'?mid:fit==='left'?pad:Math.max(mid,W-pad-bw))-box.x0*s,oy=H-pad-box.y1*s;
+  const ox=fitLeft(bw,W,pad,WB.state.fit)-box.x0*s,oy=H-pad-box.y1*s;
   let trunk=0;for(const g of out)if(g.t!=='l')trunk=Math.max(trunk,g.lb||0);const cw=(TRUNK_W-1)/Math.sqrt(Math.max(1,trunk));
   for(const g of out){if(g.t==='l'){g.ax=g.ax*s+ox;g.ay=g.ay*s+oy;g.px=g.px*s+ox;g.py=g.py*s+oy;
     g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*g.wr;g.r=Math.max(g.len,g.wid)/2;
     g.x=g.px+g.len/2*Math.cos(g.ang);g.y=g.py+g.len/2*Math.sin(g.ang);
-  }else{g.x1=g.x1*s+ox;g.y1=g.y1*s+oy;g.x2=g.x2*s+ox;g.y2=g.y2*s+oy;g.w=1+cw*Math.sqrt(Math.max(0,g.lb));g.w2=1+cw*Math.sqrt(Math.max(0,g.lt));}}};
+  }else{g.x1=g.x1*s+ox;g.y1=g.y1*s+oy;g.x2=g.x2*s+ox;g.y2=g.y2*s+oy;g.w=1+cw*Math.sqrt(Math.max(0,g.lb));g.w2=1+cw*Math.sqrt(Math.max(0,g.lt));}}
+  shapeTree(out);};
 drawLeaf=WB.blades.lens;
 // a computed style read during parse forces a layout flush that shifts the canvas corner antialiasing, so the palette is read a frame later (2026-09-12)
 requestAnimationFrame(WB.retheme);

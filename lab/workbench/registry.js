@@ -54,6 +54,7 @@ const WB_REALMS = [
   {id:'tissueFibers', label:'fibres in the wood', kind:'wb', type:'bool', def:true},
   {id:'tissueCells', label:'cells at close range', kind:'wb', type:'bool', def:true}]},
  {id:'merge', title:'Merge', slot:'right', args:[
+  {id:'listShift', label:'shift tree past list', kind:'wb', type:'bool', def:true},
   {id:'rowLeaf', label:'leaf in each row', kind:'wb', type:'bool', def:false},
   {id:'spotlight', label:'spotlight on hover', kind:'wb', type:'bool', def:false},
   {id:'tether', label:'tether row to leaf', kind:'wb', type:'bool', def:false},
