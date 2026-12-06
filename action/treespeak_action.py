@@ -168,9 +168,10 @@ def comment_body(urls, since_note, stats, run_url, shape=""):
              '<img alt="The repository drawn as a tree" src="%s#gh-dark-mode-only">' % urls["dark"], ""]
     if stats: lines.append(stats)
     if shape: lines += ["", shape, ""]
-    lines.append("Directories are branches and files are leaves sized by their lines, each wearing its technology's "
-                 "brand. A leaf's outline is its git state: green added, orange modified, blue moved, red deleted. "
-                 "Untouched leaves are faded. " + since_note)
+    lines.append("Directories are branches and files are leaves sized by their lines; the base of each leaf is its "
+                 "technology's icon. A calyx and an outline give a leaf's git state: green added, orange modified, "
+                 "blue moved; a deleted file is a dashed red skeleton, and untouched leaves are matte. Sap lines in "
+                 "the wood lead from the trunk to what changed. " + since_note)
     lines += ["", "<sub>Drawn by [Treespeak](https://github.com/NivDvir/treespeak) in [this run](%s).</sub>" % run_url]
     return "\n".join(lines)
 

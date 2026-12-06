@@ -1,3 +1,11 @@
+// 2026-12-06: since 1.0.0 the page builds an organ's contour as a Path2D and paints it with fill(path), stroke(path)
+// and clip(path); a native Path2D cannot be read back, so capture.py swaps this recorder in while it records
+class SvgPath {
+  constructor() { this.calls = []; }
+}
+for (const name of ['moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'closePath', 'arc', 'ellipse', 'rect', 'roundRect'])
+  SvgPath.prototype[name] = function (...args) { this.calls.push([name, args]); };
+
 class SvgCtx {
   constructor(width, height) {
     this.width = width;
@@ -250,8 +258,15 @@ class SvgCtx {
   rect(x, y, w, h) { this._rect(x, y, w, h); }
   roundRect(x, y, w, h, radii) { this._roundRect(x, y, w, h, radii); }
 
-  fill(fillRule) { this._emitFill(fillRule); }
-  stroke() { this._emitStroke(); }
+  _with(path, paint) {
+    const keep = this._path;
+    this.beginPath();
+    for (const [name, args] of path.calls) this[name](...args);
+    paint();
+    this._path = keep;
+  }
+  fill(a, b) { if (a instanceof SvgPath) this._with(a, () => this._emitFill(b)); else this._emitFill(a); }
+  stroke(a) { if (a instanceof SvgPath) this._with(a, () => this._emitStroke()); else this._emitStroke(); }
   fillRect(x, y, w, h) {
     const keep = this._path;
     this.beginPath();
@@ -290,7 +305,9 @@ class SvgCtx {
   }
   strokeText() {}
 
-  clip(fillRule) {
+  clip(a, b) {
+    if (a instanceof SvgPath) return this._with(a, () => this.clip(b));
+    const fillRule = a;
     if (this._pathEmpty()) return;
     const id = `c-${++this._clipId}`, t = SvgCtx._matrix(this._state.transform);
     this._clips[id] = {d: this._pathString(t), t, rule: fillRule === 'evenodd' ? 'evenodd' : 'nonzero'};
@@ -302,8 +319,11 @@ class SvgCtx {
     return {width: text.length * size * 0.55};
   }
 
-  createLinearGradient() { return {addColorStop(){}, _first: '#000'}; }
-  createRadialGradient() { return {addColorStop(){}, _first: '#000'}; }
+  // a gradient is flattened: a linear one to the stop nearest its middle, a radial one to its centre stop at a third of its strength
+  createLinearGradient() { return {stops: [], addColorStop(o, c) { this.stops.push([o, c]); },
+    flat() { return this.stops.slice().sort((p, q) => Math.abs(p[0] - 0.5) - Math.abs(q[0] - 0.5))[0]?.[1] || '#000'; }}; }
+  createRadialGradient() { return {stops: [], addColorStop(o, c) { this.stops.push([o, c]); },
+    flat() { const c = SvgCtx._parseColor(this.stops[0]?.[1] || '#000'); return c.color.replace('rgb(', 'rgba(').replace(')', ',' + SvgCtx._op(c.opacity / 3) + ')'); }}; }
   drawImage() {}
   setLineDash(v) { this._state.lineDash = Array.from(v || []); }
   getLineDash() { return this._state.lineDash.slice(); }
@@ -315,7 +335,7 @@ class SvgCtx {
   isPointInStroke() { return false; }
 
   get fillStyle() { return this._state.fillStyle; }
-  set fillStyle(v) { this._state.fillStyle = v; }
+  set fillStyle(v) { this._state.fillStyle = v && v.flat ? v.flat() : v; }
   get strokeStyle() { return this._state.strokeStyle; }
   set strokeStyle(v) { this._state.strokeStyle = v; }
   get lineWidth() { return this._state.lineWidth; }
@@ -358,4 +378,4 @@ class SvgCtx {
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SvgCtx;
-if (typeof window !== 'undefined') window.SvgCtx = SvgCtx;
+if (typeof window !== 'undefined') { window.SvgCtx = SvgCtx; window.SvgPath = SvgPath; }
