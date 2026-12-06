@@ -5,6 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lab" / "backdrop"))
 sys.path.insert(0, str(ROOT / "lab"))
 import capture
+from tests.test_workbench import browser  # noqa: F401
 
 
 def absolute(rel):
@@ -108,3 +109,33 @@ def test_the_check_refuses_what_the_app_drops():
     assert capture.check(ok.replace("</svg>", "<path style='shape-rendering:crispEdges'/></svg>"))
     assert capture.check(ok.replace("</svg>", "<path fill='url(http://x)'/></svg>"))
     assert capture.check(ok.replace("</svg>", "<path></svg>"))
+
+
+def test_a_path_object_and_a_gradient_are_recorded(browser, tmp_path):  # noqa: F811
+    page = tmp_path / "blank.html"
+    page.write_text("<!doctype html><title>t</title>", encoding="utf-8")
+    pg = browser.new_page()
+    pg.goto(page.as_uri())
+    pg.add_script_tag(content=capture.SVG_CTX)
+    got = pg.evaluate("""() => { const c = new SvgCtx(100, 100), p = new SvgPath();
+      p.moveTo(10, 10); p.lineTo(40, 10); p.quadraticCurveTo(50, 30, 40, 50); p.closePath();
+      c.translate(5, 0); c.fillStyle = '#ff0000'; c.fill(p); c.strokeStyle = '#00ff00'; c.stroke(p);
+      c.save(); c.clip(p); c.fillRect(0, 0, 100, 100); c.restore();
+      const g = c.createLinearGradient(0, 0, 10, 0); g.addColorStop(0, '#111111'); g.addColorStop(0.48, '#abcdef'); g.addColorStop(1, '#222222');
+      c.fillStyle = g; c.fillRect(0, 0, 5, 5);
+      const l = c.list(); return {items: l.items.map(i => [i.a.fill, i.a.stroke || null, i.d, i.clip.length]), clips: Object.keys(l.clips).length}; }""")
+    pg.close()
+    assert got["clips"] == 1
+    fill, stroke, clipped, grad = got["items"]
+    assert fill[0] == "#ff0000" and fill[2].startswith("M15 10 L45 10 Q55 30 45 50") and fill[2].endswith("Z")
+    assert stroke[:2] == ["none", "#00ff00"] and stroke[2] == fill[2]
+    assert clipped[3] == 1 and grad[3] == 0 and grad[0] == "#abcdef"
+
+
+def test_lean_drops_inner_lines_and_halos_and_keeps_fills_and_text():
+    item = lambda a, clip=(), tag="path": {"tag": tag, "a": a, "clip": list(clip)}
+    assert capture.lean_drops(item({"fill": "none", "stroke": "#fff", "stroke-width": "0.5"}, ["c-1"]))
+    assert capture.lean_drops(item({"fill": "none", "stroke": "#faf9f5", "stroke-width": "2.1"}))
+    assert not capture.lean_drops(item({"fill": "#3776ab"}, ["c-1"]))
+    assert not capture.lean_drops(item({"fill": "none", "stroke": "#000", "stroke-width": "0.8"}))
+    assert not capture.lean_drops(item({"fill": "none"}, ["c-1"], "text"))
