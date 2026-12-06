@@ -7,7 +7,7 @@ DEFAULT_KINDS = {
                             "Cargo.lock", "poetry.lock", "uv.lock", "Gemfile.lock"],
                   "suffixes": [".lock", ".min.js", ".min.css", ".map"], "segments": ["dist", ".angular"], "prefixes": []},
     "vendored": {"names": [], "suffixes": [], "segments": ["vendor", "third_party"], "prefixes": []},
-    "data": {"names": [], "suffixes": [".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf"],
+    "data": {"names": [], "suffixes": [".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".ico"],
              "segments": [], "prefixes": ["tests/fixtures/", "fixtures/"]},
 }
 DEFAULT_SKIP_SEGMENTS = ["node_modules", "dist", "build", ".build", ".angular", "target",
@@ -344,7 +344,7 @@ class Tree:
     def facts(self, snap):
         authored = [f for f in snap["files"] if f["kind"] == "authored"]
         grown = sorted((f for f in authored if f["ln"] > f["ln0"] > 0), key=lambda f: f["ln"] - f["ln0"], reverse=True)
-        churned = sorted((f for f in authored if f["ch"] >= 2), key=lambda f: f["ch"] * f["ln"], reverse=True)
+        churned = sorted((f for f in authored if f["ch"] >= 2), key=lambda f: (-f["ch"] * f["ln"], f["p"]))
         hot_cut = min(len(churned), max(3, math.ceil(len(churned) * 0.05)))
         rows = self.dir_rows(snap["files"])
         by_lines = sorted(rows, key=lambda r: (-r["authored_lines"], r["p"]))

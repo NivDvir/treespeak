@@ -50,7 +50,7 @@ leaf whose file is edited often is not a stable chunk. The live workbench fetche
 on the first switch to Tissue, so in a running session the veins do not drift at all until a reload.
 """
 
-import argparse, collections, datetime, json, math, pathlib, statistics as st, subprocess, sys
+import argparse, collections, datetime, json, math, pathlib, re, statistics as st, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -58,7 +58,7 @@ sys.path.insert(0, str(HERE.parent / "plugin" / "server"))
 from workbench import blocks
 from treespeak import Config
 
-HW = 0.21          # half the blade's width on a unit leaf: LEAF_WID_RATIO / 2
+PAGE = HERE.parent / "plugin" / "server" / "tree_watch.html"
 NEAR = 0.03
 LIMIT = 400000     # files larger than this get no outline in the workbench either
 FIBRES = 72
@@ -119,13 +119,34 @@ def fallback(n):
     return [n, [[round(n * i / c), round(n / c), []] for i in range(c)]]
 
 
-def veins(o, lines):
+# since 1.0.0 a leaf's width is its morphotype's (2026-12-06): the page's own tables, read once
+def half_widths(text=None):
+    """A function from a path to half its organ's width on a unit leaf, as the page sizes it."""
+    text = text if text is not None else PAGE.read_text(encoding="utf-8")
+    table = lambda name: re.search(r"const " + name + r"=\{(.*?)\};", text, re.S).group(1)
+    key = r"(?:'([^']+)'|([A-Za-z][\w#+.-]*))"
+    lance = float(re.search(r"LEAF_WID_RATIO=([0-9.]+)", text).group(1))
+    wr = {m: lance if v == "LEAF_WID_RATIO" else float(v) for m, v in re.findall(r"([a-z]+):([0-9.]+|LEAF_WID_RATIO)", table("MORPH_WR"))}
+    morph = {a or b: m for a, b, m in re.findall(key + r":R\('[a-z]+','([a-z]+)'", table("BADGE"))}
+    by_ext = {e: morph[a or b] for a, b, exts in re.findall(key + r":'([^']*)'", table("EXTS")) for e in exts.split()}
+    by_name = {a or b: morph[t] for a, b, t in re.findall(key + r":'([^']+)'", table("TECH_NAMES"))}
+    angular = re.compile(re.search(r"const ANGULAR=/(.*?)/i,", text).group(1), re.I)
+    def hw(path):
+        name = path.rsplit("/", 1)[-1]
+        i = name.rfind(".")
+        m = (by_name.get(name) or (morph["Angular"] if angular.search(name) or name == "angular.json" else None)
+             or by_ext.get(name[i + 1:].lower() if i > 0 else "") or (morph["Config"] if name.startswith(".") else "lance"))
+        return wr[m] / 2
+    return hw
+
+
+def veins(o, lines, hw):
     o = o or fallback(lines)
     n, bl = max(1, o[0]), o[1]
     if not bl:
         return []
     top = max(k[1] for k in bl) or 1
-    prof = lambda u: math.sin(math.pi * min(1, max(0, u))) ** 0.75 * HW
+    prof = lambda u: math.sin(math.pi * min(1, max(0, u))) ** 0.75 * hw
     out = []
     for i, k in enumerate(bl):
         t = 0.06 + 0.84 * k[0] / n
@@ -154,7 +175,7 @@ def limb_counts(paths):
 
 def measure(repo, ref, last):
     cfg = Config.load(str(repo), None, None, None)
-    rows, ever = [], set()
+    rows, ever, hw = [], set(), half_widths()
     for prev, day, sha in days(repo, ref, last):
         t0, t1 = tree(repo, prev), tree(repo, sha)
         a0 = {p: v for p, v in t0.items() if cfg.classify(p) == "authored"}
@@ -165,7 +186,7 @@ def measure(repo, ref, last):
         for p in both:
             d0, d1 = data[a0[p][0]], data[a1[p][0]]
             n0, n1 = d0.count(b"\n"), d1.count(b"\n")
-            v0, v1 = veins(outline(d0, a0[p][1]), n0), veins(outline(d1, a1[p][1]), n1)
+            v0, v1 = veins(outline(d0, a0[p][1]), n0, hw(p)), veins(outline(d1, a1[p][1]), n1, hw(p))
             k = kept(v0, v1)
             if k >= 1:
                 continue

@@ -16,7 +16,7 @@ WBM.rows=function(){if(!treelist.mounted||!TREE)return;const el=treelist.el;
       dot.style.opacity=leafDim(f)?'0.5':'1';if(f.s!=='F')dot.style.boxShadow='0 0 0 1.5px '+CC[f.s];}
     for(const r of el.querySelectorAll('.row.d')){const n=sub(TREE,r.dataset.p),tl=(n&&n.tl)||{};
       const top=Object.keys(tl).filter(k=>k).sort((a,b)=>tl[b]-tl[a])[0],chip=document.createElement('i');
-      chip.className='wbm-wood';chip.style.background=woodOf(top);r.insertBefore(chip,r.querySelector('.name'));}}
+      chip.className='wbm-wood';chip.style.background=woodBark(top,true);r.insertBefore(chip,r.querySelector('.name'));}}
   if(WBM.q){const hit=new Set(),dirs=new Set(['']);
     for(const f of WBM.matches()){hit.add(f.p);for(let d=dirOf(f.p);d;d=dirOf(d))dirs.add(d);}
     for(const r of el.querySelectorAll('.row'))r.classList.toggle('wbm-miss',!(r.dataset.kind==='d'?dirs:hit).has(r.dataset.p));}};

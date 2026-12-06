@@ -97,7 +97,7 @@ def find_browser():
         if found: return found
     return BROWSER_LAB if os.access(BROWSER_LAB, os.X_OK) else None
 def page_url(base, theme=None, focus=None):
-    query = [("bare", "1")] + [(k, v) for k, v in (("theme", theme), ("focus", focus)) if v]
+    query = [("bare", "1"), ("specimen", "1")] + [(k, v) for k, v in (("theme", theme), ("focus", focus)) if v]
     return base.rstrip("/") + "/?" + urllib.parse.urlencode(query)
 # the live page's EventSource is a fetch that never ends, and headless Chrome's virtual clock
 # waits for pending fetches, so the export serves the snapshot page instead (2026-10-16)

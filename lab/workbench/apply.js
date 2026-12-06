@@ -20,8 +20,8 @@ WB.wb={
  panelWidth:(v,d)=>{WB.rule('panel',d?'':'#treelist{max-width:'+v+'%}');},
  filetree:v=>{if(treelist.mounted!==v)treelist.toggle(v);}};
 WB.paths={
- // the product's own blade, which follows the file's role: a header or declaration is flat-sided, a test is toothed (2026-10-08)
- lens:(b,len,hw,px,py,g)=>leafPath(b,g,len,hw,px,py),
+ // the product's own organ contour for the file's technology and role (a test is toothed); without a file, the unknown technology's lance
+ lens:(b,len,hw,px,py,g)=>{const f=g&&g.f;b.beginPath();organPath(b,f?morphOf(f):'lance',!!f&&roleOf(f).role==='test',len,hw,px,py,!!(px||py));},
  ellipse:(b,len,hw,px,py)=>{b.beginPath();b.ellipse(len/2,0,len/2+px,hw+py,0,0,TAU);},
  needle:(b,len,hw,px,py)=>{const w=hw*0.5;b.beginPath();b.moveTo(-px,0);b.quadraticCurveTo(len*0.5,w+py,len+px,0);b.quadraticCurveTo(len*0.5,-w-py,-px,0);b.closePath();},
  drop:(b,len,hw,px,py)=>{const w=hw+py,L=len+px;b.beginPath();b.moveTo(L,0);b.bezierCurveTo(len*0.45,w,-px,w*0.86,-px,0);b.bezierCurveTo(-px,-w*0.86,len*0.45,-w,L,0);b.closePath();},
@@ -45,7 +45,7 @@ WB.LANG_BLADE={py:'lens',pyi:'lens',js:'drop',jsx:'drop',mjs:'drop',cjs:'drop',t
 WB.pathFor=(g,k)=>{if(WB.state.bladeBy!=='language')return WB.paths[k];const p=g.f.p,i=p.lastIndexOf('.');
  return WB.paths[WB.LANG_BLADE[i>0?p.slice(i+1).toLowerCase():'']]||WB.paths[k];};
 WB.frame=function(b,g,path){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f.kind==='authored';
-  const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=leafStroke(f,base);
+  const grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),base=authored?(grow?CC.A:CC[s]):CC[s],dark=brandOf((techOf(f)||{}).name)||darken(base,0.58);
   const dim=leafDim(f),w1=!authored?1:(s==='F'?0.8:1.2);
   const stale=WB.state.staleDim&&authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0;
   b.save();b.globalAlpha=stale?0.55:1;b.strokeStyle=dark;b.lineWidth=w1;
@@ -58,7 +58,7 @@ WB.frame=function(b,g,path){const f=g.f,s=f.s,len=g.len,halfW=g.wid/2,authored=f
   if(authored&&(f.ln||0)>WARN_LINES){path(b,len,halfW,0,0,g);b.lineWidth=2;b.strokeStyle=CC.D;b.stroke();}
   if(g.hotspot&&WB.state.hotspotDashes){b.setLineDash([2.2,2.2]);b.lineWidth=1.2;b.strokeStyle=CC.U;path(b,len,halfW,2,3,g);b.stroke();b.setLineDash([]);}
   b.restore();};
-// the product's own drawLeaf draws a known technology as its icon; the lens blade is that, untouched, so the bare bench
+// the product's own drawLeaf draws a known technology as its organ; the lens blade is that, untouched, so the bare bench
 // still draws the product byte for byte, and the other blades are lab shapes for the leaves alone (2026-10-08)
 const WB_DRAW_LEAF=drawLeaf;
 WB.blades={};for(const k in WB.paths)WB.blades[k]=k==='lens'?WB_DRAW_LEAF:(b,g)=>WB.frame(b,g,WB.pathFor(g,k));
@@ -94,14 +94,13 @@ WB.applyRecipe=function(o){o=o||{};const wb=o.wb||{};
 leafJitter=f=>{const h=habitOf(f);return (h.ang+(WB.state.jitterBase-35)+hash(f.p)*(h.spread+(WB.state.jitterSpread-20)))*Math.PI/180;};
 const WB_HABIT_OF=habitOf;
 habitOf=f=>WB.state.habit==='by technology'?WB_HABIT_OF(f):HABITS[WB.state.habit];
-fitBox=function(out,W,H,s){const box=bboxOf(out),pad=WB.state.pad,bw=(box.x1-box.x0)*s;
-  const ox=fitLeft(bw,W,pad,WB.state.fit)-box.x0*s,oy=H-pad-box.y1*s;
-  let trunk=0;for(const g of out)if(g.t!=='l')trunk=Math.max(trunk,g.lb||0);const cw=(TRUNK_W-1)/Math.sqrt(Math.max(1,trunk));
-  for(const g of out){if(g.t==='l'){g.ax=g.ax*s+ox;g.ay=g.ay*s+oy;g.px=g.px*s+ox;g.py=g.py*s+oy;
-    g.len=Math.max(LEAF_LEN_MIN,Math.min(LEAF_LEN_MAX,g.len*s));g.wid=g.len*g.wr;g.r=Math.max(g.len,g.wid)/2;
-    g.x=g.px+g.len/2*Math.cos(g.ang);g.y=g.py+g.len/2*Math.sin(g.ang);
-  }else{g.x1=g.x1*s+ox;g.y1=g.y1*s+oy;g.x2=g.x2*s+ox;g.y2=g.y2*s+oy;g.w=1+cw*Math.sqrt(Math.max(0,g.lb));g.w2=1+cw*Math.sqrt(Math.max(0,g.lt));}}
-  shapeTree(out);};
+// 1.0.0 fits the tree through pads() and fitLeft(), so the frame's knobs replace those two and fitBox stays the product's; pad 0 keeps its pads (2026-12-06)
+const WB_PADS=pads,WB_FIT_LEFT=fitLeft;
+pads=(W,H)=>{const p=WB.state.pad;return p>0?{x:p,top:p,bot:p}:WB_PADS(W,H);};
+fitLeft=(bw,W,pad,mode)=>WB_FIT_LEFT(bw,W,pad,WB.state.fit);
+// sizing() sets the leaf length bounds from the file count on every relayout, so a moved length knob is laid over it (2026-12-06)
+const WB_SIZING=sizing;
+sizing=function(){WB_SIZING();for(const k of ['LEAF_LEN_MIN','LEAF_LEN_MAX'])if(WB.touched.has(k))WB.globals[k](WB.state[k]);};
 drawLeaf=WB.blades.lens;
 // a computed style read during parse forces a layout flush that shifts the canvas corner antialiasing, so the palette is read a frame later (2026-09-12)
 requestAnimationFrame(WB.retheme);

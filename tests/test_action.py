@@ -87,11 +87,15 @@ def test_mode_none_draws_both_themes_trimmed(make_repo, tmp_path, monkeypatch):
                TREESPEAK_BROWSER=CHROMIUM, GITHUB_OUTPUT=str(tmp_path / "gh_out"))
     done = subprocess.run([sys.executable, str(ACTION / "treespeak_action.py")], env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
+    # the export carries the specimen bar across the whole width (1.0.0), so the trim cuts the sky above the crown and
+    # leaves exactly the pad of transparency on every side of the ink
     for theme in ("light", "dark"):
         w, h, rows = ta.read_png(out / ("treespeak-%s.png" % theme))
-        assert w < 640 and h < 400
-        assert not any(rows[0][3::4]) and not any(r[3] for r in rows)
-        assert any(any(r[3::4]) for r in rows)
+        assert w <= 640 + 20 and h < 400
+        inked = [y for y, r in enumerate(rows) if any(r[3::4])]
+        cols = [x for x in range(w) if any(rows[y][x * 4 + 3] for y in inked)]
+        assert inked and (inked[0], h - 1 - inked[-1]) == (10, 10), (inked[:1], inked[-1:], h)
+        assert (cols[0], w - 1 - cols[-1]) == (10, 10), (cols[:1], cols[-1:], w)
     outputs = (tmp_path / "gh_out").read_text()
     assert "light=" in outputs and "dark=" in outputs
 

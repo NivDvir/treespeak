@@ -13,13 +13,19 @@ def num(v):
 def decl(d):
     return "".join("--%s:%s;" % (k, v) for k, v in (d or {}).items())
 
+# sizing() sets these from the authored file count on every relayout, so a strategy's value is laid over it (2026-12-06)
+SIZED = ("LEAF_LEN_MIN", "LEAF_LEN_MAX", "LEAF_C")
+
 def apply_strategy(page, strategy, strategy_dir):
-    for name, value in (strategy.get("constants") or {}).items():
+    constants = strategy.get("constants") or {}
+    for name, value in constants.items():
         rx = re.compile(r"(\b" + re.escape(name) + r"=)(-?\d+(?:\.\d+)?)")
         hits = len(rx.findall(page))
         if not hits: raise SystemExit(name + ": not a numeric constant in tree_watch.html")
         if hits > 1: raise SystemExit("%s: matches %d times" % (name, hits))
         page = rx.sub(lambda m: m.group(1) + num(value), page)
+    sized = "".join("%s=%s;" % (k, num(v)) for k, v in constants.items() if k in SIZED)
+    if sized: page += "\n<script>{const own=sizing;sizing=function(){own();%s};relayout();}</script>" % sized
     colors = strategy.get("colors") or {}
     light, dark = decl(colors.get("light")), decl(colors.get("dark"))
     if light: page += "\n<style>:root{%s}</style>" % light

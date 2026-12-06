@@ -33,7 +33,7 @@ into small-field tritanopia and the chroma is not seen anyway.
 
 The bark (Niv's word, 2026-10-08, twice): a limb takes the colour of its main technology, and
 the colour is the one developers already know it by, GitHub's language colour. Six botanical
-tints were tried first and read as nothing. `--bark` reads the BRAND table from the page and
+tints were tried first and read as nothing. `--bark` reads each technology's `bg` from the page's BADGE registry and
 measures the pairwise CIEDE2000 of the twelve most common technologies, as shown on the light
 theme. There is no bar to pass: the brands are given, and where two sit close the Made-of card
 names them. Pre-registered expectation: at least three of the 66 pairs fall under 8.0, the
@@ -193,18 +193,19 @@ MAJOR = ("Python", "JavaScript", "TypeScript", "C", "C++", "Rust", "Go", "Java",
 CLOSE = 8.0
 
 def brands(page_text=None):
-    """The BRAND table as the page carries it: technology name to hex."""
+    """The brand colours as the page's BADGE registry carries them: technology name to its bg hex."""
     text = page_text if page_text is not None else PAGE.read_text(encoding="utf-8")
-    m = re.search(r"const BRAND=\{(.*?)\};", text, re.S)
+    m = re.search(r"const BADGE=\{(.*?)\};", text, re.S)
     if not m:
-        raise SystemExit("tree_watch.html carries no BRAND table")
-    return {k.strip().strip("'"): v for k, v in re.findall(r"([A-Za-z#+/'. -]+?):'(#[0-9a-fA-F]{6})'", m.group(1))}
+        raise SystemExit("tree_watch.html carries no BADGE registry")
+    found = re.findall(r"(?:'([^']+)'|([A-Za-z][A-Za-z0-9#+]*)):R\('[a-z]+','[a-z]+','(#[0-9a-fA-F]{6})'", m.group(1))
+    return {quoted or bare: bg for quoted, bare, bg in found}
 
 def bark():
     found = brands()
     missing = [k for k in MAJOR if k not in found]
     if missing:
-        raise SystemExit("the page's BRAND table lacks %s" % ", ".join(missing))
+        raise SystemExit("the page's BADGE registry lacks %s" % ", ".join(missing))
     print("%-11s" % "" + "".join("%7s" % k[:6] for k in MAJOR))
     pairs = []
     for a in MAJOR:
@@ -222,7 +223,7 @@ def bark():
     close = [p for p in pairs if p[0] < CLOSE]
     print("\n%d of %d pairs under %.1f dE2000: %s" % (len(close), len(pairs), CLOSE,
           ", ".join("%s/%s %.1f" % (a, b, d) for d, a, b in close) or "none"))
-    print("BRAND  closest pair %s / %s at %.1f dE2000; the brands are given, and the Made-of card names them where they sit close"
+    print("BADGE  closest pair %s / %s at %.1f dE2000; the brands are given, and the Made-of card names them where they sit close"
           % (pairs[0][1], pairs[0][2], pairs[0][0]))
 
 # ---------------------------------------------------------------- the ladder

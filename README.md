@@ -181,6 +181,7 @@ query works on a `--static` page opened from a file.
 | Query | Meaning |
 |---|---|
 | `bare=1` | The canvas alone, on a transparent background. |
+| `specimen=1` | With `bare=1`: keep the folder callouts and the specimen bar (name, counts, technologies, key). The PNG export sets it. |
 | `theme=light` or `theme=dark` | Force the theme; without it the page follows the system. |
 | `focus=<directory>` | Start focused on that directory, as a click on it would. |
 | `scale=<number>` | The pixel ratio of the PNG button's file; default the screen's. |
