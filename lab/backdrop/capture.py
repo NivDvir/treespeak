@@ -5,7 +5,7 @@
     python3 lab/backdrop/capture.py . --install scene.svg      also write the scene there
 """
 
-import argparse, base64, json, pathlib, re, subprocess, sys
+import argparse, base64, json, pathlib, re, subprocess, sys, urllib.parse
 import xml.etree.ElementTree as ET
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -300,18 +300,27 @@ def centered(svg, w, h, stage=(1600, 1000), opacity=0.45):
             "<g opacity='%s'>%s</g></svg>" % (sw, sh, opacity, inner))
 
 
-def capture(browser, path, w, h, dark):
+# 2026-12-06: this repository at 1.0.0 records to 240,000 escaped characters, and the app draws one Svg of 131,072
+def lean_drops(it):
+    a = it["a"]
+    if it["tag"] == "text": return False
+    stroked = a.get("fill") == "none"
+    return stroked and (bool(it["clip"]) or a.get("stroke-width") == "2.1")
+
+
+def capture(browser, path, w, h, dark, focus=None):
     name = path.stem
     pg = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1,
                           color_scheme="dark" if dark else "light")
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.goto(path.as_uri() + "?bare=1")
+    pg.goto(path.as_uri() + "?bare=1" + ("&focus=" + urllib.parse.quote(focus) if focus else ""))
     pg.wait_for_timeout(400)
     pg.evaluate("() => { halos = () => {}; }")
     pg.add_script_tag(content=SVG_CTX)
     pg.evaluate("() => relayout()")
-    scene = pg.evaluate("() => { const c = new SvgCtx(W, H); drawBase(c); return {svg: c.svg(), list: c.list()}; }")
+    scene = pg.evaluate("() => { const c = new SvgCtx(W, H), real = window.Path2D; window.Path2D = SvgPath;"
+                        " try { drawBase(c); } finally { window.Path2D = real; } return {svg: c.svg(), list: c.list()}; }")
     canvas = pg.evaluate("() => BASE.toDataURL()")
     global MIDDLE
     MIDDLE = pg.evaluate("""() => { let a = 1e9, b = -1e9;
@@ -360,6 +369,9 @@ def main():
     ap.add_argument("--center", type=float, metavar="OPACITY",
                     help="place the drawing in the middle of a 1600x1000 stage at this opacity")
     ap.add_argument("--budget", type=int, default=LAYER, help="escaped characters per layer before splitting")
+    ap.add_argument("--focus", metavar="DIRECTORY", help="draw this directory alone, as a click on it would")
+    ap.add_argument("--lean", action="store_true",
+                    help="drop the lines drawn inside an organ and the halo round an untouched one, to fit a rich scene in one layer")
     ap.add_argument("--install", help="also write the scene to this file (FILE-1, FILE-2, ... when layered)")
     ap.add_argument("--out", default=str(OUTCOMES / "backdrop"))
     args = ap.parse_args()
@@ -379,9 +391,11 @@ def main():
             raise SystemExit("%s: neither a repository nor a snapshot in lab/corpus" % args.repo)
         path = page_file(snap, out / "pages", name)
     with launched() as browser:
-        svg, scene, canvas = capture(browser, path, args.width, args.height, not args.light)
+        svg, scene, canvas = capture(browser, path, args.width, args.height, not args.light, args.focus)
         (out / (name + ".svg")).write_text(svg, encoding="utf-8")
         (out / (name + ".png")).write_bytes(base64.b64decode(canvas.split(",", 1)[1]))
+        if args.lean:
+            scene = dict(scene, items=[it for it in scene["items"] if not lean_drops(it)])
         wrap = (lambda s: centered(s, args.width, args.height, opacity=args.center)) if args.center else (lambda s: s)
         layers = pack(scene, wrap, args.budget)
         exact = compare(browser, svg, canvas, args.width, args.height)
