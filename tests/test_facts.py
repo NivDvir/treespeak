@@ -66,3 +66,10 @@ def test_a_wide_directory_is_fat_by_its_file_count(grove):
     facts = grove.facts(grove.snapshot())
     wide = [d for d in facts["fat_dirs"] if d["p"] == "wide"]
     assert wide and wide[0]["direct_files"] == 30
+
+def test_hotspots_that_tie_on_commits_times_lines_go_by_path(grove):
+    snap = grove.snapshot()
+    extra = [{"p": p, "s": "M", "ln": ln, "ln0": ln, "nw": 0, "ch": ch, "kind": "authored", "t": 0, "n": 1, "m": "", "mt": 0}
+             for p, ch, ln in (("src/z.py", 2, 100), ("src/b.py", 4, 50), ("src/k.py", 5, 40), ("src/a.py", 1, 900))]
+    snap = dict(snap, files=[f for f in snap["files"] if f["ch"] < 2] + extra)
+    assert [h["p"] for h in grove.facts(snap)["hotspots"]] == ["src/b.py", "src/k.py", "src/z.py"]

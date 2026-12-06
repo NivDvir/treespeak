@@ -33,8 +33,9 @@ def test_the_page_is_untouched_but_for_the_wrap_and_the_appended_blocks():
     assert core == PAGE
 
 def test_a_missing_declaration_stops_the_build():
+    assert "TRUNK_W=21" in PAGE
     with pytest.raises(SystemExit):
-        workbench.loosen(PAGE.replace("TRUNK_W=18", "TRUNK_WIDE=18"))
+        workbench.loosen(PAGE.replace("TRUNK_W=21", "TRUNK_WIDE=21"))
 
 def test_the_static_page_keeps_its_snapshot_and_carries_the_registry():
     out = workbench.build_page(tree_watch.static_page({"name": "sample", "files": []}), True)
@@ -156,6 +157,22 @@ def test_reset_puts_the_drawing_back(browser, tmp_path):
     pg.close()
     assert not errs1 and not errs, (errs1, errs)
     assert back == base
+
+# sizing() sets the length bounds from the file count on every relayout, so a moved knob must outlive it (2026-12-06)
+def test_a_length_knob_holds_against_sizing_and_reset_hands_it_back(browser, tmp_path):
+    product, bench = built(tmp_path)
+    one, errs1 = opened(browser, product)
+    base, sized = bitmap(one), one.evaluate("() => [LEAF_LEN_MIN, LEAF_LEN_MAX]")
+    one.close()
+    pg, errs = opened(browser, bench, "#bare")
+    pg.evaluate("() => { WB.set('LEAF_LEN_MIN', 4); WB.set('LEAF_LEN_MAX', 60); }")
+    moved, held = bitmap(pg), pg.evaluate("() => [LEAF_LEN_MIN, LEAF_LEN_MAX]")
+    pg.evaluate("() => WB.reset()")
+    back, again = bitmap(pg), pg.evaluate("() => [LEAF_LEN_MIN, LEAF_LEN_MAX]")
+    pg.close()
+    assert not errs1 and not errs, (errs1, errs)
+    assert held == [4, 60] and moved != base
+    assert again == sized and back == base
 
 def test_the_toolbars_do_not_scroll_sideways_on_a_phone(browser, tmp_path):
     bench = built(tmp_path)[1]

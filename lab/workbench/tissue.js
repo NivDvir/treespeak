@@ -12,21 +12,20 @@ WBT.live=()=>WB.state.corpus==='live'&&WBT.outline;
 WBT.veins=function(f){const o=WBT.live()&&WBT.outline[f.p];if(o)return o;
   const n=Math.max(1,f.ln||1),c=Math.max(2,Math.min(14,Math.round(Math.sqrt(n)/1.5))),bl=[];
   for(let i=0;i<c;i++)bl.push([Math.round(n*i/c),Math.round(n/c),[]]);return [n,bl];};
-WBT.blade=function(g,px,py){if(!px&&!py&&g.bp)return g.bp;const p=new Path2D(),bd=badgeOf(g.f);p.beginPath=()=>{};
-  if(bd)bladePath(p,bd,g,g.len,g.wid/2,px||0,py||0);else leafPath(p,g,g.len,g.wid/2,px||0,py||0);if(!px&&!py)g.bp=p;return p;};
+WBT.blade=function(g,px,py){if(!px&&!py&&g.bp)return g.bp;const p=new Path2D(),f=g.f;
+  organPath(p,morphOf(f),roleOf(f).role==='test',g.len,g.wid/2,px||0,py||0,!!(px||py));if(!px&&!py)g.bp=p;return p;};
 WBT.pigment=function(f){const authored=f.kind==='authored',grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),bd=badgeOf(f);
   if(WB.state.tissuePigment==='brand'&&bd)return bd.bg;
   return blend(CC[grow?'A':f.s]||CC.F,WBT.GREEN,f.s==='F'&&!grow?0.38:0.5);};
 // the brand's letters or mark as variegation: the product's mark is sampled cell by cell, and a cell inside it takes
 // its pigment, so the mark is made of the blade's own cells and has their edges, under the veins and the light
-WBT.markInk=function(b,g,bd,len,halfW,z){const poly=!!bd.blade,iface=!poly&&roleOf(g.f).role==='interface';
-  const cx=poly?len*0.42:len*0.47,cy=iface?halfW*0.5:0,across=iface?halfW*0.8:halfW*1.5,side=Math.min(len,halfW*2);
-  if(bd.mark==='snakes'){const r=Math.max(0.6,halfW*0.2);b.fillStyle='#fff';b.beginPath();b.arc(cx,iface?cy:-halfW*0.45,r,0,TAU);b.fill();
-    if(!iface){b.fillStyle=bd.bg;b.beginPath();b.arc(cx,halfW*0.45,r,0,TAU);b.fill();}return true;}
-  if(bd.mark){const ms=poly?side*0.8:Math.min(across,len*0.5);if(ms*z<4)return false;b.translate(cx,cy);b.rotate(poly?-Math.PI/2:-g.ang);drawMark(b,bd,ms);return true;}
+WBT.markInk=function(b,g,bd,len,halfW,z){const iface=roleOf(g.f).role==='interface',cx=len*0.34,cy=iface?-halfW*0.46:0,box=iface?halfW*0.82:halfW*1.2;
+  if(bd.m==='serpent'){const r=Math.max(0.6,halfW*0.15);b.fillStyle=bd.fg;b.beginPath();b.arc(len*0.25,-halfW*0.34,r,0,TAU);b.fill();
+    if(!iface){b.fillStyle=tone(bd.bg,0.72);b.beginPath();b.arc(len*0.54,halfW*0.34,r,0,TAU);b.fill();}return true;}
+  if(bd.mark){const ms=Math.min(box,len*0.46);if(ms*z<4)return false;b.translate(cx,cy);b.rotate(-g.ang);drawMark(b,bd.mark,ms,bd);return true;}
   if(!bd.text)return false;
-  const n=bd.text.length,px=poly?Math.min(side*0.7,side*0.62/Math.max(1,n*0.55)):Math.min(across,len*0.5/(n*0.6));if(px*z<5.5)return false;
-  b.translate(cx,cy);if(poly){b.rotate(-Math.PI/2);if(Math.sin(g.ang)<0)b.rotate(Math.PI);}else if(Math.cos(g.ang)<0)b.rotate(Math.PI);
+  const n=bd.text.length,px=Math.min(box,len*0.46/(n*0.62));if(px*z<5.5)return false;
+  b.translate(cx,cy);if(Math.cos(g.ang)<0)b.rotate(Math.PI);
   b.fillStyle=bd.fg;b.font='bold '+px.toFixed(1)+'px system-ui,-apple-system,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(bd.text,0,0);return true;};
 // a cell's corners are worked out only when the cell is drawn (2026-11-25)
 WBT.hexes=function(len,hw,s,fn){const dx=s*1.732,dy=s*1.5;
@@ -37,7 +36,7 @@ WBT.grain=(len,hw,n)=>Math.sqrt(len*hw*1.5/Math.min(Math.max(n,12),2500)/2.6);
 // the cells a leaf's mark is made of are worked out once per file and size, and kept across redraws, so a
 // relayout after a day's work samples only the leaves that changed (2026-11-25)
 WBT.marks=new Map();
-WBT.mark=function(b,g,bd,len,hw,n,K){const f=g.f,key=[f.p,len,g.wid,g.ang,hw,n,K,DPR,bd.text,bd.mark,bd.bg,bd.fg,bd.half,!!bd.blade,roleOf(f).role,CC.dark].join('|');
+WBT.mark=function(b,g,bd,len,hw,n,K){const f=g.f,key=[f.p,len,g.wid,g.ang,hw,n,K,DPR,bd.text,bd.mark,bd.bg,bd.fg,bd.half,bd.m,roleOf(f).role,CC.dark].join('|');
   let e=WBT.marks.get(f.p);if(!e||e.key!==key){e={key,cells:WBT.markCells(g,bd,len,hw,n,K)};WBT.marks.set(f.p,e);}
   if(!e.cells)return;
   for(const [pts,col] of e.cells){b.fillStyle=col;b.beginPath();pts.forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();b.fill();}};
@@ -57,7 +56,7 @@ WBT.counts=function(){const m=new Map(),at=d=>{let e=m.get(d);if(!e){e={n:0,ch:[
   for(const f of DATA.files){if(f.kind!=='authored')continue;
     for(let d=dirOf(f.p);;d=dirOf(d)){const e=at(d);e.n++;if(f.s!=='F')e.ch.push(f.s);if(!d)break;}}
   return m;};
-WBT.wood=function(g){const c=blend(woodOf(g.tech),CC.wood,0.62);return g.hot?c:blend(c,CC.dark?'#5a5750':'#cdbfa8',0.38);};
+WBT.wood=function(g){const c=blend(woodBark(g.tech,true),CC.wood,0.62);return g.hot?c:blend(c,CC.dark?'#5a5750':'#cdbfa8',0.38);};
 // a limb leaves its parent along the parent's own line and bends to its place, so a fork is a curve and not a
 // corner; the ends stay where the layout put them, and the leaves on a limb move with it (2026-11-24)
 WBT.MANIFEST=/^(package\.json|requirements[\w.-]*\.txt|pyproject\.toml|setup\.py|Pipfile|go\.mod|Cargo\.toml|Gemfile|pom\.xml|build\.gradle(\.kts)?|composer\.json|Package\.swift|mix\.exs|pubspec\.yaml)$/;
@@ -92,7 +91,7 @@ WBT.limb=function(p,g,r){p.moveTo(r[0][0]+r[0][2]*r[0][4],r[0][1]+r[0][3]*r[0][4
   for(let i=r.length-1;i>=0;i--){const q=r[i];p.lineTo(q[0]-q[2]*q[4],q[1]-q[3]*q[4]);}p.closePath();
   const e=r[r.length-1];p.moveTo(e[0]+e[4],e[1]);p.arc(e[0],e[1],e[4],0,TAU,true);
 };
-WBT.seg=function(b,g,K,cnt){const {nx,ny}=segGeom(g),wm=Math.max(g.w,g.w2),mx=(g.x1+g.x2)/2,my=(g.y1+g.y2)/2;
+WBT.seg=function(b,g,K,cnt){const a=Math.atan2(g.y2-g.y1,g.x2-g.x1),nx=-Math.sin(a)/2,ny=Math.cos(a)/2,wm=Math.max(g.w,g.w2),mx=(g.x1+g.x2)/2,my=(g.y1+g.y2)/2;
   const lit=(nx*WBT.LX+ny*WBT.LY)>=0?1:-1,c=WBT.wood(g);
   if(wm*K<1.6){b.strokeStyle=WBT.tone(c,0.9);b.lineWidth=wm;b.beginPath();b.moveTo(g.x1,g.y1);b.quadraticCurveTo(g.bz.cx,g.bz.cy,g.x2,g.y2);b.stroke();return;}
   const wg=g.root?wm*1.8:wm,gr=b.createLinearGradient(mx+nx*wg*lit,my+ny*wg*lit,mx-nx*wg*lit,my-ny*wg*lit);
@@ -125,7 +124,7 @@ WBT.rootPath=function(p,pts){pts.forEach((q,i)=>{const x=q[0]+q[2]*q[4],y=q[1]+q
 WBT.cells=function(b,len,hw,n,pig,K){b.beginPath();
   WBT.hexes(len,hw,WBT.grain(len,hw,n),(x,y,corners)=>{corners().forEach((q,k)=>k?b.lineTo(q[0],q[1]):b.moveTo(q[0],q[1]));b.closePath();});
   b.strokeStyle=WBT.tone(pig,0.62,0.17);b.lineWidth=0.45/K;b.stroke();};
-WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.blade?g.wid:g.wid/2,authored=f.kind==='authored';
+WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=g.wid/2,authored=f.kind==='authored';
   const brand=WB.state.tissuePigment==='brand'&&bd,s=f.s,grow=authored&&(f.ln>(f.ln0||0)||(f.ln0||0)===0),dim=leafDim(f);
   const stale=WB.state.staleDim&&authored&&s!=='F'&&age(f)>86400&&(f.ln0||0)>0;
   const pig=authored?WBT.pigment(f):(CC.dark?'#6f746a':'#cfd3c4'),vein=WBT.veinCol(f,pig),px=seen?len*K:0,blade=WBT.blade(g);
@@ -136,7 +135,7 @@ WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.bla
   if(b.globalAlpha<1){const al=b.globalAlpha;b.globalAlpha=1;b.fillStyle=CC.dark?'#2a2c2e':'#f1efe8';b.fill(blade);b.globalAlpha=al;}
   b.fillStyle=pig;b.fill(blade);
   b.save();b.clip(blade);
-  if(brand&&bd.half&&!(!bd.blade&&roleOf(f).role==='interface')){b.fillStyle=bd.half;b.fillRect(0,bd.blade?-len:0,len,len);}
+  if(brand&&bd.half&&roleOf(f).role!=='interface'){b.fillStyle=bd.half;b.fillRect(0,0,len,len);}
   const gr=b.createLinearGradient(0,lit*hw,0,-lit*hw);
   gr.addColorStop(0,'rgba(255,255,255,0.2)');gr.addColorStop(0.47,'rgba(255,255,255,0.04)');gr.addColorStop(0.53,'rgba(0,0,0,0.17)');gr.addColorStop(1,'rgba(0,0,0,0.05)');
   b.fillStyle=gr;b.fillRect(-2,-hw*2,len+4,hw*4);
@@ -164,7 +163,7 @@ WBT.leaf=function(b,g,K,seen){const f=g.f,len=g.len,bd=badgeOf(f),hw=bd&&!bd.bla
   const sp=b.createRadialGradient(0,0,0,0,0,len*0.32);sp.addColorStop(0,'rgba(255,255,255,0.26)');sp.addColorStop(1,'rgba(255,255,255,0)');
   b.fillStyle=sp;b.fillRect(-len,-len*8,len*2,len*16);b.restore();
   b.restore();
-  if(brand&&bd.blade&&authored&&len>=12&&roleOf(f).role==='test'){b.strokeStyle=vein;b.lineWidth=Math.max(1,len*0.06);b.beginPath();b.moveTo(len*0.7,hw*0.05);b.lineTo(len*0.78,hw*0.35);b.lineTo(len*0.92,-hw*0.15);b.stroke();}
+  if(brand&&authored&&len>=12&&roleOf(f).role==='test'){b.strokeStyle=vein;b.lineWidth=Math.max(1,len*0.06);b.beginPath();b.moveTo(len*0.7,hw*0.05);b.lineTo(len*0.78,hw*0.35);b.lineTo(len*0.92,-hw*0.15);b.stroke();}
   if(authored&&!dim){b.strokeStyle=grow?CC.A:CC[s];b.lineWidth=Math.max(1/K,len*0.045);}
   else{b.strokeStyle=WBT.tone(pig,0.66,0.7);b.lineWidth=Math.max(0.4/K,len*0.012);}
   b.stroke(blade);

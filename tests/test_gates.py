@@ -55,6 +55,14 @@ def test_the_tokens_come_from_the_product_page():
     with pytest.raises(SystemExit):
         ladder.tokens(":root{--bg:#fff}\n")
 
+def test_the_bark_reads_each_brand_from_the_badge_registry():
+    found = ladder.brands()
+    assert found["Python"].lower() == "#3776ab" and found["C++"].lower() == "#00599c"
+    assert found["C/C++"].lower() == "#5c8dbc" and found["R"].lower() == "#276dc3" and found["C#"].lower() == "#68217a"
+    assert all(k in found for k in ladder.MAJOR)
+    with pytest.raises(SystemExit):
+        ladder.brands("const BRAND={Python:'#3776AB'};")
+
 # ---------------------------------------------------------------- gate D
 
 @pytest.mark.parametrize("path,hit", [

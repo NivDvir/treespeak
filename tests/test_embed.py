@@ -72,8 +72,8 @@ def test_the_default_canvas_is_the_one_main_draws(browser, tmp_path):  # noqa: F
         pytest.skip("no main branch to compare with")
     if tree_watch.BOOT not in before: pytest.skip("main's page carries another boot line")
     here = json.loads((ROOT / "plugin/.claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
-    # 2026-12-05: 0.9.3 blends each limb's base into its parent on Niv's word; the guard is back the moment main carries it
-    if here == "0.9.4" and shipped != here: return
+    # 2026-12-06: 1.0.0 redraws the tree to the canonical methodology on Niv's word; the guard is back the moment main carries it
+    if here == "1.0.0" and shipped != here: return
     old = tmp_path / "main.html"
     old.write_text(before.replace(tree_watch.BOOT, "const SNAP=" + json.dumps(SNAP, separators=(",", ":")).replace("<", "\\u003c")
                                   + ";receive(SNAP);"), encoding="utf-8")
@@ -264,3 +264,17 @@ def test_the_highlight_layer_sits_on_the_canvas_box_on_a_2x_screen(browser, tmp_
     ctx.close()
     assert not errs, errs
     assert all(abs(a - b) <= 1 for a, b in zip(*boxes)), boxes
+
+def test_the_export_asks_for_the_specimen_and_a_bare_page_without_it_draws_no_bar(browser, tmp_path):  # noqa: F811
+    url = tree_watch.page_url("http://127.0.0.1:9", theme="dark")
+    assert "bare=1" in url and "specimen=1" in url
+    bottom = "() => { relayout(); const d = cv.getContext('2d').getImageData(0, cv.height - 30 * DPR, cv.width, 30 * DPR).data; let n = 0;" \
+             " for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return [n, d.length / 4]; }"
+    got = {}
+    for query in ("?bare=1", "?bare=1&specimen=1"):
+        ctx, pg, errs = opened(browser, page_at(tmp_path), query)
+        got[query] = pg.evaluate(bottom)
+        ctx.close()
+        assert not errs, errs
+    assert got["?bare=1"][0] == 0, got
+    assert got["?bare=1&specimen=1"][0] > 0.9 * got["?bare=1&specimen=1"][1], got

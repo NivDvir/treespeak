@@ -18,6 +18,7 @@ def test_the_defaults(make_repo):
     assert cfg.classify("yarn.lock") == "generated"
     assert cfg.classify("vendor/x.js") == "vendored"
     assert cfg.classify("a.webp") == "data"
+    assert cfg.classify("a/favicon.ico") == "data"
     assert cfg.classify("access/reach/reach.py") == "authored"
 
 def test_the_first_matching_kind_wins(make_repo):

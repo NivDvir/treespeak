@@ -62,6 +62,12 @@ lens's half-width (the lens's curve only reaches half its control offset), flat 
 teeth in the same proportion, so `--roles` now measures both. Predicted: the branded blade
 clears every pair at both scales, the needle source against interface at 16 px included,
 because its half-width is 3.5 px where the lens's was 1.8.
+
+Since 1.0.0 (2026-12-06) a leaf is an organ, and an interface is a blueprint lower chamber inside
+the contour rather than a flat side, so a mask of the outline no longer carries it. `--roles`
+draws each role with the product's own organ() and counts, over the pixels either organ inks, the
+share where the two differ by more than 24 in any channel; `brand` is the file's own morphotype
+against the unknown technology's lance.
 """
 
 import argparse, itertools, pathlib, statistics as st, sys
@@ -143,25 +149,26 @@ ROLE_FILES = {"source": "x/a.%s", "interface": None, "test": "tests/a.%s"}
 ROLE_IFACE = {"broad": "x/a.pyi", "needle": "x/a.h", "frond": "x/a.d.ts", "scale": "x/a.proto"}
 
 ROLES = """(spec) => {
-  const [habits, exts, iface, len, dpr, brand] = spec, out = {}, path = brand ? (b, g, l, w, x, y) => bladePath(b, badgeOf(g.f), g, l, w, x, y) : leafPath;
+  const [habits, exts, iface, len, dpr, brand] = spec, out = {};
   for (const hb of habits) {
     const files = {source: 'x/a.' + exts[hb], test: 'tests/a.' + exts[hb]};
     if (iface[hb]) files.interface = iface[hb];
-    const hw = len * (HABITS[hb].ratio == null ? LEAF_WID_RATIO : HABITS[hb].ratio) / 2;
-    const W = Math.ceil(len + 12), H = Math.ceil(Math.max(12, hw * 3 + 12)), masks = {};
+    const wr = p => { const m = brand ? morphOf({p}) : 'lance'; return m === 'lance' ? LEAF_WID_RATIO : MORPH_WR[m]; };
+    const W = Math.ceil(len + 16), H = Math.ceil(Math.max(12, len * 0.82 * 1.5 + 14)), pics = {};
     for (const role in files) {
       const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
-      const b = c.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 6, H / 2);
-      b.fillStyle = '#000'; b.strokeStyle = '#000'; b.lineWidth = 1;
-      path(b, {f: {p: files[role]}}, len, hw, 0, 0); b.fill(); b.stroke();
-      const d = b.getImageData(0, 0, c.width, c.height).data, m = [];
-      for (let i = 3; i < d.length; i += 4) m.push(d[i] > 0 ? 1 : 0);
-      masks[role] = m;
+      const b = c.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 8 * dpr, H / 2 * dpr);
+      const f = {p: files[role], s: 'F', kind: 'authored', ln: 100, ln0: 100, nw: 0}, o = organOf(f, len, len * wr(f.p) / 2, 0);
+      if (!brand) { o.t = null; o.m = 'lance'; }
+      organ(b, o);
+      pics[role] = b.getImageData(0, 0, c.width, c.height).data;
     }
-    const pairs = {}, roles = Object.keys(masks);
+    const pairs = {}, roles = Object.keys(pics);
     for (let i = 0; i < roles.length; i++) for (let j = i + 1; j < roles.length; j++) {
-      const a = masks[roles[i]], c2 = masks[roles[j]]; let either = 0, one = 0;
-      for (let k = 0; k < a.length; k++) { if (a[k] || c2[k]) either++; if (a[k] !== c2[k]) one++; }
+      const a = pics[roles[i]], c2 = pics[roles[j]]; let either = 0, one = 0;
+      for (let k = 0; k < a.length; k += 4) {
+        if (!a[k + 3] && !c2[k + 3]) continue; either++;
+        if (Math.max(Math.abs(a[k] - c2[k]), Math.abs(a[k + 1] - c2[k + 1]), Math.abs(a[k + 2] - c2[k + 2]), Math.abs(a[k + 3] - c2[k + 3])) > 24) one++; }
       pairs[roles[i] + '|' + roles[j]] = either ? one / either : 0;
     }
     out[hb] = pairs;
@@ -182,15 +189,15 @@ def role_report(browser, scale, dpr, brand=False):
     pg.close()
     if errs:
         raise SystemExit("roles: %s" % errs[0])
-    print("scale %.1f px, %s   Jaccard distance between the blades of two roles, per habit"
-          % (scale, "the branded blade (twice the lens's half-width)" if brand else "the lens leaf"))
+    print("scale %.1f px, %s   share of differing pixels between the organs of two roles, per habit"
+          % (scale, "the technology's own organ" if brand else "the unknown technology's lance"))
     print("%-8s%18s%20s%20s" % ("habit", "source / test", "source / interface", "interface / test"))
     short = []
     for hb in HABITS:
         pairs = got[hb]
         cells = []
         for key in ("source|test", "source|interface", "interface|test"):
-            v = pairs.get(key)
+            v = pairs.get(key, pairs.get("|".join(key.split("|")[::-1])))
             cells.append("%s" % ("-" if v is None else "%.2f" % v))
             if v is not None and v < BAR:
                 short.append("%s %s" % (hb, key.replace("|", "/")))
