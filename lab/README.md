@@ -141,7 +141,7 @@ strategy keys (`constants`, `colors`, `override`) still work.
 
 ## The gates
 
-`PLAN.md` holds the stages and their gates; these are the instruments. None of them needs a
+`docs/design-record.md` holds what the instruments settled; these are the instruments. None of them needs a
 browser unless it says so, and none of them touches the product.
 
 | Tool | What it answers |
@@ -158,7 +158,7 @@ browser unless it says so, and none of them touches the product.
 | `lab/fetch_corpus2.py`, `lab/fetch_history.py`, `lab/global_corpus.txt` | the 110 gzipped manifests under `lab/corpus2/` and the dates behind them |
 
 Every gate carries its prediction in its docstring, written before the first run, and the
-measured figure goes beside it in `PLAN.md`. Pages and answers land under `lab/outcomes/`,
+measured figure goes beside it in `docs/design-record.md`. Pages and answers land under `lab/outcomes/`,
 which git ignores; a sitting worth keeping is saved by hand under `lab/runs/`.
 
 ## Graduation
