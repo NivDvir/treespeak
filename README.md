@@ -3,11 +3,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/flask-dark.png">
-    <img src="docs/images/flask-light.png" width="480" alt="Flask drawn by Treespeak: a blue Python trunk, limbs per directory, each file a leaf in its technology's brand colours, outlined where it changed since June 2025">
+    <img src="docs/images/flask-light.png" width="640" alt="Flask drawn by Treespeak 1.0.0: a blue Python trunk, a limb per directory, each file a leaf with its technology's icon at the base, outlined where it changed since June 2025, with folder callouts and a specimen bar">
   </picture>
   <br>
   <sub><a href="https://github.com/pallets/flask">pallets/flask</a> at <code>49943b5</code> (30 October 2026), growth since 1 June 2025:
-  <code>tree_watch.py --repo flask --since 2025-06-01 --png flask.png</code></sub>
+  <code>tree_watch.py --repo flask --since 2025-06-01 --png flask.png --width 800 --height 760</code></sub>
 </p>
 
 > "If the AI can communicate at terabits per second, and you're communicating at bits per second, it's like talking to a tree."
@@ -17,33 +17,30 @@ This is the tree. Treespeak draws a git repository as a growing plant — direct
 by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
 architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list over the watermarked canvas, shifting the tree into the open space beside the list and lighting hover at full strength both ways, with a thin accent curve tying the lit row to its leaf or limb.
 
-A leaf wears its technology's brand: a natural leaf on its stalk, turned at its habit's angle,
-painted in the brand's colours with the brand's mark set into the lamina under the midrib — Angular's
-red shield with the white A, TypeScript's blue TS, JavaScript's yellow JS, Python's blue-and-yellow
-leaf with the two eyes, the C family's blues, Rust's gear, Go's cyan, Java's cup, Ruby's gem,
-React's atom, Vue's V, and some sixty more; a file of a technology the viewer does not know is the
-plain lens leaf. A brand that already has a leaf-like shape of its own keeps it with gently bowed
-organic edges and a central midrib, hung from the stalk by its flat edge and turned with the twig
-like every other leaf: Angular's, HTML5's and CSS3's shields, Vue's V, Ruby's gem. Size is still
-lines. Each side limb leaves its parent tangentially along a smooth curve, narrowing into its collar
-while the trunk flares at its foot and naked shoot tips trim past the last leaf. Git state is the
-leaf's outline (green added, orange modified, blue moved, red deleted), warning and hotspot rings
-follow smooth outer hulls around the blade, and an untouched leaf desaturates into opaque matte
-pigment rather than turning transparent, so growth still reads cleanly without limbs bleeding through
-foliage. A limb's wood is living bark tinted by what the limb is mostly made of and blended with its
-parent's wood, its base starting in the parent's colour and stepping to its own just past the knee, and a "Made of" card draws each technology's leaf beside its share, for the whole tree
-or the focused limb. Within a technology a file's role shapes the blade: a header or a declaration is
-a half leaf, a test wears curved forward-swept serrations across both lens and polygon blades. Each
-technology family also keeps a twig habit (needles for the C family, pairs for the Java family,
-fronds for the web, scales for config, drooping for prose, broad for scripting). Hover a leaf and the
-tip shows its leaf and names its technology and role; hover a limb and it says what the limb is
-mostly made of. Zoom in and lateral veins appear on broad blades while a tree under 2,500 parts is
-redrawn as vectors, so the leaves and their letters stay crisp. A directory's children fan out as a
-leader and sectors: the heaviest continues the parent's line, the rest alternate to either side by
-rank, each with room proportional to the square root of its file count, so a chain of single
-directories goes straight and a big subtree gets a big sector. A day's work turns no limb: each
-child's place is kept until the directory grows by a tenth, a newcomer takes the fan's edge, and the
-drawing keeps its scale while it still fits.
+The drawing follows one specification, [`docs/technobotanical_drawing_methodology.md`](docs/technobotanical_drawing_methodology.md).
+A file is an organ that is half desktop icon, half leaf. Its base is the technology's own tablet:
+Angular's red shield with the white A, TypeScript's blue TS, Python's blue and yellow, a lined
+document for prose, a data sheet for config, a plain lance for a technology the viewer does not
+know. The rest sweeps to a leaf tip. Text and marks stay upright whichever way the leaf points.
+Size is still lines. A file's role shapes the organ: an interface or a declaration has a blueprint
+lower half, a test has a serrated edge and a tick, a deleted file is a dashed skeleton.
+
+Git state sits apart from the body, as a soft aura, an outline and a calyx at the stalk (green
+added, amber modified, blue moved, red deleted). Sap strands in the same colours run along the bark
+from the trunk to every shoot that changed, so a day's work can be traced from the root. One ring
+around a leaf marks a file that is too long or a hotspot. An untouched leaf is drawn in matte,
+desaturated pigment.
+
+A limb's bark is opaque and tinted by what the limb is mostly made of. A directory that only holds
+one directory becomes a short internode that hands its name on, so a deep namespace chain does not
+draw a bare pole. A directory's children fan out as leaders and sectors, weighted by their lines,
+and a limb's girth follows the pipe model: it carries the area of what grows from it. Folder
+callouts name the main limbs. The specimen bar under the tree gives the repository's name, its
+counts, its technologies and the key; the PNG export carries it.
+
+A day's work turns no limb. Each child's place is kept, a newcomer takes the fan's edge, and the
+drawing keeps its scale and the trunk its place while the tree still fits. Hover a leaf and the tip
+names its technology and role; hover a limb and it says what the limb is mostly made of.
 
 On a touch screen, a tap reveals what a hover reveals — the name of the leaf, branch or twig
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with
@@ -294,3 +291,5 @@ The drawing itself — layout, colours, geometry, interaction — changes only o
 ## License
 
 Treespeak is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). It may be used, changed and shared for any noncommercial purpose: personal use, study, research, and use by charities, schools and other noncommercial organizations. Commercial use needs a separate license from the copyright holder; ask through [github.com/NivDvir](https://github.com/NivDvir).
+
+The getreticle mark and name in the corner of the drawing belong to Niv Dvir. This license grants no right to use them apart from the drawing they come with.
