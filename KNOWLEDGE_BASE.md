@@ -404,7 +404,7 @@ configurations, not on pieces, so a chunk read at ten bits per second covers far
 a line does. That is the whole case for a lawful drawing, and it names the limit of the bet:
 nothing here shows a drawing is a better unit than text, only that the unit, not the rate, is
 what is open to design. It is also the measured fact behind the line the project is named for
-(CLAUDE.md, ruling of 2026-10-16): the human at bits per second is the tree.
+(the naming decision of 2026-10-16): the human at bits per second is the tree.
 **What it does not establish:** the paper is about behaviour and decision, not about reading
 pictures or code, and the figure is a review's estimate across tasks, not a measurement on
 programmers.

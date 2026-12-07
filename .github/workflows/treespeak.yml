@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # this repository's growth start is frozen for Gate F′ (PLAN.md), so the drawing keeps its .treespeak.json
+      # this repository's growth start is frozen, so the drawing keeps its .treespeak.json
       - uses: ./
         with:
           since: config

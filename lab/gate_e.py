@@ -9,7 +9,7 @@
 
 Stage E moves language out of colour and into form: an outline has no palette ceiling, and
 the lab now draws eight (lab/workbench/apply.js, WB.paths): lens, ellipse, needle, drop, oak,
-heart, maple, serrate. Gate E (PLAN.md): eight outlines distinguishable at the canopy scale the
+heart, maple, serrate. Gate E: eight outlines distinguishable at the canopy scale the
 corpus actually produces, tested by rendering and pixel comparison.
 
 Each blade is drawn as WB.frame draws it — the fill and the one-pixel stroke, the petiole left
