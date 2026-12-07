@@ -1,4 +1,9 @@
-# Treespeak
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+    <img src="docs/images/banner-light.png" width="800" alt="Treespeak: a git repository, drawn as a growing plant">
+  </picture>
+</h1>
 
 <p align="center">
   <picture>
@@ -14,9 +19,27 @@
 >
 > <sub>— Elon Musk, [Lex Fridman Podcast #438](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/), 2 August 2024; first said at the [World AI Conference, Shanghai](https://www.businessinsider.com/elon-musk-human-computer-communication-sounds-like-whale-speech-ai-2019-8), 29 August 2019.</sub>
 
-This is the tree. Treespeak draws a git repository as a growing plant — directories as branches, files as leaves sized by written lines, hotspots
-by churn, growth rendered since a start date. Ships as a skill plus an MCP server for
-architecture-facts queries (fat files, thin or fat directories, hotspots, growth since start). A "file tree" button adds a classic directory list over the watermarked canvas, shifting the tree into the open space beside the list and lighting hover at full strength both ways, with a thin accent curve tying the lit row to its leaf or limb.
+This is the tree. Treespeak draws a git repository as a growing plant, so you can see where the code is and what changed without reading it line by line.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reading-dark.png">
+    <img src="docs/images/reading-light.png" width="800" alt="Four close-ups of the drawing, each with one hand-drawn mark. A folder is a branch: limbs fork where directories do. A file is a leaf: its size is the lines written in it. Its base is the technology, each one in its own colours and letters. An outline is a change: green added, amber modified, blue moved, red deleted.">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-dark.png">
+    <img src="docs/images/list-light.png" width="800" alt="On the left, Flask as the familiar expandable list of folders and files, each top-level folder in its own colour. On the right, the same repository drawn by Treespeak. A line in each folder's colour runs from the folder to its limb, which glows in that colour: tests, docs, src/flask and examples. A dotted line ties one file, app.py, to its leaf, and the three files at the root sit on the trunk.">
+  </picture>
+  <br>
+  <sub>The list you already know, and the same files as a tree: every folder is a limb, every file a leaf on it. An illustration over a real drawing of <a href="https://github.com/pallets/flask">pallets/flask</a>; the colours and lines are added here to show the mapping.</sub>
+</p>
+
+It ships as a skill plus an MCP server for architecture-facts queries (fat files, thin or fat directories, hotspots by churn, growth since a start date). A "file tree" button adds a classic directory list over the watermarked canvas, shifting the tree into the open space beside the list and lighting hover at full strength both ways, with a thin accent curve tying the lit row to its leaf or limb.
+
+## How to read the drawing
 
 The drawing follows one specification, [`docs/technobotanical_drawing_methodology.md`](docs/technobotanical_drawing_methodology.md).
 A file is an organ that is half desktop icon, half leaf. Its base is the technology's own tablet:
