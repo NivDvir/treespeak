@@ -6,4 +6,3 @@ lab/outcomes/
 build/
 dist/
 *.egg-info/
-CLAUDE.local.md
