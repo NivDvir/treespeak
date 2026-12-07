@@ -31,10 +31,10 @@ This is the tree. Treespeak draws a git repository as a growing plant, so you ca
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-dark.png">
-    <img src="docs/images/list-light.png" width="800" alt="The viewer with its file tree button on: the familiar list of Flask's folders and files on the left, the same repository as a tree behind it, and a thin curve tying the hovered row, tests, to its limb, which is lit">
+    <img src="docs/images/list-light.png" width="800" alt="On the left, Flask as the familiar expandable list of folders and files, each top-level folder in its own colour. On the right, the same repository drawn by Treespeak. A line in each folder's colour runs from the folder to its limb, which glows in that colour: tests, docs, src/flask and examples. A dotted line ties one file, app.py, to its leaf, and the three files at the root sit on the trunk.">
   </picture>
   <br>
-  <sub>The list you already know, and the same files as a tree behind it. Hover a row and its limb lights; hover a leaf and its row does.</sub>
+  <sub>The list you already know, and the same files as a tree: every folder is a limb, every file a leaf on it. An illustration over a real drawing of <a href="https://github.com/pallets/flask">pallets/flask</a>; the colours and lines are added here to show the mapping.</sub>
 </p>
 
 It ships as a skill plus an MCP server for architecture-facts queries (fat files, thin or fat directories, hotspots by churn, growth since a start date). A "file tree" button adds a classic directory list over the watermarked canvas, shifting the tree into the open space beside the list and lighting hover at full strength both ways, with a thin accent curve tying the lit row to its leaf or limb.
