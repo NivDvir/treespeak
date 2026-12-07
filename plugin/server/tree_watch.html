@@ -477,6 +477,16 @@ function drawCallouts(b){for(const c of CALLOUTS){const ex=c.ax<c.x?c.x:c.ax>c.x
     drawFolder(b,c.x+8,c.y+4,12,c.wood);b.font='600 11px '+SANS;b.textAlign='left';b.textBaseline='middle';b.fillStyle=CC.ink;b.fillText(c.text,c.x+25,c.y+c.h/2+0.5);b.fillStyle=CC.muted;b.fillText(' · '+c.fig,c.x+25+c.tw,c.y+c.h/2+0.5);}}
 // the specimen bar: what this is, what it is made of, and how to read the marks; it stays put while the drawing is panned
 const BAR_H=38;
+// 2026-12-07: the maker's mark, getreticle's small no-grain form, sits at the lower right on every surface
+const MARK_URL='https://getreticle.com';let MARK=null;
+function drawMark(b){MARK=null;if(!DATA||!TREE||H<220||W<260)return;const m=20,k=m/48,word='getreticle';
+  b.save();b.font='500 13px '+SANS;const tw=b.measureText(word).width,x=W-16-tw-7-m,y=H-(SPECIMEN?BAR_H:0)-14-m;
+  b.textBaseline='middle';b.textAlign='left';b.fillStyle=CC.muted;b.fillText(word,x+m+7,y+m/2+0.5);
+  b.translate(x,y);b.scale(k,k);b.fillStyle='#17110e';b.beginPath();b.moveTo(11,0);b.arcTo(48,0,48,48,11);b.arcTo(48,48,0,48,11);b.arcTo(0,48,0,0,11);b.arcTo(0,0,48,0,11);b.closePath();b.fill();
+  b.strokeStyle=b.fillStyle='#f4b196';b.lineWidth=5.2;b.lineCap=b.lineJoin='round';b.beginPath();
+  b.moveTo(11,19);b.lineTo(11,11);b.lineTo(19,11);b.moveTo(29,11);b.lineTo(37,11);b.lineTo(37,19);b.moveTo(37,29);b.lineTo(37,37);b.lineTo(29,37);b.moveTo(19,37);b.lineTo(11,37);b.lineTo(11,29);b.stroke();
+  b.beginPath();b.arc(24,24,4.2,0,Math.PI*2);b.fill();b.restore();MARK={x:x-4,y:y-4,w:m+7+tw+8,h:m+8};}
+function onMark(e){if(!MARK)return false;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;return mx>=MARK.x&&mx<=MARK.x+MARK.w&&my>=MARK.y&&my<=MARK.y+MARK.h;}
 function drawBar(b){if(!SPECIMEN||!DATA||!TREE||H<220)return;const node=sub(TREE,FOCUS)||TREE,y=H-BAR_H,mid=y+BAR_H/2+0.5;
   b.save();b.fillStyle=alpha(CC.bg,0.94);b.fillRect(0,y,W,BAR_H);b.strokeStyle=alpha(CC.ink,0.14);b.lineWidth=1;b.beginPath();b.moveTo(0,y+0.5);b.lineTo(W,y+0.5);b.stroke();
   b.textBaseline='middle';b.textAlign='left';let x=14;drawFolder(b,x,y+11,15,CC.wood);x+=22;
@@ -523,7 +533,7 @@ function paint(tick){const r=cv.getBoundingClientRect();X.setTransform(DPR,0,0,D
   if(BASE){X.setTransform(DPR*VIEW.s,0,0,DPR*VIEW.s,DPR*VIEW.x,DPR*VIEW.y);
     if(VIEW.s>VECTOR_ZOOM&&HITS.length<=VECTOR_HITS){DRAW_ZOOM=VIEW.s;drawBase(X);DRAW_ZOOM=1;}else X.drawImage(BASE,0,0,r.width,r.height);
     X.setTransform(DPR,0,0,DPR,0,0);}
-  halos();drawBar(X);PKEY=pkey(r);PBASE=BASE;if(treelist.hi){if(tick!==true)paintHi(r);}else hilite();}
+  halos();drawBar(X);drawMark(X);PKEY=pkey(r);PBASE=BASE;if(treelist.hi){if(tick!==true)paintHi(r);}else hilite();}
 function paintHi(r){const hi=treelist.hi;if(!hi)return;r=r||cv.getBoundingClientRect();if(hi.width!==cv.width||hi.height!==cv.height){hi.width=cv.width;hi.height=cv.height;}const hs=hi.style,hw=cv.clientWidth+'px',hh=cv.clientHeight+'px';if(hs.width!==hw||hs.height!==hh){hs.left=cv.offsetLeft+cv.clientLeft+'px';hs.top=cv.offsetTop+cv.clientTop+'px';hs.right=hs.bottom='auto';hs.width=hw;hs.height=hh;}
   const hx=hi.getContext('2d');hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,r.width,r.height);hiliteOn(hx);tether(hx);}
 let HIRAF=0;
@@ -588,20 +598,20 @@ function zoomBy(f,sx,sy){zoomTo(VIEW.s*f,sx,sy);}
 function wheelFactor(e){let d=e.deltaY;if(e.deltaMode===1)d*=16;else if(e.deltaMode===2)d*=H;d=Math.max(-100,Math.min(100,d));return Math.exp(-d*(e.ctrlKey?0.01:0.0025));}
 function resetView(){VIEW.s=1;VIEW.x=0;VIEW.y=0;paint();}
 cv.addEventListener('pointerdown',e=>{COARSE=e.pointerType!=='mouse';TAPFROM=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){drag={x:e.clientX,y:e.clientY,vx:VIEW.x,vy:VIEW.y,moved:0};cv.style.cursor='grabbing';}else if(pts.size===2){const v=[...pts.values()];pinchD=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1])||1;pinchS=VIEW.s;drag=null;}});
-cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();if(!pts.has(e.pointerId)){hover(hitTest(e.clientX-r.left,e.clientY-r.top),e.clientX,e.clientY);cv.style.cursor=HOVER&&HOVER.t!=='l'?'pointer':'grab';return;}
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();if(!pts.has(e.pointerId)){if(onMark(e)){hover(null);cv.style.cursor='pointer';return;}hover(hitTest(e.clientX-r.left,e.clientY-r.top),e.clientX,e.clientY);cv.style.cursor=HOVER&&HOVER.t!=='l'?'pointer':'grab';return;}
   pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>=2){const v=[...pts.values()],d=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1])||1,cx=(v[0][0]+v[1][0])/2-r.left,cy=(v[0][1]+v[1][1])/2-r.top;zoomTo(pinchS*d/pinchD,cx,cy);return;}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.hypot(dx,dy));VIEW.x=drag.vx+dx;VIEW.y=drag.vy+dy;paint();}});
 function endPointer(e){pts.delete(e.pointerId);if(drag){wasDrag=drag.moved>4;drag=null;cv.style.cursor='grab';}}
 cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',endPointer);
 // wasDrag is set so the click handler below consumes the tap: one tap reveals, the next acts (2026-09-12)
 cv.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||pts.size||!TAPFROM)return;
-  if(Math.hypot(e.clientX-TAPFROM[0],e.clientY-TAPFROM[1])>TAP_DRIFT)return;
+  if(Math.hypot(e.clientX-TAPFROM[0],e.clientY-TAPFROM[1])>TAP_DRIFT)return;if(onMark(e))return;
   const r=cv.getBoundingClientRect(),g=hitTest(e.clientX-r.left,e.clientY-r.top,TAP_REACH);
   TAPOWN=true;if(g&&g.t!=='l'&&sameHit(g,HOVER))setFocus(g.p);else hover(g,e.clientX,e.clientY);TAPOWN=false;wasDrag=true;});
 cv.addEventListener('pointerleave',()=>{if(!pts.size){hover(null);cv.style.cursor='grab';}});
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomBy(wheelFactor(e),e.clientX-r.left,e.clientY-r.top);},{passive:false});
 cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect();if(!hitTest(e.clientX-r.left,e.clientY-r.top))resetView();});
-cv.addEventListener('click',()=>{if(wasDrag){wasDrag=false;return;}if(HOVER&&HOVER.t!=='l')setFocus(HOVER.p);});
+cv.addEventListener('click',e=>{if(wasDrag){wasDrag=false;return;}if(onMark(e)){window.open(MARK_URL,'_blank','noopener');return;}if(HOVER&&HOVER.t!=='l')setFocus(HOVER.p);});
 document.getElementById('zoomctl').addEventListener('click',e=>{const b=e.target.closest('button[data-z]');if(!b)return;if(b.dataset.z==='in')zoomBy(ZOOM_STEP,W/2,H/2);else if(b.dataset.z==='out')zoomBy(1/ZOOM_STEP,W/2,H/2);else resetView();});
 document.querySelector('#zoomctl [data-x="png"]').addEventListener('click',()=>{if(DATA)exportCanvas(QS.get('scale')).toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=DATA.name+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},'image/png');});
 document.addEventListener('click',e=>{const b=e.target.closest('nav.crumb [data-p], .recent [data-p]');if(b)setFocus(b.dataset.p);});
