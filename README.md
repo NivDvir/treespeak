@@ -28,6 +28,15 @@ This is the tree. Treespeak draws a git repository as a growing plant, so you ca
   </picture>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-dark.png">
+    <img src="docs/images/list-light.png" width="800" alt="The viewer with its file tree button on: the familiar list of Flask's folders and files on the left, the same repository as a tree behind it, and a thin curve tying the hovered row, tests, to its limb, which is lit">
+  </picture>
+  <br>
+  <sub>The list you already know, and the same files as a tree behind it. Hover a row and its limb lights; hover a leaf and its row does.</sub>
+</p>
+
 It ships as a skill plus an MCP server for architecture-facts queries (fat files, thin or fat directories, hotspots by churn, growth since a start date). A "file tree" button adds a classic directory list over the watermarked canvas, shifting the tree into the open space beside the list and lighting hover at full strength both ways, with a thin accent curve tying the lit row to its leaf or limb.
 
 ## How to read the drawing
