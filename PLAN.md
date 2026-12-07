@@ -11,6 +11,11 @@ The product moves to **0.9.0** (on top of 0.8.6 on `main`), lifting the 0.8.0 lo
 word for the six-part botanical-brand and list-shift hybridization (Stage E, ninth word) and
 restarting the Gate F′ exposure clock at 0.9.0 once merged and installed.
 
+2026-12-06: the product is **1.0.0**. On Niv's word the drawing was rewritten to
+`docs/technobotanical_drawing_methodology.md`, which is its specification from here on (ruling in
+`CLAUDE.md`). The look is frozen at 1.0.0, and the Gate F′ exposure clock restarts from zero once
+1.0.0 is installed. The table below is the 0.9.0 state it was built on.
+
 | item | state |
 |---|---|
 | product | 0.9.0: tangential curved limbs (`g.bz`), root flare and collar narrowing, living hierarchical bark, bowed polygon brand blades with midribs, marks under veins, opaque matte untouched leaves, curved forward-swept test serrations inside smooth warning/hotspot hulls, horizontal `ox` shift beside `#treelist` and a full-strength `#hi` hover overlay; on top of 0.8.6's halo-free PNG export and 0.8.0's `since` presets and compact `tree_snapshot` |
@@ -24,7 +29,7 @@ restarting the Gate F′ exposure clock at 0.9.0 once merged and installed.
 predicted. The scramble of this repository moves 86% of its 194 files' substance across a
 directory.
 
-## The look is frozen (Niv's word, 2026-11-25; restarted at 0.9.0 on 2026-12-05)
+## The look is frozen (Niv's word, 2026-11-25; restarted at 0.9.0 on 2026-12-05 and at 1.0.0 on 2026-12-06)
 
 **Why.** Gate F′ asks whether a break in a drawing Niv has learned feels wrong. Learning needs
 weeks against a drawing that holds still. Since 0.5.12 the look changed every few days, so the
@@ -110,6 +115,11 @@ was the first baseline.
   now sized to the canvas's box. `lab/pixeldiff.py` against 0.9.3: zero differing pixels on all six
   snapshots at dpr 1, 2 and 3; the default canvas is untouched, so the exposure clock is not
   restarted by this release.
+- 2026-12-06, 1.0.0, Niv's word: the freeze is lifted for the technobotanical rewrite and
+  re-established at 1.0.0. Exposure day 1 is the first working day after Niv installs 1.0.0, and
+  the earliest sitting is three weeks after that day 1 (and at least 15 logged days).
+  `lab/stability.py`, one new file, leaves moved more than 2 px: django 0.6%, express 10.8%,
+  flask 0%, gin 0%, react 4.9%, requests 6.4%; no limb turns; relayout is a fixed point.
 
 **The lab keeps working**, on other repositories. Tissue, the four remaining Merge hypotheses and
 any workbench setting that is not the default stay off this repository's drawing until the sitting,
