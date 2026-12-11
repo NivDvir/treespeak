@@ -142,7 +142,8 @@ On a push (say to `main`), the action publishes `latest/light.png` and `latest/d
 ```
 
 The images live on their own branch, which holds nothing else and can be deleted at any time; the
-default branch is never written to. A pull request from a fork gets a read-only token, so there the
+default branch is never written to. The commit is made through GitHub's API, so GitHub signs it and it
+passes a rule that requires signed commits. A pull request from a fork gets a read-only token, so there the
 images are only kept as the run's artifact. The runner needs Python 3.7 or newer and Chrome or
 Chromium, both already on GitHub's `ubuntu-latest`.
 

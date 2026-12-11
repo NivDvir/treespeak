@@ -128,3 +128,84 @@ def test_shape_lines_omits_a_bullet_whose_data_is_missing():
     assert ta.shape_lines(no_change).splitlines() == ta.shape_lines(FULL_FACTS).splitlines()[::2]
     only_dirs = {"fat_dirs": [{"p": "x"}], "hotspots": "garbage"}
     assert ta.shape_lines(only_dirs) == "- Fat directories: `x/`"
+
+class FakeGithub:
+    def __init__(self, branch_files=None, fail_ref_updates=0):
+        self.calls, self.blobs, self.trees, self.commits = [], {}, {}, {}
+        self.head = None
+        self.fail_ref_updates = fail_ref_updates
+        if branch_files is not None:
+            self.trees["t0"] = {"tree": [{"path": p, "type": "blob", "sha": "b-" + p} for p in branch_files]
+                                + [{"path": "latest", "type": "tree", "sha": "x"}]}
+            self.commits["c0"] = {"tree": {"sha": "t0"}}
+            self.head = "c0"
+
+    def __call__(self, method, url, token, body=None):
+        self.calls.append((method, url.split("/repos/o/r")[1], body))
+        path = url.split("/repos/o/r")[1]
+        if method == "POST" and path == "/git/blobs":
+            sha = "blob%d" % len(self.blobs); self.blobs[sha] = body; return {"sha": sha}
+        if method == "GET" and path.startswith("/git/ref/heads/"):
+            if self.head is None: raise ta.urllib.error.HTTPError(url, 404, "missing", {}, None)
+            return {"object": {"sha": self.head}}
+        if method == "GET" and path.startswith("/git/commits/"): return self.commits[path.rsplit("/", 1)[1]]
+        if method == "GET" and path.startswith("/git/trees/"): return self.trees[path.split("/")[-1].split("?")[0]]
+        if method == "POST" and path == "/git/trees":
+            sha = "t%d" % (len(self.trees) + 1); self.trees[sha] = body; return {"sha": sha}
+        if method == "POST" and path == "/git/commits":
+            sha = "c%d" % (len(self.commits) + 1); self.commits[sha] = body; return {"sha": sha}
+        if path.startswith("/git/refs"):
+            if self.fail_ref_updates:
+                self.fail_ref_updates -= 1
+                raise ta.urllib.error.HTTPError(url, 422, "refused", {}, None)
+            return {}
+        raise AssertionError((method, url))
+
+    def sent(self, method, path):
+        return [b for m, p, b in self.calls if m == method and p == path]
+
+def run_publish(monkeypatch, tmp_path, fake, stamped=False):
+    monkeypatch.setattr(ta, "api", fake)
+    monkeypatch.setattr(ta.time, "sleep", lambda s: None)
+    paths = {}
+    for theme in ("light", "dark"):
+        paths[theme] = str(tmp_path / (theme + ".png"))
+        Path(paths[theme]).write_bytes(theme.encode())
+    return ta.publish(paths, "latest", "o/r", "treespeak-images", "tok", "https://api.example", stamped)
+
+def test_publish_creates_the_branch_as_a_root_commit_with_a_readme_when_it_is_missing(monkeypatch, tmp_path):
+    fake = FakeGithub()
+    commit, names = run_publish(monkeypatch, tmp_path, fake)
+    assert names == {"light": "latest/light.png", "dark": "latest/dark.png"}
+    assert any(b["encoding"] == "utf-8" and b["content"].startswith("Images drawn by the Treespeak action")
+               for b in fake.sent("POST", "/git/blobs"))
+    tree = fake.sent("POST", "/git/trees")[0]
+    assert "base_tree" not in tree and "README.md" in [e["path"] for e in tree["tree"]]
+    assert fake.sent("POST", "/git/commits")[0]["parents"] == []
+    assert fake.sent("POST", "/git/refs") == [{"ref": "refs/heads/treespeak-images", "sha": commit}]
+
+def test_publish_deletes_old_files_in_the_folder_and_leaves_other_folders_alone(monkeypatch, tmp_path):
+    fake = FakeGithub(["latest/light.png", "latest/old.png", "pr-3/light-1.png"])
+    commit, names = run_publish(monkeypatch, tmp_path, fake)
+    tree = fake.sent("POST", "/git/trees")[0]
+    assert tree["base_tree"] == "t0"
+    by_path = {e["path"]: e["sha"] for e in tree["tree"]}
+    assert by_path["latest/old.png"] is None
+    assert by_path["latest/light.png"] and by_path["latest/dark.png"]
+    assert "pr-3/light-1.png" not in by_path and "latest" not in by_path
+    assert fake.sent("POST", "/git/commits")[0]["parents"] == ["c0"]
+    assert fake.sent("PATCH", "/git/refs/heads/treespeak-images") == [{"sha": commit, "force": False}]
+
+@pytest.mark.parametrize("existing", [None, ["latest/old.png"]])
+def test_publish_never_sends_author_committer_or_signature(monkeypatch, tmp_path, existing):
+    fake = FakeGithub(existing)
+    run_publish(monkeypatch, tmp_path, fake)
+    bodies = fake.sent("POST", "/git/commits")
+    assert bodies and all(not {"author", "committer", "signature"} & set(b) for b in bodies)
+
+def test_publish_retries_when_the_ref_update_is_refused_and_uploads_the_images_once(monkeypatch, tmp_path):
+    fake = FakeGithub(["latest/old.png"], fail_ref_updates=1)
+    commit, names = run_publish(monkeypatch, tmp_path, fake)
+    assert len(fake.sent("PATCH", "/git/refs/heads/treespeak-images")) == 2
+    assert len(fake.sent("POST", "/git/blobs")) == 2
+    assert commit and names["light"] == "latest/light.png"

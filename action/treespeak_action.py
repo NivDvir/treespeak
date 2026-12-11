@@ -1,5 +1,5 @@
 """Draw the repository as a Treespeak tree in a GitHub Actions job, publish the images and comment on the pull request."""
-import json, os, pathlib, shutil, struct, subprocess, sys, tempfile, time, urllib.error, urllib.request, zlib
+import base64, json, os, pathlib, struct, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 WATCH = HERE.parent / "plugin" / "server" / "tree_watch.py"
@@ -120,40 +120,52 @@ def api(method, url, token, body=None):
     req = urllib.request.Request(url, method=method, data=None if body is None else json.dumps(body).encode(),
                                  headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
                                           "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "treespeak-action"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with urllib.request.urlopen(req, timeout=60) as resp:
         text = resp.read().decode()
         return json.loads(text) if text else None
 
 
-def publish(paths, folder, repository, branch, token, server, stamped):
-    """Commit the images to folder on branch, replacing what was there; the commit and the files' paths."""
-    remote = "%s/%s.git" % (server.replace("://", "://x-access-token:%s@" % token, 1), repository)
+def publish(paths, folder, repository, branch, token, api_url, stamped):
+    """Commit the images to folder on branch through the Git database API, replacing what was there; the commit and the files' paths."""
+    base = "%s/repos/%s" % (api_url, repository)
     stamp = time.strftime("-%Y%m%d%H%M%S") if stamped else ""
     names = {theme: "%s/%s%s.png" % (folder, theme, stamp) for theme in paths}
+    blobs = {}
+    for theme, src in paths.items():
+        content = base64.b64encode(pathlib.Path(src).read_bytes()).decode()
+        blobs[theme] = api("POST", base + "/git/blobs", token, {"content": content, "encoding": "base64"})["sha"]
+    entries = [{"path": names[theme], "mode": "100644", "type": "blob", "sha": blobs[theme]} for theme in paths]
+    message = "%s: draw the tree" % folder
+    ref_url = base + "/git/ref/heads/" + urllib.parse.quote(branch, safe="/")
     for attempt in range(5):
-        work = tempfile.mkdtemp(prefix="treespeak-assets-")
-        git("init", "-q", cwd=work)
-        git("remote", "add", "origin", remote, cwd=work)
-        git("config", "user.name", "github-actions[bot]", cwd=work)
-        git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com", cwd=work)
-        if subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", branch], cwd=work,
-                          capture_output=True).returncode == 0:
-            git("checkout", "-q", "-B", branch, "FETCH_HEAD", cwd=work)
+        try:
+            head = api("GET", ref_url, token)["object"]["sha"]
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+            head = None
+        if head:
+            tree_sha = api("GET", "%s/git/commits/%s" % (base, head), token)["tree"]["sha"]
+            old = api("GET", "%s/git/trees/%s?recursive=1" % (base, tree_sha), token)["tree"]
+            drops = [{"path": o["path"], "mode": "100644", "type": "blob", "sha": None} for o in old
+                     if o["type"] == "blob" and o["path"].startswith(folder + "/") and o["path"] not in names.values()]
+            tree = api("POST", base + "/git/trees", token, {"base_tree": tree_sha, "tree": entries + drops})["sha"]
+            parents = [head]
         else:
-            git("checkout", "-q", "--orphan", branch, cwd=work)
-            pathlib.Path(work, "README.md").write_text(
-                "Images drawn by the Treespeak action. Nothing here is code; the branch can be deleted at any time.\n")
-        target = pathlib.Path(work, folder)
-        if target.exists(): shutil.rmtree(target)
-        target.mkdir(parents=True)
-        for theme, src in paths.items(): shutil.copy(src, pathlib.Path(work, names[theme]))
-        git("add", "-A", cwd=work)
-        git("commit", "-q", "--allow-empty", "-m", "%s: draw the tree" % folder, cwd=work)
-        pushed = subprocess.run(["git", "push", "-q", "origin", "HEAD:refs/heads/" + branch], cwd=work,
-                                capture_output=True, text=True)
-        if pushed.returncode == 0: return git("rev-parse", "HEAD", cwd=work), names
-        log("push to %s refused (%s), retrying" % (branch, pushed.stderr.strip().splitlines()[-1:] or ""))
-        shutil.rmtree(work, ignore_errors=True)
+            readme = "Images drawn by the Treespeak action. Nothing here is code; the branch can be deleted at any time.\n"
+            readme_sha = api("POST", base + "/git/blobs", token, {"content": readme, "encoding": "utf-8"})["sha"]
+            first = {"path": "README.md", "mode": "100644", "type": "blob", "sha": readme_sha}
+            tree = api("POST", base + "/git/trees", token, {"tree": [first] + entries})["sha"]
+            parents = []
+        # no author or committer: GitHub signs the commit only when both are left out (2026-12-11)
+        commit = api("POST", base + "/git/commits", token, {"message": message, "tree": tree, "parents": parents})["sha"]
+        try:
+            if head: api("PATCH", base + "/git/refs/heads/" + urllib.parse.quote(branch, safe="/"), token,
+                         {"sha": commit, "force": False})
+            else: api("POST", base + "/git/refs", token, {"ref": "refs/heads/" + branch, "sha": commit})
+            return commit, names
+        except urllib.error.HTTPError as e:
+            if e.code not in (409, 422): raise
+            log("update of %s refused (HTTP %d), retrying" % (branch, e.code))
         time.sleep(2 + 3 * attempt)
     raise SystemExit("could not push the images to the %s branch" % branch)
 
@@ -274,9 +286,12 @@ def main():
     branch = env("TS_BRANCH", "treespeak-images")
     folder = "pr-%d" % pr["number"] if mode == "comment" else env("TS_FOLDER", "latest")
     try:
-        commit, names = publish(paths, folder, repository, branch, token, server, mode == "comment")
+        commit, names = publish(paths, folder, repository, branch, token, api_url, mode == "comment")
     except SystemExit as e:
         raise SystemExit("%s (does the job have permissions: contents: write?)" % e)
+    except urllib.error.HTTPError as e:
+        raise SystemExit("publishing the images failed with HTTP %d (does the job have permissions: contents: write?)"
+                         % e.code)
     urls = image_urls(server, repository, commit, names)
     stable = image_urls(server, repository, branch, names)
     set_output("light-url", urls["light"])
