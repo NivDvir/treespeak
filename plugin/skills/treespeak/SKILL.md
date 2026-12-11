@@ -71,7 +71,7 @@ events. The README's "Embedding the drawing under another interface" has the who
 | `keep` | `[]` | Globs rescued from `skip` and `skip_segments`. |
 | `kinds` | generated, vendored, data | Per kind, `names` / `suffixes` / `segments` / `prefixes`; a kind given here replaces that kind's defaults whole. |
 | `leaf_cap` | `24` | Direct files above which a directory counts as fat. A directory in the top 5 % by authored lines (at least one) counts as fat too. |
-| `warn_lines` | `400` | Lines above which a file gets the red rim and counts as fat. |
+| `warn_lines` | `400` | Lines above which a file gets the dark ring and counts as fat. |
 | `max_read` | `2097152` | Bytes read per file when counting lines. |
 
 ## The viewer as a project's preview server

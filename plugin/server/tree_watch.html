@@ -137,8 +137,9 @@ function roleOf(f){const parts=f.p.split('/'),name=parts[parts.length-1];
   if(parts.slice(0,-1).some(s=>TEST_DIRS.has(s.toLowerCase()))||TEST_NAME.test(name))return{role:'test',word:'test'};
   if(/\.d\.ts$/i.test(name)||name==='py.typed')return{role:'interface',word:'declaration'};
   const w=IFACE_EXT[extOf(name).toLowerCase()];return w?{role:'interface',word:w}:{role:'source',word:''};}
-// growth is more lines than at the base, or no lines there, or a file the base did not hold; an authored file is active when it grew or its git state is anything but frozen or deleted
-function grew(f){return f.ln>(f.ln0||0)||(f.ln0||0)===0||!!f.nw;}
+// growth is more lines than at the base, or a file the base did not hold; an authored file is active when it grew or its git state is anything but frozen or deleted
+// 2026-12-11: a file empty at the base and still empty has not grown; django's 1,263 binary .mo files drew as added
+function grew(f){return f.ln>(f.ln0||0)||!!f.nw;}
 function isActive(f){return f.kind==='authored'&&f.s!=='D'&&!!filters[f.s]&&(grew(f)||f.s!=='F');}
 function stateKey(f){return f.s==='D'?'D':grew(f)||f.s==='U'||f.s==='F'?'A':f.s;}
 function leafDim(f){return !isActive(f);}
@@ -333,8 +334,11 @@ function drawMark(b,mk,s,c){const h=s/2,fg=c.fg;b.fillStyle=fg;b.strokeStyle=fg;
     b.beginPath();b.moveTo(-0.98*h,0.1*h);b.lineTo(0.98*h,0.1*h);b.quadraticCurveTo(0.7*h,0.85*h,-0.1*h,0.85*h);b.quadraticCurveTo(-0.85*h,0.85*h,-0.98*h,0.1*h);b.fill();}
   else if(mk==='lock'){b.fillRect(-0.62*h,-0.08*h,1.24*h,0.98*h);b.lineWidth=Math.max(0.7,0.24*h);b.beginPath();b.arc(0,-0.08*h,0.4*h,Math.PI,0);b.stroke();}}
 let COLS=new Map();
-function organCols(t,dorm){const key=(t?t.name:'')+(dorm?'|d':'|a');let c=COLS.get(key);if(c)return c;
-  const tp=dorm?(CC.dark?0.48:0.44):0,d=x=>x&&tp?blend(x,CC.dormant,tp):x;let bg=t?t.bg:(CC.dark?'#6F7C74':'#8A9A8E'),fg=t?t.fg:'#FFFFFF';
+// 2026-12-11: prominence by role, from the name alone: at rest source keeps most of its brand, a test less, and prose, config, data and the unknown least
+const REST_PULL=[0.55,0.74,0.85];
+function rankOf(f,t){return(!t||t.h==='droop'||t.h==='scale')?2:roleOf(f).role==='test'?1:0;}
+function organCols(t,dorm,rank){rank=rank||0;const key=(t?t.name:'')+(dorm?'|d'+rank:'|a');let c=COLS.get(key);if(c)return c;
+  const tp=dorm?REST_PULL[rank]:0,d=x=>x&&tp?blend(x,CC.dormant,tp):x;let bg=t?t.bg:(CC.dark?'#6F7C74':'#8A9A8E'),fg=t?t.fg:'#FFFFFF';
   if(t&&t.m==='console'&&CC.dark)bg=blend(bg,CC.consoleBg,0.6);
   c={bg:d(bg),half:d(t&&t.half),bg2:d(t&&t.bg2),fg:tp?blend(fg,CC.dormant,0.34*tp):fg,paper:d(CC.paper),fold:d(CC.paperFold)};COLS.set(key,c);return c;}
 function axial(b,x,y,o){b.translate(x,y);b.scale(1,o.sky);if(Math.cos(o.ang)<-1e-5)b.rotate(Math.PI);}
@@ -386,11 +390,11 @@ const INSIDE={
 INSIDE.codex=INSIDE.media=INSIDE.tile;
 // one organ in its own frame: aura, body, what is inside, the role's mark, the bezel in its own brand, then the state's outline and
 // calyx set apart from the body so a green outline never touches a red shield, and one ring for a monolith or a hotspot
-function organ(b,o){const {t,m,L,H}=o,test=o.role==='test',c=organCols(t,o.dorm),Z=L*DRAW_ZOOM,P=(px,py,hull)=>{const p=new Path2D();organPath(p,m,test,L,H,px,py,hull);return p;},body=P(0,0,false);
+function organ(b,o){const {t,m,L,H}=o,test=o.role==='test',c=organCols(t,o.dorm,o.rank),Z=L*DRAW_ZOOM,P=(px,py,hull)=>{const p=new Path2D();organPath(p,m,test,L,H,px,py,hull);return p;},body=P(0,0,false);
   if(o.del){b.fillStyle=alpha(CC.D,CC.dark?0.15:0.10);b.fill(body);b.strokeStyle=CC.D;b.lineWidth=0.9;b.stroke(body);b.lineWidth=0.7;b.beginPath();b.moveTo(0,0);b.lineTo(0.94*L,0);
     for(const u of[0.28,0.52,0.74])for(const s of[-1,1]){b.moveTo(u*L,0);b.lineTo((u+0.12)*L,s*H*0.66*(1-u*0.5));}b.stroke();return;}
   if(o.act){b.fillStyle=alpha(o.state,CC.dark?0.28:0.22);b.fill(P(1.8,1.4,true));}
-  else if(!o.mini){b.strokeStyle=CC.rim;b.lineWidth=2.1;b.stroke(body);}
+  else if(!o.mini){b.strokeStyle=CC.rim;b.lineWidth=1.3;b.stroke(body);}
   b.fillStyle=m==='folio'?c.paper:c.bg;b.fill(body);
   b.save();b.clip(body);const e=INSIDE[m](b,o,c,Z);
   if(o.role==='interface'){b.fillStyle=CC.dark?'#172130':'#EBF5FF';b.fillRect(-0.1*L,0,1.2*L,H+2);b.strokeStyle=alpha(CC.blueprint,0.32);b.lineWidth=0.6;b.beginPath();
@@ -405,13 +409,13 @@ function organ(b,o){const {t,m,L,H}=o,test=o.role==='test',c=organCols(t,o.dorm)
     const cw=Math.max(2.6,0.16*L),ch=Math.max(2.6,0.56*H);b.beginPath();b.moveTo(-0.45*cw,0);b.quadraticCurveTo(-0.38*cw,-ch,0.62*cw,-ch);b.lineTo(0.16*cw,-0.42*ch);b.lineTo(0.55*cw,0);b.lineTo(0.16*cw,0.42*ch);b.lineTo(0.62*cw,ch);b.quadraticCurveTo(-0.38*cw,ch,-0.45*cw,0);b.closePath();
     b.fillStyle=o.state;b.fill();b.strokeStyle=CC.rim;b.lineWidth=0.7;b.stroke();}
   if(o.warn||o.hot){const pad=o.act?3.3:2.2,ring=P(pad,pad,true);
-    if(o.warn){b.strokeStyle=CC.warn;b.lineWidth=o.hot?1.45:1.35;b.stroke(ring);}
+    if(o.warn){b.strokeStyle=tone(c.bg,CC.dark?1.45:0.58);b.lineWidth=1.05;b.stroke(ring);}
     if(o.hot){b.setLineDash(o.warn?[3.6,3.6]:[2.6,2.4]);b.strokeStyle=CC.hot;b.lineWidth=o.warn?1.55:1.35;b.stroke(ring);b.setLineDash([]);}}}
 function organOf(f,L,H,ang){const t=badgeOf(f),act=isActive(f),del=f.s==='D';
-  return{t,m:t?t.m:'lance',role:roleOf(f).role,L,H,ang,sky:Math.cos(ang)<-1e-5?-1:1,act,del,dorm:!act&&!del,state:CC[stateKey(f)],warn:f.kind==='authored'&&!del&&(f.ln||0)>WARN_LINES,hot:HOT.has(f.p)};}
+  return{t,m:t?t.m:'lance',role:roleOf(f).role,rank:rankOf(f,t),L,H,ang,sky:Math.cos(ang)<-1e-5?-1:1,act,del,dorm:!act&&!del,state:CC[stateKey(f)],warn:f.kind==='authored'&&!del&&(f.ln||0)>WARN_LINES,hot:HOT.has(f.p)};}
 function drawLeaf(b,g){const f=g.f,o=organOf(f,g.len,g.wid/2,g.ang);g.hotspot=o.hot;
   b.save();if(f.kind!=='authored')b.globalAlpha=0.6;
-  b.strokeStyle=o.del?CC.D:o.act?o.state:tone(organCols(o.t,true).bg,CC.dark?1.1:0.8);b.lineWidth=o.act?1.25:0.9;if(o.del)b.setLineDash([2,2]);
+  b.strokeStyle=o.del?CC.D:o.act?o.state:tone(organCols(o.t,true,o.rank).bg,CC.dark?1.1:0.8);b.lineWidth=o.act?1.25:0.9;if(o.del)b.setLineDash([2,2]);
   b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();b.setLineDash([]);
   b.translate(g.px,g.py);b.rotate(g.ang);b.scale(1,o.sky);organ(b,o);b.restore();}
 function drawMini(x,name,box,ang){const t=BADGE[name]||null,m=t?t.m:'lance',L=box*0.86,a=ang==null?-Math.PI/5:ang,H=L*MORPH_WR[m]/2;
@@ -426,7 +430,7 @@ function nameHottest(){for(const g of HITS){if(g.t==='b'){const h=HOTLIST.find(f
     else g.hotspot=HOT.has(g.f.p);}}
 // bark is the colour of what a limb is mostly made of, held inside a narrow band of lightness, pulled toward plain wood, and a quarter toward its parent
 function woodBark(tech,active){const own=tech&&BADGE[tech]&&BADGE[tech].bg;let w=CC.wood;
-  if(own){const [h,s,l]=hexHsl(own),sat=s<0.08?0:Math.min(s,active?0.68:0.42),lit=CC.dark?Math.max(0.38,Math.min(0.56,l)):Math.max(0.34,Math.min(0.48,l));w=blend(hslHex(h,sat,lit),CC.wood,active?0.36:0.54);}
+  if(own){const [h,s,l]=hexHsl(own),sat=s<0.08?0:Math.min(s,active?0.68:0.42),lit=CC.dark?Math.max(0.38,Math.min(0.56,l)):Math.max(0.34,Math.min(0.48,l));w=blend(hslHex(h,sat,lit),CC.wood,active?0.5:0.8);}
   return active?w:blend(w,CC.dormant,0.25);}
 function woodOf(g,parWood){const w=woodBark(g.tech,!!g.hot);return parWood?blend(w,parWood,0.25):w;}
 function segAt(g,t){const [x,y]=bzPt(g,t),[tx,ty]=bzTan(g,t),w0=g.wb||g.w,w1=g.w2,we=g.we||w1;
@@ -449,8 +453,8 @@ function drawSap(b,g){if(!g.hot||!g.sap)return;const ks=['A','M','R'].filter(k=>
 const MANIFESTS=new Set(['package.json','pyproject.toml','Cargo.toml','Dockerfile','go.mod','setup.py','setup.cfg','Gemfile','pom.xml','build.gradle','CMakeLists.txt','Makefile','composer.json','requirements.txt']);
 function drawGround(b,root){const rx=root.x1,ry=root.y1,wb=root.wb||root.w,wood=root.wood||CC.wood;
   b.save();b.translate(rx,ry+wb*0.42);b.scale(1,0.14);const gr=b.createRadialGradient(0,0,0,0,0,5.2*wb);gr.addColorStop(0,CC.dark?'rgba(0,0,0,.55)':'rgba(40,30,20,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=gr;b.beginPath();b.arc(0,0,5.2*wb,0,TAU);b.fill();b.restore();
-  const pairs=wb>=14?2:1,man=DATA.files.filter(f=>dirOf(f.p)===(root.p||'')&&MANIFESTS.has(baseName(f.p))&&isActive(f)),sap=man.length?CC[stateKey(man[0])]:null;
-  for(let j=0;j<pairs;j++)for(const s of[-1,1]){const x0=rx+s*wb*0.18,y0=ry-wb*(1.05+0.55*j),ex=rx+s*wb*(1.5+0.8*j),ey=ry+wb*0.44;
+  const man=DATA.files.filter(f=>dirOf(f.p)===(root.p||'')&&MANIFESTS.has(baseName(f.p))&&isActive(f)),sap=man.length?CC[stateKey(man[0])]:null;
+  for(const s of[-1,1]){const x0=rx+s*wb*0.18,y0=ry-wb*0.75,ex=rx+s*wb*0.78,ey=ry+wb*0.44;
     b.beginPath();b.moveTo(x0,y0);b.quadraticCurveTo(rx+s*wb*0.52,ry+wb*0.02,ex,ey);b.quadraticCurveTo(rx+s*wb*0.6,ry+wb*0.5,rx,ry+wb*0.5);b.closePath();b.fillStyle=tone(wood,s<0?1.04:0.86);b.fill();
     if(sap){b.strokeStyle=sap;b.lineWidth=1.05;b.globalAlpha=0.9;b.beginPath();b.moveTo(x0+s*wb*0.12,y0+wb*0.3);b.quadraticCurveTo(rx+s*wb*0.56,ry+wb*0.14,ex-s*wb*0.2,ey-wb*0.04);b.stroke();b.globalAlpha=1;}}}
 function fmtK(n){return n<1000?String(n):n<1e4?(n/1000).toFixed(1)+'k':n<1e6?Math.round(n/1000)+'k':(n/1e6).toFixed(1)+'M';}
@@ -495,7 +499,7 @@ function drawBar(b){if(!SPECIMEN||!DATA||!TREE||H<220)return;const node=sub(TREE
   b.font='11.5px '+SANS;b.fillStyle=CC.muted;b.fillText(sum,x,mid);x+=b.measureText(sum).width+26;
   const key=[['A','added'],['M','modified'],['R','moved'],['D','deleted']],kw=key.reduce((a,k)=>a+b.measureText(k[1]).width+24,0)+b.measureText('over '+WARN_LINES+' lines').width+b.measureText('hotspot').width+70;
   let right=W-14;if(W-x>kw+20){let kx=W-14-kw;right=kx-20;for(const [k,word] of key){b.fillStyle=CC[k];b.beginPath();b.arc(kx+4,mid,4,0,TAU);b.fill();b.fillStyle=CC.muted;b.fillText(word,kx+12,mid);kx+=b.measureText(word).width+24;}
-    b.strokeStyle=CC.warn;b.lineWidth=1.35;b.beginPath();b.ellipse(kx+8,mid,8,5,0,0,TAU);b.stroke();b.fillStyle=CC.muted;b.fillText('over '+WARN_LINES+' lines',kx+21,mid);kx+=b.measureText('over '+WARN_LINES+' lines').width+35;
+    b.strokeStyle=CC.muted;b.lineWidth=1.05;b.beginPath();b.ellipse(kx+8,mid,8,5,0,0,TAU);b.stroke();b.fillStyle=CC.muted;b.fillText('over '+WARN_LINES+' lines',kx+21,mid);kx+=b.measureText('over '+WARN_LINES+' lines').width+35;
     b.strokeStyle=CC.hot;b.setLineDash([2.6,2.4]);b.beginPath();b.ellipse(kx+8,mid,8,5,0,0,TAU);b.stroke();b.setLineDash([]);b.fillText('hotspot',kx+21,mid);}
   const tl=node.tl||{},total=Object.values(tl).reduce((a,v)=>a+v,0)||1;
   for(const k of Object.keys(tl).filter(k=>k).sort((p,q)=>tl[q]-tl[p]||(p<q?-1:1)).slice(0,5)){const label=k+' '+Math.round(100*tl[k]/total)+'%',lw=b.measureText(label).width;if(x+22+lw>right)break;
@@ -509,8 +513,8 @@ function drawBase(b){b.lineCap='round';b.lineJoin='round';const segs=HITS.filter
   for(const g of leaves)if(!isActive(g.f)&&g.f.s!=='D')drawLeaf(b,g);
   for(const g of leaves)if(isActive(g.f)||g.f.s==='D')drawLeaf(b,g);
   drawCallouts(b);}
-const THEME={light:{bg:'#FAF9F5',rim:'#FAF9F5',ink:'#1C2026',muted:'#5C6570',wood:'#856547',dormant:'#D8DEE6',paper:'#FBF9F3',paperFold:'#FFFFFF',consoleBg:'#1F2630',consoleRim:'#11161D',A:'#1A9A50',M:'#D97706',R:'#2563EB',D:'#DC2626',warn:'#DC2626',hot:'#EA580C',blueprint:'#0284C7'},
-  dark:{bg:'#0E1116',rim:'#0E1116',ink:'#ECF2F8',muted:'#8B949E',wood:'#9C7A58',dormant:'#29303B',paper:'#2D3544',paperFold:'#4E5B73',consoleBg:'#273140',consoleRim:'#687B96',A:'#3FB950',M:'#E3B341',R:'#58A6FF',D:'#F85149',warn:'#F85149',hot:'#FF944D',blueprint:'#38BDF8'}};
+const THEME={light:{bg:'#FAF9F5',rim:'#FAF9F5',ink:'#1C2026',muted:'#5C6570',wood:'#856547',dormant:'#D8DEE6',paper:'#FBF9F3',paperFold:'#FFFFFF',consoleBg:'#1F2630',consoleRim:'#11161D',A:'#1A9A50',M:'#D97706',R:'#2563EB',D:'#DC2626',hot:'#EA580C',blueprint:'#0284C7'},
+  dark:{bg:'#0E1116',rim:'#0E1116',ink:'#ECF2F8',muted:'#8B949E',wood:'#9C7A58',dormant:'#29303B',paper:'#2D3544',paperFold:'#4E5B73',consoleBg:'#273140',consoleRim:'#687B96',A:'#3FB950',M:'#E3B341',R:'#58A6FF',D:'#F85149',hot:'#FF944D',blueprint:'#38BDF8'}};
 let LIVE=false,PKEY='',PBASE=null;
 function halos(){const t=Date.now()/1000;LIVE=false;
   for(const g of HITS){if(g.t!=='l'||g.f.kind!=='authored')continue;const a=age(g.f);if(a>60)continue;LIVE=true;
@@ -673,7 +677,7 @@ function controls(){const c=document.getElementById('ctl');c.innerHTML='<button 
 function receive(d){connlost.hidden=true;cv.classList.remove('dim');DATA=d;
   if(d.cfg){LEAF_CAP=d.cfg.leaf_cap||LEAF_CAP;WARN_LINES=d.cfg.warn_lines||WARN_LINES;}
   document.title=d.name+' · Treespeak';document.getElementById('title').textContent=d.name+' · the tree, growing';
-  document.getElementById('legendnote').innerHTML='red ring = over '+WARN_LINES+' lines<br>orange dashes = hotspot, changed often and large; both on one ring when a file is both<br>'+habitLegend();
+  document.getElementById('legendnote').innerHTML='ring in the leaf\'s own dark tone = over '+WARN_LINES+' lines<br>orange dashes = hotspot, changed often and large; both on one ring when a file is both<br>'+habitLegend();
   OFFSET=Date.now()/1000-d.generated;relayout();aside();
   if(!document.documentElement.dataset.ready){document.documentElement.dataset.ready='1';toHost({event:'ready',name:d.name,tracked:d.tracked});}}
 // the export swaps the backing store and the base for one synchronous pass, so no frame shows it; toBlob copies the bitmap before it returns (2026-10-16)
