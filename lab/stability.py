@@ -3,6 +3,7 @@
     python3 lab/stability.py                every corpus snapshot
     python3 lab/stability.py --repo gin     one of them
     python3 lab/stability.py --tissue       the same on the workbench page with the Tissue recipe applied
+    python3 lab/stability.py --day          thirty new files, and which leaves change their shingled state
 
 For each snapshot the page is laid out, then one 120-line file is added to the busiest
 directory (the one holding the most files) and the page is laid out again as the live page
@@ -58,6 +59,23 @@ Fixed point everywhere, no limb turned, and Tissue alone within a point of the b
 prediction held. The recipe's 100% on gin is its `fit: centre`, not the tissue: centred on its own
 box, the drawing slides by a median 3.4 px whenever a newcomer widens the box. `pad` and `TRUNK_W`
 alone leave gin at 15.4%.
+
+With --day thirty files are added one at a time, three rounds of 40, 120 and 400 lines over the ten
+busiest directories, and after each the leaves whose shoot went into or out of the shingled state
+(1.0.3) are counted. The tool exits 1 if any leaf changes state twice. A first shingle, which
+decided a shoot afresh at every layout from how its leaves collided and moved them along the limb,
+moved 15.2% of requests on one new file, over the bound above. Pre-registered (2026-12-11) for the
+shingle as built, where the stagger and the fit read each leaf where its habit puts it, a shoot is
+measured before the stagger cuts it, and its state is kept between layouts (in above 1.1, out
+under 0.9): on one new file every number is 1.0.2's, because the layout is 1.0.2's; no shoot
+changes state on it; and over the day no leaf changes state twice.
+
+Measured the same day: moved>2 px django 0.6%, express 10.8%, flask 0.0%, gin 0.0%, react 4.9%,
+requests 6.4%, each equal to 1.0.2; no leaf changed state; no limb turned; fixed point everywhere.
+Over the day no leaf changed twice; express's `test` shoot went in once (23 leaves), flask's
+`tests` filled past the leaf cap and its two shoots came out shingled (24 leaves), the other four
+changed nothing. Leaves lying shingled at rest: django 966 of 6,935, express 47 of 213, flask 53
+of 230, gin 55 of 130, react 4,324 of 6,552, requests 0 of 125.
 """
 
 import argparse, json, pathlib, statistics as st, sys
@@ -74,6 +92,10 @@ LEAVES = """() => Object.fromEntries(HITS.filter(g => g.t === 'l').map(g => [g.p
 LIMBS = """() => Object.fromEntries(HITS.filter(g => g.t === 'b').map(g => [g.p, Math.atan2(g.y2 - g.y1, g.x2 - g.x1)]))"""
 BUSIEST = """() => { const by = {}; for (const f of DATA.files) { const d = f.p.split('/').slice(0, -1).join('/'); by[d] = (by[d] || 0) + 1; }
   return Object.keys(by).sort((a, b) => by[b] - by[a] || (a < b ? -1 : 1))[0]; }"""
+BUSY = """(n) => { const by = {}; for (const f of DATA.files) { const d = f.p.split('/').slice(0, -1).join('/'); by[d] = (by[d] || 0) + 1; }
+  return Object.keys(by).sort((a, b) => by[b] - by[a] || (a < b ? -1 : 1)).slice(0, n); }"""
+LYING = """() => Object.fromEntries(HITS.filter(g => g.t === 'l').map(g => [g.p, g.sh ? 1 : 0]))"""
+GROW = """([dir, name, ln]) => { DATA.files.push({p: (dir ? dir + '/' : '') + name, s: 'A', t: DATA.generated, n: 1, m: '', mt: DATA.generated, ln, ln0: 0, ch: 1, kind: 'authored'}); relayout(); }"""
 ADD = """(dir) => { const p = (dir ? dir + '/' : '') + 'zz_added_today.py';
   DATA.files.push({p, s: 'A', t: DATA.generated, n: 1, m: '', mt: DATA.generated, ln: 120, ln0: 0, ch: 1, kind: 'authored'}); relayout(); return p; }"""
 
@@ -122,12 +144,41 @@ def measure(browser, name, snap, tissue=False):
             "limbs": len(tn), "turned": sum(1 for d in tn if d >= 1) / max(1, len(tn)), "fixed": fixed, "busiest": busiest or "/"}
 
 
+def day(browser, name, snap):
+    pg, errs = opened(browser, page_file(snap, OUTCOMES / "stability", name))
+    pg.evaluate("() => relayout()")
+    was, per, steps = pg.evaluate(LYING), {}, 0
+    rest = sum(was.values())
+    for rnd, ln in enumerate((40, 120, 400)):
+        for d in pg.evaluate(BUSY, 10):
+            pg.evaluate(GROW, [d, "zz_day_%d.py" % rnd, ln])
+            now, steps = pg.evaluate(LYING), steps + 1
+            for p, lying in now.items():
+                if p in was and was[p] != lying:
+                    per[p] = per.get(p, 0) + 1
+            was = now
+    pg.close()
+    if errs:
+        raise SystemExit("%s: %s" % (name, errs[0]))
+    return {"n": len(was), "rest": rest, "steps": steps, "once": len(per), "again": sum(1 for n in per.values() if n > 1)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo")
     ap.add_argument("--tissue", action="store_true")
+    ap.add_argument("--day", action="store_true")
     args = ap.parse_args()
     ok = True
+    if args.day:
+        print("%-10s%7s%9s%7s%15s%15s" % ("repo", "leaves", "shingled", "files", "changed state", "changed twice"))
+        with launched() as browser:
+            for name, snap in snapshots(args.repo):
+                r = day(browser, name, snap)
+                ok = ok and not r["again"]
+                print("%-10s%7d%9d%7d%15d%15d" % (name, r["n"], r["rest"], r["steps"], r["once"], r["again"]))
+        print("\nno leaf changed its shingled state twice" if ok else "\na leaf changed its shingled state twice in one day")
+        sys.exit(0 if ok else 1)
     print("%-10s%7s%9s%10s%8s%9s   %s" % ("repo", "leaves", "moved>2", "median px", "limbs", "turned", "busiest directory"))
     with launched() as browser:
         for name, snap in snapshots(args.repo):

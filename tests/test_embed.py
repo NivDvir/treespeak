@@ -67,13 +67,9 @@ def test_the_default_canvas_is_the_one_main_draws(browser, tmp_path):  # noqa: F
         return subprocess.run(["git", "-C", str(ROOT), "show", "main:" + rel], check=True, capture_output=True, text=True).stdout
     try:
         before = on_main("plugin/server/tree_watch.html")
-        shipped = json.loads(on_main("plugin/.claude-plugin/plugin.json"))["version"]
     except subprocess.CalledProcessError:
         pytest.skip("no main branch to compare with")
     if tree_watch.BOOT not in before: pytest.skip("main's page carries another boot line")
-    here = json.loads((ROOT / "plugin/.claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
-    # 2026-12-11: 1.0.2 narrows the root flares to a collar on Niv's word; the guard is back the moment main carries it
-    if here == "1.0.2" and shipped != here: return
     old = tmp_path / "main.html"
     old.write_text(before.replace(tree_watch.BOOT, "const SNAP=" + json.dumps(SNAP, separators=(",", ":")).replace("<", "\\u003c")
                                   + ";receive(SNAP);"), encoding="utf-8")

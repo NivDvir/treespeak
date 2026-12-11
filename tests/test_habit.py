@@ -635,3 +635,71 @@ def test_text_on_a_leaf_reads_left_to_right_whichever_way_the_leaf_points(browse
     # spec 4.1: glyphs are drawn unmirrored and turned no more than 90 degrees, so they read left to right
     assert {p for p, *_ in got} == {"src/a.ts", "docs/a.md", "tests/a.ts"}
     assert all(a > 0 and det > 0 for _, _, a, det in got), [g for g in got if not (g[2] > 0 and g[3] > 0)]
+
+
+def crowded(lines):
+    return grove([("src/core/m%02d.py" % i, lines) for i in range(26)]
+                 + [("src/app.py", 300), ("README.md", 60), ("docs/guide.md", 200), ("lib/a.js", 120), ("lib/b.js", 90)])
+
+
+SHOOTS = "() => { const by = {}; for (const g of HITS) if (g.t === 'l') { const d = by[g.o] = by[g.o] || [0, 0]; d[0]++; if (g.sh) d[1]++; } return by; }"
+RESIZE = "(ln) => { for (const f of DATA.files) if (f.p.startsWith('src/core/')) { f.ln = ln; f.ln0 = ln; } SCALE_KEPT = 0; relayout(); }"
+
+
+def test_a_crowded_shoot_is_shingled_and_the_layout_never_learns_of_it(browser, tmp_path):  # noqa: F811
+    read = """() => ({leaves: HITS.filter(g => g.t === 'l').map(g => ({p: g.p, o: g.o, sh: !!g.sh, da: g.da, jit: leafJitter(g.f),
+        at: [g.x, g.y], base: [g.ax, g.ay], len: g.len})),
+      limbs: HITS.filter(g => g.t !== 'l').map(g => [g.x1, g.y1, g.x2, g.y2, g.w, g.w2]), scale: SCALE_KEPT, cut: [...LENF].sort(),
+      painted: shingleOrder(HITS.filter(g => g.t === 'l').sort((p, q) => q.len - p.len)).filter(g => g.o === 'src/core::py:0').map(g => g.u)})"""
+    pg, errs = opened(browser, tmp_path, crowded(300))
+    got = pg.evaluate(read)
+    assert not errs, errs
+    lying = [g for g in got["leaves"] if g["sh"]]
+    assert {g["o"] for g in lying} == {"src/core::py:0", "src/core::py:1"} and len(lying) == 26
+    assert all(abs(abs(g["da"]) - math.radians(24)) < 1e-12 for g in lying)
+    assert all(abs(abs(g["da"]) - g["jit"]) < 1e-12 for g in got["leaves"] if not g["sh"])
+    assert got["painted"] == sorted(got["painted"]) and len(set(got["painted"])) > 6
+    page = tree_watch.static_page(crowded(300))
+    assert page.count("SHINGLE_IN=1.1") == 1
+    path = tmp_path / "plain.html"
+    path.write_text(page.replace("SHINGLE_IN=1.1", "SHINGLE_IN=1e9"), encoding="utf-8")
+    plain = browser.new_page(viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    plain.goto(path.as_uri())
+    plain.wait_for_timeout(500)
+    plain.evaluate("() => { halos = () => {}; relayout(); }")
+    was = plain.evaluate(read)
+    assert not any(g["sh"] for g in was["leaves"])
+    assert (was["limbs"], was["scale"], was["cut"]) == (got["limbs"], got["scale"], got["cut"])
+    assert [(g["p"], g["base"], g["len"]) for g in was["leaves"]] == [(g["p"], g["base"], g["len"]) for g in got["leaves"]]
+    assert [g["at"] for g in was["leaves"] if g["o"] == "lib"] == [g["at"] for g in got["leaves"] if g["o"] == "lib"]
+    moved = [math.hypot(a["at"][0] - b["at"][0], a["at"][1] - b["at"][1]) for a, b in zip(was["leaves"], got["leaves"]) if b["sh"]]
+    assert len(moved) == 26 and all(d > 0.5 for d in moved)
+
+
+def test_a_shoots_shingled_state_is_kept_between_layouts(browser, tmp_path):  # noqa: F811
+    def lying(pg):
+        return sorted(v[1] for k, v in pg.evaluate(SHOOTS).items() if k.startswith("src/core"))
+    pg, errs = opened(browser, tmp_path, crowded(300))
+    assert lying(pg) == [13, 13]
+    pg.evaluate(RESIZE, 120)
+    assert lying(pg) == [13, 13]
+    pg.evaluate("() => { relayout(); relayout(); }")
+    assert lying(pg) == [13, 13]
+    pg.evaluate(RESIZE, 50)
+    assert lying(pg) == [0, 0]
+    pg.evaluate(RESIZE, 120)
+    assert lying(pg) == [0, 0]
+    pg.evaluate(RESIZE, 300)
+    assert lying(pg) == [13, 13]
+    fresh, errs2 = opened(browser, tmp_path, crowded(120))
+    assert lying(fresh) == [0, 0]
+    assert not errs and not errs2, (errs, errs2)
+
+
+def test_a_change_of_focus_forgets_the_shingled_state(browser, tmp_path):  # noqa: F811
+    pg, errs = opened(browser, tmp_path, crowded(300))
+    pg.evaluate(RESIZE, 120)
+    assert sum(v[1] for v in pg.evaluate(SHOOTS).values()) == 26
+    pg.evaluate("() => { setFocus('lib'); setFocus(null); }")
+    assert sum(v[1] for v in pg.evaluate(SHOOTS).values()) == 0
+    assert not errs, errs

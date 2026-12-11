@@ -56,6 +56,10 @@ around a leaf marks a file that is too long or a hotspot. An untouched leaf is d
 desaturated pigment, and the more so the further it is from the code: source keeps most of its
 colour, a test less, and prose, config and data least. A leaf that changed keeps its full colour.
 
+Where a shoot holds more leaves than it has room for, they lie at one shallow angle and overlap in
+order, like shingles, each showing a strip past the next. A shoot keeps that state while it stays
+crowded, and nothing else in the drawing moves for it.
+
 A limb's bark is opaque and tinted by what the limb is mostly made of. A directory that only holds
 one directory becomes a short internode that hands its name on, so a deep namespace chain does not
 draw a bare pole. A directory's children fan out as leaders and sectors, weighted by their lines,
