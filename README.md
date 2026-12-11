@@ -71,6 +71,33 @@ On a touch screen, a tap reveals what a hover reveals — the name of the leaf, 
 under the finger. A second tap on the same branch or twig focuses it, the way a click does with
 a mouse. A tap on empty ground clears. The tip stays inside the drawing box on every side.
 
+## In the windows already open
+
+The drawing is not a place to go to. It stands in the windows that are already open and takes
+nothing over: each keeps its own colours, type and habits, and the tree stands on whatever surface
+is there, under the rows of a file list, past the code in an editor, below the output of a
+terminal, beside a conversation, inside a comment.
+
+It is there to be lived with, not read once: part backdrop, part map. The aim is that a developer
+who sees it every day comes to know the shape of the code the way one knows a room, feels where a
+change landed and how far it reaches before reading a diff, and notices when the structure stops
+making sense. For a team, the same picture makes the effort that went into the code close to
+something you can see.
+
+Six windows here hold six repositories in six technologies, and no two trees are alike, because no
+two code bases are.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/lineup-dark.png">
+    <img src="docs/images/gallery/lineup-light.png" width="800" alt="Six application windows standing in a turned row, each partly in front of the one before it: a repository page of django/django, a file manager on sinatra/sinatra, a code editor in vuejs/core, a pull request on gin-gonic/gin, an assistant session about expressjs/express and a terminal in BurntSushi/ripgrep. Each keeps its own look and size and holds a different tree: Python, Ruby, TypeScript, Go, JavaScript and Rust.">
+  </picture>
+  <br>
+  <sub>The windows are drawn for this page; the tree in each is the real drawing of the repository named in it, set there by the <a href="#embedding-the-drawing-under-another-interface">embed mode</a>. The changes shown in the pull request, the session and the terminal are made up for the picture. Of the hosts shown here, the pull request comment ships today, as the <a href="#the-tree-on-every-pull-request-github-action">Action</a>; the others show what the embed mode is for.</sub>
+</p>
+
+Each of the six windows is shown on its own under [Embedding the drawing under another interface](#in-a-host-window).
+
 ## Two zones: product and lab
 
 `plugin/` is the product: what the marketplace ships (`source: ./plugin`), whole, to any project that installs it — stdlib Python and git only.
@@ -244,6 +271,70 @@ headless Chrome's virtual clock waits on any open fetch, so a screenshot of it w
 taken; the export serves the snapshot page, without the stream, on a free loopback port for the
 length of the shot. When a viewer already runs, `tree_export` draws what that viewer last served.
 The window is passed to Chrome as `--window-size=W,H`: Chrome misreads the `WxH` form.
+
+### In a host window
+
+The same six hosts, one at a time.
+
+<table>
+  <tr><th colspan="2" align="left">Where you look</th></tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/files-dark.png">
+        <img src="docs/images/gallery/files-light.png" width="370" alt="A file manager listing sinatra/sinatra, a Ruby library, the tree beside the rows, one folder selected and its limb lit.">
+      </picture>
+      <br>
+      <sub>A file manager. The selected row lights its limb.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/repo-dark.png">
+        <img src="docs/images/gallery/repo-light.png" width="370" alt="A repository page for django/django, the dense crown of a deep Python framework standing beside the file list.">
+      </picture>
+      <br>
+      <sub>A repository page. The tree stands beside the file list.</sub>
+    </td>
+  </tr>
+  <tr><th colspan="2" align="left">Where you write</th></tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/editor-dark.png">
+        <img src="docs/images/gallery/editor-light.png" width="370" alt="A code editor with a TypeScript file of vuejs/core open, the blue TypeScript crown in the side of the pane the code leaves empty.">
+      </picture>
+      <br>
+      <sub>An editor. The tree keeps to the side the code leaves empty.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/terminal-dark.png">
+        <img src="docs/images/gallery/terminal-light.png" width="370" alt="A terminal in BurntSushi/ripgrep after a test run, the rust-coloured tree in the space the output leaves.">
+      </picture>
+      <br>
+      <sub>A terminal. The tree takes the space the output leaves.</sub>
+    </td>
+  </tr>
+  <tr><th colspan="2" align="left">Where you talk</th></tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/session-dark.png">
+        <img src="docs/images/gallery/session-light.png" width="370" alt="An assistant session about expressjs/express, the yellow JavaScript tree beside the conversation.">
+      </picture>
+      <br>
+      <sub>An assistant session. The tree of the repository being talked about.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/pull-dark.png">
+        <img src="docs/images/gallery/pull-light.png" width="370" alt="A pull request on gin-gonic/gin with a comment that holds the tree, a Go tree outlined where the branch changed it.">
+      </picture>
+      <br>
+      <sub>A pull request. This one ships: the Action posts the tree as a comment.</sub>
+    </td>
+  </tr>
+</table>
 
 ## `.treespeak.json` at a repository's root
 
