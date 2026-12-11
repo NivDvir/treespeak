@@ -53,7 +53,8 @@ Git state sits apart from the body, as a soft aura, an outline and a calyx at th
 added, amber modified, blue moved, red deleted). Sap strands in the same colours run along the bark
 from the trunk to every shoot that changed, so a day's work can be traced from the root. One ring
 around a leaf marks a file that is too long or a hotspot. An untouched leaf is drawn in matte,
-desaturated pigment.
+desaturated pigment, and the more so the further it is from the code: source keeps most of its
+colour, a test less, and prose, config and data least. A leaf that changed keeps its full colour.
 
 A limb's bark is opaque and tinted by what the limb is mostly made of. A directory that only holds
 one directory becomes a short internode that hands its name on, so a deep namespace chain does not

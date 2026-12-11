@@ -334,8 +334,11 @@ function drawMark(b,mk,s,c){const h=s/2,fg=c.fg;b.fillStyle=fg;b.strokeStyle=fg;
     b.beginPath();b.moveTo(-0.98*h,0.1*h);b.lineTo(0.98*h,0.1*h);b.quadraticCurveTo(0.7*h,0.85*h,-0.1*h,0.85*h);b.quadraticCurveTo(-0.85*h,0.85*h,-0.98*h,0.1*h);b.fill();}
   else if(mk==='lock'){b.fillRect(-0.62*h,-0.08*h,1.24*h,0.98*h);b.lineWidth=Math.max(0.7,0.24*h);b.beginPath();b.arc(0,-0.08*h,0.4*h,Math.PI,0);b.stroke();}}
 let COLS=new Map();
-function organCols(t,dorm){const key=(t?t.name:'')+(dorm?'|d':'|a');let c=COLS.get(key);if(c)return c;
-  const tp=dorm?0.62:0,d=x=>x&&tp?blend(x,CC.dormant,tp):x;let bg=t?t.bg:(CC.dark?'#6F7C74':'#8A9A8E'),fg=t?t.fg:'#FFFFFF';
+// 2026-12-11: prominence by role, from the name alone: at rest source keeps most of its brand, a test less, and prose, config, data and the unknown least
+const REST_PULL=[0.55,0.74,0.85];
+function rankOf(f,t){return(!t||t.h==='droop'||t.h==='scale')?2:roleOf(f).role==='test'?1:0;}
+function organCols(t,dorm,rank){rank=rank||0;const key=(t?t.name:'')+(dorm?'|d'+rank:'|a');let c=COLS.get(key);if(c)return c;
+  const tp=dorm?REST_PULL[rank]:0,d=x=>x&&tp?blend(x,CC.dormant,tp):x;let bg=t?t.bg:(CC.dark?'#6F7C74':'#8A9A8E'),fg=t?t.fg:'#FFFFFF';
   if(t&&t.m==='console'&&CC.dark)bg=blend(bg,CC.consoleBg,0.6);
   c={bg:d(bg),half:d(t&&t.half),bg2:d(t&&t.bg2),fg:tp?blend(fg,CC.dormant,0.34*tp):fg,paper:d(CC.paper),fold:d(CC.paperFold)};COLS.set(key,c);return c;}
 function axial(b,x,y,o){b.translate(x,y);b.scale(1,o.sky);if(Math.cos(o.ang)<-1e-5)b.rotate(Math.PI);}
@@ -387,7 +390,7 @@ const INSIDE={
 INSIDE.codex=INSIDE.media=INSIDE.tile;
 // one organ in its own frame: aura, body, what is inside, the role's mark, the bezel in its own brand, then the state's outline and
 // calyx set apart from the body so a green outline never touches a red shield, and one ring for a monolith or a hotspot
-function organ(b,o){const {t,m,L,H}=o,test=o.role==='test',c=organCols(t,o.dorm),Z=L*DRAW_ZOOM,P=(px,py,hull)=>{const p=new Path2D();organPath(p,m,test,L,H,px,py,hull);return p;},body=P(0,0,false);
+function organ(b,o){const {t,m,L,H}=o,test=o.role==='test',c=organCols(t,o.dorm,o.rank),Z=L*DRAW_ZOOM,P=(px,py,hull)=>{const p=new Path2D();organPath(p,m,test,L,H,px,py,hull);return p;},body=P(0,0,false);
   if(o.del){b.fillStyle=alpha(CC.D,CC.dark?0.15:0.10);b.fill(body);b.strokeStyle=CC.D;b.lineWidth=0.9;b.stroke(body);b.lineWidth=0.7;b.beginPath();b.moveTo(0,0);b.lineTo(0.94*L,0);
     for(const u of[0.28,0.52,0.74])for(const s of[-1,1]){b.moveTo(u*L,0);b.lineTo((u+0.12)*L,s*H*0.66*(1-u*0.5));}b.stroke();return;}
   if(o.act){b.fillStyle=alpha(o.state,CC.dark?0.28:0.22);b.fill(P(1.8,1.4,true));}
@@ -409,10 +412,10 @@ function organ(b,o){const {t,m,L,H}=o,test=o.role==='test',c=organCols(t,o.dorm)
     if(o.warn){b.strokeStyle=tone(c.bg,CC.dark?1.45:0.58);b.lineWidth=1.05;b.stroke(ring);}
     if(o.hot){b.setLineDash(o.warn?[3.6,3.6]:[2.6,2.4]);b.strokeStyle=CC.hot;b.lineWidth=o.warn?1.55:1.35;b.stroke(ring);b.setLineDash([]);}}}
 function organOf(f,L,H,ang){const t=badgeOf(f),act=isActive(f),del=f.s==='D';
-  return{t,m:t?t.m:'lance',role:roleOf(f).role,L,H,ang,sky:Math.cos(ang)<-1e-5?-1:1,act,del,dorm:!act&&!del,state:CC[stateKey(f)],warn:f.kind==='authored'&&!del&&(f.ln||0)>WARN_LINES,hot:HOT.has(f.p)};}
+  return{t,m:t?t.m:'lance',role:roleOf(f).role,rank:rankOf(f,t),L,H,ang,sky:Math.cos(ang)<-1e-5?-1:1,act,del,dorm:!act&&!del,state:CC[stateKey(f)],warn:f.kind==='authored'&&!del&&(f.ln||0)>WARN_LINES,hot:HOT.has(f.p)};}
 function drawLeaf(b,g){const f=g.f,o=organOf(f,g.len,g.wid/2,g.ang);g.hotspot=o.hot;
   b.save();if(f.kind!=='authored')b.globalAlpha=0.6;
-  b.strokeStyle=o.del?CC.D:o.act?o.state:tone(organCols(o.t,true).bg,CC.dark?1.1:0.8);b.lineWidth=o.act?1.25:0.9;if(o.del)b.setLineDash([2,2]);
+  b.strokeStyle=o.del?CC.D:o.act?o.state:tone(organCols(o.t,true,o.rank).bg,CC.dark?1.1:0.8);b.lineWidth=o.act?1.25:0.9;if(o.del)b.setLineDash([2,2]);
   b.beginPath();b.moveTo(g.ax,g.ay);b.lineTo(g.px,g.py);b.stroke();b.setLineDash([]);
   b.translate(g.px,g.py);b.rotate(g.ang);b.scale(1,o.sky);organ(b,o);b.restore();}
 function drawMini(x,name,box,ang){const t=BADGE[name]||null,m=t?t.m:'lance',L=box*0.86,a=ang==null?-Math.PI/5:ang,H=L*MORPH_WR[m]/2;

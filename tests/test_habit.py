@@ -338,7 +338,9 @@ def test_an_organs_bezel_is_its_brand_and_an_active_one_shows_its_state_outside_
         return {strokes, outside}; };
       const base = {p: 'src/a.py', kind: 'authored', nw: 0, ch: 0, mt: 0};
       return {active: draw(Object.assign({}, base, {s: 'M', ln: 80, ln0: 100})), dormant: draw(Object.assign({}, base, {s: 'F', ln: 100, ln0: 100})),
-              M: CC.M, dark: CC.dark, dormantBg: organCols(BADGE.Python, true).bg, dormantFg: organCols(BADGE.Python, true).fg}; }""")
+              M: CC.M, dark: CC.dark, dormantBg: organCols(BADGE.Python, true).bg, dormantFg: organCols(BADGE.Python, true).fg,
+              testBg: organCols(BADGE.Python, true, 1).bg, proseBg: organCols(BADGE.Markdown, true, 2).bg,
+              ranks: ['src/a.py', 'tests/test_a.py', 'docs/a.md', 'tests/data.json', 'a.unknownext', 'src/a.h'].map(p => rankOf({p}, badgeOf({p})))}; }""")
     pg.close()
     assert not errs, errs
     assert got["dark"]
@@ -346,9 +348,12 @@ def test_an_organs_bezel_is_its_brand_and_an_active_one_shows_its_state_outside_
     act = [c.lower() for c in got["active"]["strokes"]]
     assert bezel in act and got["M"].lower() in act and act.index(bezel) < len(act) - 1 - act[::-1].index(got["M"].lower()), act
     assert got["active"]["outside"] >= 20 and got["dormant"]["outside"] == 0, got
-    # spec 5.1: dormant pigment is pulled toward CC.dormant by 0.62, glyphs by 0.34 of that
-    assert got["dormantBg"].lower() == blend("#3776AB", DARK["dormant"], 0.62)
-    assert got["dormantFg"].lower() == blend("#FFFFFF", DARK["dormant"], 0.34 * 0.62)
+    # spec 5.1: dormant pigment is pulled toward CC.dormant by its role's rank (source 0.55, test 0.74, prose and config 0.85), glyphs by 0.34 of that
+    assert got["dormantBg"].lower() == blend("#3776AB", DARK["dormant"], 0.55)
+    assert got["dormantFg"].lower() == blend("#FFFFFF", DARK["dormant"], 0.34 * 0.55)
+    assert got["testBg"].lower() == blend("#3776AB", DARK["dormant"], 0.74)
+    assert got["proseBg"].lower() == blend("#1D63ED", DARK["dormant"], 0.85)
+    assert got["ranks"] == [0, 1, 2, 2, 2, 0]
 
 
 @pytest.mark.parametrize("path,name", [
