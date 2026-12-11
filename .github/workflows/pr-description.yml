@@ -1,46 +1,208 @@
 name: pr-description
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, edited, reopened]
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  release:
+    types: [published, edited]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
 
 permissions:
+  contents: write
+  issues: write
   pull-requests: write
 
 jobs:
   footer:
-    # a pull request from a fork gets a read-only token
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # a pull request from a fork gets a read-only token here; pull_request_target covers it
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
     steps:
-      - name: Drop a generated-by footer from the description
+      - name: Drop generated-by lines from descriptions, comments, reviews and release notes
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_URL: ${{ github.event.pull_request.url }}
+          MARKERS: ${{ vars.ATTRIBUTION_MARKERS }}
         run: |
           python3 - <<'PY'
           import json, os, re, urllib.request
 
-          def call(method, body=None):
-              req = urllib.request.Request(os.environ["PR_URL"], method=method, data=body and json.dumps(body).encode(),
+          API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+          REPO = os.environ.get("GITHUB_REPOSITORY", "")
+          OWNER = os.environ.get("GITHUB_REPOSITORY_OWNER", "")
+          OWN_BOT = "github-actions[bot]"
+          LINK = r"\[[^\]]*\]\([^)]*\)"
+          ANYWHERE = [re.compile(p, re.I) for p in (
+              r"^\s*<!--[^>]*attribution[^>]*-->\s*$",
+              r"\bgenerated (by|with) " + LINK,
+              r"^\s*co-authored-by:.*<noreply@(?!github\.com)[^>]*>",
+              r"^\s*[\w-]+-session:\s*https?://\S+\s*$",
+              "\U0001F916",
+              r"https?://(www\.)?claude\.(ai/code|com/claude-code)|noreply@anthropic\.com",
+          )]
+          if os.environ.get("MARKERS", "").strip():
+              ANYWHERE.append(re.compile(os.environ["MARKERS"].strip(), re.I))
+          EDGE = re.compile(r"^\s*([_*]).*" + LINK + r".*\1\s*$")
+          RULE = re.compile(r"^\s*([-*_])\1{2,}\s*$")
+          BARE = re.compile(r"^\s*https?://\S+\s*$")
+          CODE = re.compile(r"`[^`]*`")
+
+
+          def clean(text):
+              lines = (text or "").replace("\r\n", "\n").split("\n")
+              bad, fenced = set(), False
+              for i, line in enumerate(lines):
+                  if line.lstrip().startswith("```"):
+                      fenced = not fenced
+                  elif not fenced and any(r.search(CODE.sub("", line)) for r in ANYWHERE):
+                      bad.add(i)
+              for order in (range(len(lines)), range(len(lines) - 1, -1, -1)):
+                  for i in order:
+                      if i in bad or not lines[i].strip() or RULE.match(lines[i]):
+                          continue
+                      if not EDGE.match(lines[i]):
+                          break
+                      bad.add(i)
+              for i in sorted(bad):
+                  rest = [j for j in range(i + 1, len(lines)) if lines[j].strip()]
+                  if rest and BARE.match(lines[rest[0]]):
+                      bad.add(rest[0])
+              if not bad:
+                  return None
+              for i, line in enumerate(lines):
+                  if RULE.match(line):
+                      rest = [j for j in range(i + 1, len(lines)) if lines[j].strip()]
+                      if not rest or rest[0] in bad or all(j in bad for j in rest):
+                          bad.add(i)
+              out = []
+              for i, line in enumerate(lines):
+                  if i in bad or (not line.strip() and (not out or not out[-1].strip())):
+                      continue
+                  out.append(line)
+              return "\n".join(out).strip()
+
+
+          def call(method, url, body=None):
+              req = urllib.request.Request(url if url.startswith("http") else API + "/repos/" + REPO + "/" + url, method=method,
+                                           data=None if body is None else json.dumps(body).encode(),
                                            headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                                                     "Accept": "application/vnd.github+json"})
               with urllib.request.urlopen(req, timeout=30) as resp:
-                  return json.loads(resp.read().decode())
+                  raw = resp.read().decode()
+                  return json.loads(raw) if raw else None
 
-          def clean(text):
-              lines = (text or "").replace("\r\n", "\n").rstrip().split("\n")
-              made = re.compile(r"Generated (by|with) \[[^\]]*\]\([^)]*\)")
-              if len(lines) > 1 and re.fullmatch(r"\s*https?://\S+\s*", lines[-1]) and any(made.search(l) for l in lines[-3:-1]):
-                  lines.pop()
-              while lines and not lines[-1].strip(): lines.pop()
-              if not (lines and made.search(lines[-1])): return None
-              lines.pop()
-              while lines and (not lines[-1].strip() or re.fullmatch(r"\s*-{3,}\s*", lines[-1])): lines.pop()
-              return "\n".join(lines)
 
-          body = clean(call("GET").get("body"))
-          if body is None: print("nothing to drop")
-          else: call("PATCH", {"body": body}); print("dropped the footer")
+          def pages(path):
+              page = 1
+              while True:
+                  got = call("GET", path + ("&" if "?" in path else "?") + "per_page=100&page=%d" % page)
+                  yield from got
+                  if len(got) < 100:
+                      return
+                  page += 1
+
+
+          def scrub(kind, item, url=None, method="PATCH"):
+              who = item.get("user") or item.get("author") or {}
+              # a stranger's own words stay as written
+              if who.get("login") == OWN_BOT or not (who.get("login") == OWNER or who.get("type") == "Bot"):
+                  return 0
+              body = clean(item.get("body"))
+              if body is None:
+                  return 0
+              url = url or item["url"]
+              if not body and kind.endswith("comment"):
+                  call("DELETE", url)
+                  print("deleted", kind, item.get("html_url", url))
+              else:
+                  call(method, url, {"body": body})
+                  print("cleaned", kind, item.get("html_url", url))
+              return 1
+
+
+          def sweep():
+              n = 0
+              for pull in pages("pulls?state=all"):
+                  n += scrub("pull request", pull)
+                  for review in pages("pulls/%d/reviews" % pull["number"]):
+                      if review.get("body"):
+                          n += scrub("review", review, "pulls/%d/reviews/%d" % (pull["number"], review["id"]), "PUT")
+              for issue in pages("issues?state=all"):
+                  if "pull_request" not in issue:
+                      n += scrub("issue", issue)
+              for path, kind in (("issues/comments", "comment"), ("pulls/comments", "review comment")):
+                  for comment in pages(path):
+                      n += scrub(kind, comment)
+              for release in pages("releases"):
+                  n += scrub("release", release)
+              return n
+
+
+          def main():
+              name = os.environ["GITHUB_EVENT_NAME"]
+              with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+                  event = json.load(f)
+              if name in ("pull_request", "pull_request_target"):
+                  n = scrub("pull request", event["pull_request"])
+              elif name == "issues":
+                  n = scrub("issue", event["issue"])
+              elif name in ("issue_comment", "pull_request_review_comment"):
+                  n = scrub("comment", event["comment"])
+              elif name == "pull_request_review":
+                  review = event["review"]
+                  n = scrub("review", review, "pulls/%d/reviews/%d" % (event["pull_request"]["number"], review["id"]), "PUT") if review.get("body") else 0
+              elif name == "release":
+                  n = scrub("release", event["release"])
+              else:
+                  n = sweep()
+              print("changed", n)
+
+
+          if __name__ == "__main__":
+              main()
+          PY
+
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Refuse a commit that carries a machine identity or trailer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, urllib.request
+
+          BOT = re.compile(r"^noreply@(?!github\.com)", re.I)
+          TRAILER = re.compile(r"^\s*(co-authored-by:.*<noreply@(?!github\.com)[^>]*>|[\w-]+-session:\s*https?://\S+)\s*$", re.I | re.M)
+          found, page = [], 1
+          while True:
+              url = "%s/repos/%s/pulls/%s/commits?per_page=100&page=%d" % (os.environ["GITHUB_API_URL"], os.environ["GITHUB_REPOSITORY"], os.environ["NUMBER"], page)
+              req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  got = json.loads(resp.read().decode())
+              for c in got:
+                  who = [c["commit"]["author"].get("email") or "", c["commit"]["committer"].get("email") or ""]
+                  if any(BOT.match(w) for w in who) or TRAILER.search(c["commit"]["message"]):
+                      found.append(c["sha"][:7] + " " + c["commit"]["message"].split("\n")[0][:70])
+              if len(got) < 100: break
+              page += 1
+          for line in found: print("::error::a commit carries a machine identity or trailer: " + line)
+          sys.exit(1 if found else 0)
           PY
