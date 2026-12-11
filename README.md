@@ -8,7 +8,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/flask-dark.png">
-    <img src="docs/images/flask-light.png" width="640" alt="Flask drawn by Treespeak 1.0.0: a blue Python trunk, a limb per directory, each file a leaf with its technology's icon at the base, outlined where it changed since June 2025, with folder callouts and a specimen bar">
+    <img src="docs/images/flask-light.png" width="640" alt="Flask drawn by Treespeak 1.0.2: a blue Python trunk, a limb per directory, each file a leaf with its technology's icon at the base, outlined where it changed since June 2025, with folder callouts and a specimen bar">
   </picture>
   <br>
   <sub><a href="https://github.com/pallets/flask">pallets/flask</a> at <code>49943b5</code> (30 October 2026), growth since 1 June 2025:
