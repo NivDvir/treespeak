@@ -1,0 +1,46 @@
+name: pr-description
+
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  footer:
+    # a pull request from a fork gets a read-only token
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Drop a generated-by footer from the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.url }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+
+          def call(method, body=None):
+              req = urllib.request.Request(os.environ["PR_URL"], method=method, data=body and json.dumps(body).encode(),
+                                           headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                                                    "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.loads(resp.read().decode())
+
+          def clean(text):
+              lines = (text or "").replace("\r\n", "\n").rstrip().split("\n")
+              made = re.compile(r"Generated (by|with) \[[^\]]*\]\([^)]*\)")
+              if len(lines) > 1 and re.fullmatch(r"\s*https?://\S+\s*", lines[-1]) and any(made.search(l) for l in lines[-3:-1]):
+                  lines.pop()
+              while lines and not lines[-1].strip(): lines.pop()
+              if not (lines and made.search(lines[-1])): return None
+              lines.pop()
+              while lines and (not lines[-1].strip() or re.fullmatch(r"\s*-{3,}\s*", lines[-1])): lines.pop()
+              return "\n".join(lines)
+
+          body = clean(call("GET").get("body"))
+          if body is None: print("nothing to drop")
+          else: call("PATCH", {"body": body}); print("dropped the footer")
+          PY
