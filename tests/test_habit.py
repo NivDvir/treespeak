@@ -145,7 +145,7 @@ def bark(bg, active):
     def f(t):
         t = (t + 1) % 1
         return p0 + (q - p0) * 6 * t if t < 1 / 6 else q if t < 1 / 2 else p0 + (q - p0) * (2 / 3 - t) * 6 if t < 2 / 3 else p0
-    w = blend(_hex(_round(f(x) * 255) for x in (h + 1 / 3, h, h - 1 / 3)), DARK["wood"], 0.36 if active else 0.54)
+    w = blend(_hex(_round(f(x) * 255) for x in (h + 1 / 3, h, h - 1 / 3)), DARK["wood"], 0.5 if active else 0.8)
     return w if active else blend(w, DARK["dormant"], 0.25)
 
 
@@ -346,9 +346,9 @@ def test_an_organs_bezel_is_its_brand_and_an_active_one_shows_its_state_outside_
     act = [c.lower() for c in got["active"]["strokes"]]
     assert bezel in act and got["M"].lower() in act and act.index(bezel) < len(act) - 1 - act[::-1].index(got["M"].lower()), act
     assert got["active"]["outside"] >= 20 and got["dormant"]["outside"] == 0, got
-    # spec 5.1: dormant pigment is pulled toward CC.dormant by 0.48 on the dark theme, glyphs by 0.34 of that
-    assert got["dormantBg"].lower() == blend("#3776AB", DARK["dormant"], 0.48)
-    assert got["dormantFg"].lower() == blend("#FFFFFF", DARK["dormant"], 0.34 * 0.48)
+    # spec 5.1: dormant pigment is pulled toward CC.dormant by 0.62, glyphs by 0.34 of that
+    assert got["dormantBg"].lower() == blend("#3776AB", DARK["dormant"], 0.62)
+    assert got["dormantFg"].lower() == blend("#FFFFFF", DARK["dormant"], 0.34 * 0.62)
 
 
 @pytest.mark.parametrize("path,name", [
