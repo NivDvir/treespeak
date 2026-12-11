@@ -449,8 +449,8 @@ function drawSap(b,g){if(!g.hot||!g.sap)return;const ks=['A','M','R'].filter(k=>
 const MANIFESTS=new Set(['package.json','pyproject.toml','Cargo.toml','Dockerfile','go.mod','setup.py','setup.cfg','Gemfile','pom.xml','build.gradle','CMakeLists.txt','Makefile','composer.json','requirements.txt']);
 function drawGround(b,root){const rx=root.x1,ry=root.y1,wb=root.wb||root.w,wood=root.wood||CC.wood;
   b.save();b.translate(rx,ry+wb*0.42);b.scale(1,0.14);const gr=b.createRadialGradient(0,0,0,0,0,5.2*wb);gr.addColorStop(0,CC.dark?'rgba(0,0,0,.55)':'rgba(40,30,20,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=gr;b.beginPath();b.arc(0,0,5.2*wb,0,TAU);b.fill();b.restore();
-  const pairs=wb>=14?2:1,man=DATA.files.filter(f=>dirOf(f.p)===(root.p||'')&&MANIFESTS.has(baseName(f.p))&&isActive(f)),sap=man.length?CC[stateKey(man[0])]:null;
-  for(let j=0;j<pairs;j++)for(const s of[-1,1]){const x0=rx+s*wb*0.18,y0=ry-wb*(1.05+0.55*j),ex=rx+s*wb*(1.5+0.8*j),ey=ry+wb*0.44;
+  const man=DATA.files.filter(f=>dirOf(f.p)===(root.p||'')&&MANIFESTS.has(baseName(f.p))&&isActive(f)),sap=man.length?CC[stateKey(man[0])]:null;
+  for(const s of[-1,1]){const x0=rx+s*wb*0.18,y0=ry-wb*0.75,ex=rx+s*wb*0.78,ey=ry+wb*0.44;
     b.beginPath();b.moveTo(x0,y0);b.quadraticCurveTo(rx+s*wb*0.52,ry+wb*0.02,ex,ey);b.quadraticCurveTo(rx+s*wb*0.6,ry+wb*0.5,rx,ry+wb*0.5);b.closePath();b.fillStyle=tone(wood,s<0?1.04:0.86);b.fill();
     if(sap){b.strokeStyle=sap;b.lineWidth=1.05;b.globalAlpha=0.9;b.beginPath();b.moveTo(x0+s*wb*0.12,y0+wb*0.3);b.quadraticCurveTo(rx+s*wb*0.56,ry+wb*0.14,ex-s*wb*0.2,ey-wb*0.04);b.stroke();b.globalAlpha=1;}}}
 function fmtK(n){return n<1000?String(n):n<1e4?(n/1000).toFixed(1)+'k':n<1e6?Math.round(n/1000)+'k':(n/1e6).toFixed(1)+'M';}
