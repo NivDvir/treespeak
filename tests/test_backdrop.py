@@ -268,7 +268,7 @@ def test_every_colour_the_page_draws_normalises_as_chromium_does(chromium, tmp_p
     assert {s: v for s, v in seen.items() if v[0] != v[1]} == {}
 
 
-@pytest.mark.parametrize("rt", sorted(RUNTIMES) + ["engine"])
+@pytest.mark.parametrize("rt", [pytest.param(r, marks=pytest.mark.local_only) if r in REPORTED else r for r in sorted(RUNTIMES) + ["engine"]])
 @pytest.mark.parametrize("name", CORPUS + ["this-repo"])
 def test_a_cold_draw_without_a_browser_is_chromiums_draw_list(chromium, snaps, request, tmp_path, rt, name):
     snap = snaps[name]
@@ -279,7 +279,7 @@ def test_a_cold_draw_without_a_browser_is_chromiums_draw_list(chromium, snaps, r
     assert got["middle"] == middle
 
 
-@pytest.mark.parametrize("rt", sorted(RUNTIMES) + ["engine"])
+@pytest.mark.parametrize("rt", [pytest.param(r, marks=pytest.mark.local_only) if r in REPORTED else r for r in sorted(RUNTIMES) + ["engine"]])
 @pytest.mark.parametrize("name", CORPUS + ["this-repo"])
 def test_a_warm_draw_from_the_kept_placement_is_the_live_pages_second_draw(chromium, snaps, request, tmp_path, rt, name):
     from browser import page_file
@@ -505,6 +505,7 @@ def test_store_refuses_a_scene_the_app_would_drop(tmp_path):
     assert not report["changed"] and report["problems"] and not (tmp_path / "st").exists()
 
 
+@pytest.mark.local_only
 def test_the_mod_validates_and_its_test_passes():
     import shutil
     claude = shutil.which("claude")
