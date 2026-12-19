@@ -48,15 +48,17 @@ The scene is drawn in the dark scheme, as `capture.py` draws it by default and a
 
 Measured at 1.0.0 (2026-12-06, headless, not yet in the app): the page now paints organs from `Path2D` objects and lights the bark with gradients, so the recorder carries a `SvgPath` that `capture.py` swaps in for `Path2D`, and flattens a gradient to its middle stop. This repository, light: 240,000 escaped characters in three layers, 3.3% of inked pixels differ on alpha or colour (the flattened bark). It no longer fits one `Svg`. `--lean` drops the lines inside an organ and the halo round an untouched one: 184,000, still over. `--focus <directory>` draws one directory: `plugin` is 18,000 at 2.1%, `lab` with `--lean` 103,000 at 10%.
 
+Measured at 1.0.2 (2026-12-19, headless): each scene packed as `store` packs it, dark, `--center 0.9`, budget 131,072, in escaped characters and layers: django 7,514,690 in 58, express 250,616 in 2, flask 274,817 in 3, gin 157,095 in 2, react 7,088,574 in 55, requests 141,021 in 2, this repository 230,116 in 2. None fits one `Svg`, so the browser-free `store` refuses every one of them, this repository included, writes no `scene.svg`, and for a refused scene the mod draws nothing, silently: a repository with no earlier scene keeps the app's own backdrop, and one with a scene stored by an earlier version keeps that stale scene.
+
 ## Where the draw differs from Chromium's
 
-The layout runs on `Math.sin`, `Math.cos` and their kin, whose last bit is the engine's own, and the layout amplifies a last bit into a visible move. `tests/test_backdrop.py` holds deno (2.7, V8 14.6) to Chromium 145's draw list on all six corpus snapshots and this repository's, cold and warm, and reports node (25, V8 14.1), which differs on django and react and on others depending on the snapshot. `python3 lab/backdrop/engine.py` draws the same snapshots in the app's engine and gives, 2026-11-27, Claude Code 2.1.332, with the share of inked pixels differing on alpha or colour from Chromium's canvas where the list differs:
+The layout runs on `Math.sin`, `Math.cos` and their kin, whose last bit is the engine's own, and the layout amplifies a last bit into a visible move. `tests/test_backdrop.py` holds deno (2.7, V8 14.6) to Chromium 145's draw list on all six corpus snapshots and this repository's, cold and warm, and reports node (25, V8 14.1), which differs on django and react and on others depending on the snapshot. `python3 lab/backdrop/engine.py` draws the same snapshots in the app's engine and gives, 2026-12-19, Claude Code 2.1.353, product 1.0.2, with the share of inked pixels differing on alpha or colour from Chromium's canvas where the list differs; no snapshot is drawn as Chromium draws it:
 
     snapshot   cold                     warm
-    django     not equal 1.57%          not equal 4.98%
-    express    not equal 66.73%         not equal 69.42%
-    flask      equal                    equal
-    gin        not equal 14.74%         not equal 14.23%
-    react      not equal 2.92%          not equal 2.58%
-    requests   equal                    equal
-    this-repo  not equal 76.64%         not equal 77.34%
+    django     not equal 5.60%          not equal 4.08%
+    express    not equal 16.22%         not equal 22.92%
+    flask      not equal 13.45%         not equal 13.67%
+    gin        not equal 82.43%         not equal 83.12%
+    react      not equal 12.38%         not equal 13.60%
+    requests   not equal 17.10%         not equal 16.60%
+    this-repo  not equal 13.46%         not equal 13.51%

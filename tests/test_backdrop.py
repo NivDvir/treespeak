@@ -150,7 +150,8 @@ CORPUS = sorted(p.stem for p in (ROOT / "lab" / "corpus").glob("*.json") if p.st
 # 2026-11-27: node 25 (V8 14.1) and the app's engine differ from Chromium 145 (V8 14.5) in the last bit of
 # Math.sin and Math.cos, which the layout amplifies; deno 2.7 (V8 14.6) matches Chromium bit for bit
 REPORTED = ("node", "engine")
-ENGINE_DIFFERS = {"django", "express", "gin", "react"}
+# 2026-12-19: at 1.0.2 the engine of Claude Code 2.1.353 differs from Chromium on every corpus snapshot, cold and warm
+ENGINE_DIFFERS = {"django", "express", "flask", "gin", "react", "requests"}
 
 
 def runtime(name):
@@ -300,9 +301,19 @@ def test_a_warm_draw_from_the_kept_placement_is_the_live_pages_second_draw(chrom
 
 
 @pytest.mark.parametrize("name", ["gin", "this-repo"])
-def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, name):
+def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, monkeypatch, name):
     pytest.importorskip("playwright")
     snap = snaps[name]
+    got = drawn("deno", tmp_path, snap)
+    monkeypatch.setattr(capture, "MIDDLE", got["middle"])
+    n = len(capture.pack(got["list"], lambda s: capture.centered(s, got["W"], got["H"], opacity=0.9), capture.MAX))
+    if n > 1:
+        kept = scene_py("store", tmp_path / "st", stdin=json.dumps(got))
+        assert kept.returncode == 0, kept.stderr
+        report = json.loads(kept.stdout)
+        assert not report["changed"] and any(p.startswith("%d layers" % n) for p in report["problems"])
+        assert not (tmp_path / "st" / "scene.svg").exists()
+        return
     (tmp_path / "snap.json").write_text(json.dumps(snap), encoding="utf-8")
     import pwd
     real = pwd.getpwuid(os.getuid()).pw_dir
@@ -312,7 +323,6 @@ def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, name):
     done = subprocess.run([sys.executable, str(BACKDROP / "capture.py"), str(tmp_path / "snap.json"), "--center", "0.9",
                            "--budget", str(capture.MAX), "--out", str(tmp_path / "cap")], capture_output=True, text=True, env=env)
     assert done.returncode == 0, done.stdout + done.stderr
-    got = drawn("deno", tmp_path, snap)
     kept = scene_py("store", tmp_path / "st", stdin=json.dumps(got))
     assert kept.returncode == 0, kept.stderr
     report = json.loads(kept.stdout)
