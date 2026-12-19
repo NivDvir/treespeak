@@ -300,18 +300,20 @@ def test_a_warm_draw_from_the_kept_placement_is_the_live_pages_second_draw(chrom
     expect_equal(rt, name, second["list"], want)
 
 
-@pytest.mark.parametrize("name", ["gin", "this-repo"])
+@pytest.mark.parametrize("name", ["gin", "this-repo", "react"])
 def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, monkeypatch, name):
     pytest.importorskip("playwright")
     snap = snaps[name]
     got = drawn("deno", tmp_path, snap)
     monkeypatch.setattr(capture, "MIDDLE", got["middle"])
-    n = len(capture.pack(got["list"], lambda s: capture.centered(s, got["W"], got["H"], opacity=0.9), capture.MAX))
-    if n > 1:
+    _, _, thin, refused = capture.one_layer(got["list"], lambda s: capture.centered(s, got["W"], got["H"], opacity=0.9))
+    assert bool(refused) == (name == "react") or name == "this-repo"
+    if refused:
         kept = scene_py("store", tmp_path / "st", stdin=json.dumps(got))
         assert kept.returncode == 0, kept.stderr
         report = json.loads(kept.stdout)
-        assert not report["changed"] and any(p.startswith("%d layers" % n) for p in report["problems"])
+        assert not report["changed"] and report["problems"] and not report["lean"]
+        assert any(re.search(r"\d+ (escaped )?characters.*, over 131072", p) for p in report["problems"])
         assert not (tmp_path / "st" / "scene.svg").exists()
         return
     (tmp_path / "snap.json").write_text(json.dumps(snap), encoding="utf-8")
@@ -321,14 +323,96 @@ def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, monkeypatch, nam
                      if os.path.isdir(p)), None)
     env = dict(os.environ, **({"PLAYWRIGHT_BROWSERS_PATH": browsers} if browsers and "PLAYWRIGHT_BROWSERS_PATH" not in os.environ else {}))
     done = subprocess.run([sys.executable, str(BACKDROP / "capture.py"), str(tmp_path / "snap.json"), "--center", "0.9",
-                           "--budget", str(capture.MAX), "--out", str(tmp_path / "cap")], capture_output=True, text=True, env=env)
+                           "--install", str(tmp_path / "inst.svg"), "--out", str(tmp_path / "cap")], capture_output=True, text=True, env=env)
     assert done.returncode == 0, done.stdout + done.stderr
+    assert ("lean:" in done.stdout) == thin
     kept = scene_py("store", tmp_path / "st", stdin=json.dumps(got))
     assert kept.returncode == 0, kept.stderr
     report = json.loads(kept.stdout)
-    assert report["changed"] and report["problems"] == [] and report["kept"] == report["recorded"]
-    assert (tmp_path / "st" / "scene.svg").read_bytes() == (tmp_path / "cap" / "snap" / "scene.svg").read_bytes()
+    assert report["changed"] and report["problems"] == [] and report["kept"] == report["recorded"] and report["lean"] == thin
+    assert (tmp_path / "st" / "scene.svg").read_bytes() == (tmp_path / "inst.svg").read_bytes()
+    assert (tmp_path / "cap" / "snap" / "scene.svg").read_bytes() == (tmp_path / "inst.svg").read_bytes()
     assert json.loads((tmp_path / "st" / "placement.json").read_text()) == got["placement"]
+
+
+def reduced_and_raw(snaps, tmp_path, name):
+    got = drawn("deno", tmp_path, snaps[name])
+    capture.MIDDLE = got["middle"]
+    wrap = lambda s: capture.centered(s, got["W"], got["H"], opacity=0.9)
+    return capture.pack(got["list"], wrap, None)[0][0], capture.pack(got["list"], wrap, None, ())[0][0]
+
+
+@pytest.mark.parametrize("name", ["gin", "this-repo"])
+def test_the_lossless_scene_draws_the_unreduced_scene_pixel_for_pixel(chromium, snaps, tmp_path, monkeypatch, name):
+    monkeypatch.setattr(capture, "MIDDLE", None)
+    text, raw = reduced_and_raw(snaps, tmp_path, name)
+    assert capture.escaped(text) < capture.escaped(raw) * 0.6 and "<use " in text
+    pg = chromium.new_page(viewport={"width": 1600, "height": 1000}, device_scale_factor=1)
+    pg.set_content("<body style='margin:0'></body>")
+    differ = pg.evaluate("""async ([x, y]) => {
+      const load = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = s; });
+      const grab = img => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1000;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0, 1600, 1000); return g.getImageData(0, 0, 1600, 1000).data; };
+      const a = grab(await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x)));
+      const b = grab(await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(y)));
+      let n = 0, ink = 0;
+      for (let i = 0; i < a.length; i += 4) { if (b[i + 3]) ink++; for (let k = 0; k < 4; k++) if (a[i + k] !== b[i + k]) { n++; break; } }
+      return [n, ink]; }""", [text, raw])
+    pg.close()
+    assert differ[1] > 10000 and differ[0] == 0
+
+
+@pytest.mark.parametrize("name", ["gin", "this-repo"])
+def test_the_rewrite_model_is_chromiums_rewrite(chromium, snaps, tmp_path, monkeypatch, name):
+    monkeypatch.setattr(capture, "MIDDLE", None)
+    text, _ = reduced_and_raw(snaps, tmp_path, name)
+    pg = chromium.new_page()
+    pg.set_content("<!doctype html><html><body></body></html>")
+    want = pg.evaluate("""(src) => { const doc = new DOMParser().parseFromString(src, 'image/svg+xml');
+      const svg = document.importNode(doc.documentElement, true); document.body.appendChild(svg);
+      for (const st of svg.querySelectorAll('style')) st.textContent = Array.from(st.sheet.cssRules).map(r => r.cssText).join('');
+      const html = svg.outerHTML; svg.remove(); return html; }""", text)
+    pg.close()
+    got = capture.rewritten(text)
+    for count in (len, capture.escaped):
+        assert count(want) <= count(got) <= count(want) * 1.01
+    assert got == want
+
+
+def test_the_check_refuses_what_the_app_does_not_draw(snaps, tmp_path, monkeypatch):
+    monkeypatch.setattr(capture, "MIDDLE", None)
+    text, _ = reduced_and_raw(snaps, tmp_path, "gin")
+    assert capture.check(text) == []
+    head = "<svg xmlns='http://www.w3.org/2000/svg'>"
+    clips = "".join("<clipPath id='c-%d'><path d='M0 0h1v1z'/></clipPath>" % k for k in range(257))
+    assert any("257 clip paths" in p for p in capture.check(head + "<defs>%s</defs></svg>" % clips))
+    assert capture.check(head + "<defs>%s</defs></svg>" % clips[:clips.index("<clipPath id='c-256'")]) == []
+    deep = "<g>" * 40 + "".join("<use href='#p-1'/>" for _ in range(110)) + "</g>" * 40
+    over = head + "<defs><path id='p-1' d='M0 0h1v1z'/>%s</defs>%s</svg>" % (
+        "".join("<path id='p-x%d' d='M0 0h1v1z'/>" % k for k in range(110)), deep)
+    assert capture.structure(ET.fromstring(over))["depth"] == 42
+    assert any("times" in p for p in capture.check(over))
+    assert capture.check(over.replace("<g>" * 40, "<g>" * 20, 1).replace("</g>" * 40, "</g>" * 20, 1)) == []
+    assert any("quoted" in p for p in capture.check(head + "<path d=M0/></svg>"))
+    assert any("quoted" in p for p in capture.check(head + "<path d='M0' hidden/></svg>"))
+    assert any("local" in p for p in capture.check(head + "<use href='http://x/y.svg#p-1'/></svg>"))
+    assert any("local" in p for p in capture.check(head + "<use href='y.svg#p-1'/></svg>"))
+
+
+def test_a_scene_that_fits_only_lean_is_drawn_lean_and_refused_without_it(tmp_path):
+    items = [{"tag": "path", "a": {"fill": "#3776ab"}, "d": "M%d.1 0 L%d.5 9 L%d 4 Z" % (k, k, k + 3), "t": None, "clip": ["c-1"]}
+             for k in range(40)]
+    items += [{"tag": "path", "a": {"fill": "none", "stroke": "#ffffff", "stroke-width": "0.5"},
+               "d": "M%d.3 %d.7 L%d.1 %d.9" % (k, k % 91, k + 7, k % 83), "t": None, "clip": ["c-1"]} for k in range(4500)]
+    sc = {"width": 1600, "height": 1000, "clips": {"c-1": {"d": "M0 0 L1600 0 L1600 1000 Z", "t": None, "rule": "nonzero"}}, "items": items}
+    stdin = json.dumps({"list": sc, "W": 1600, "H": 1000, "middle": 800, "placement": None})
+    off = json.loads(scene_py("store", tmp_path / "off", "--no-lean", stdin=stdin).stdout)
+    assert not off["changed"] and not off["lean"] and any("over 131072" in p for p in off["problems"])
+    assert not (tmp_path / "off").exists()
+    on = json.loads(scene_py("store", tmp_path / "on", stdin=stdin).stdout)
+    assert on["changed"] and on["lean"] and on["problems"] == [] and on["recorded"] == on["kept"] == 40 * 1
+    svg = (tmp_path / "on" / "scene.svg").read_text(encoding="utf-8")
+    assert capture.check(svg) == [] and "stroke:" not in svg
 
 
 def test_snap_draws_nothing_outside_a_repository_or_in_serilog(tmp_path, make_repo):
@@ -400,8 +484,10 @@ def test_store_writes_once_and_again_only_when_the_scene_changes(tmp_path):
     two = json.loads(scene_py("store", where, stdin=json.dumps(first)).stdout)
     assert one["changed"] and not two["changed"]
     assert (where / "scene.svg").stat().st_mtime_ns == when
-    later = dict(snap, generated=snap["generated"] + 1200)
-    three = json.loads(scene_py("store", where, stdin=json.dumps(drawn("node", tmp_path, later, placement=first["placement"]))).stdout)
+    later = json.loads(json.dumps(snap))
+    next(f for f in later["files"] if f["kind"] == "authored" and f["ln0"] > 0 and f.get("s") != "M").update(
+        s="M", mt=snap["generated"] - day + 600)
+    three =json.loads(scene_py("store", where, stdin=json.dumps(drawn("node", tmp_path, later, placement=first["placement"]))).stdout)
     assert three["changed"] and three["problems"] == []
     assert not list(where.glob("*.tmp"))
 
