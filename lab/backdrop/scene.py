@@ -7,12 +7,13 @@
 `snap` reads the repository and writes nothing anywhere: no growth start is remembered for it and
 git takes no optional lock. The snapshot is `Tree.snapshot()`'s with its files sorted by path. It exits
 3, printing nothing, where there is nothing to draw.
-`store` packs exactly as `capture.py --center 0.9 --install` does, as one layer reduced without loss,
-else with the lines inside an organ dropped (lean, unless --no-lean), and writes only a scene the app
-accepts and only when it differs from the one there.
+`store` packs as `capture.py --center 0.9 --install` does, as one layer reduced without loss,
+else with the lines inside an organ dropped (lean, unless --no-lean), else at the coarser tiers `pixel`
+and `coarse` of `tiers.py` (not with --no-lean), and writes only a scene the app accepts and only when it
+differs from the one there. The report names the tier written or, for a refused scene, the last one tried.
 """
 
-import hashlib, json, os, pathlib, subprocess, sys, time
+import hashlib, json, os, pathlib, re, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 SERVER = HERE.parents[1] / "plugin" / "server"
@@ -77,20 +78,36 @@ def replace(path, text):
     os.replace(tmp, path)
 
 
+def ladder(scene, wrap, lean=True):
+    """The first tier whose one Svg passes `capture.check`: full (lossless, else lean), then pixel, then coarse.
+    A coarser tier is tried only for a scene refused for being over the app's limits and nothing else. Without lean only full is tried. Returns (tier, file text, uncentered layer, lean used, items packed, problems);
+    when none passes, the last tier tried with its problems."""
+    import capture, tiers
+    text, flat, thin, problems = capture.one_layer(scene, wrap, lean)
+    items = [it for it in scene["items"] if not (thin and capture.lean_drops(it))]
+    tier = "full"
+    for coarser in ("pixel", "coarse") if lean else ():
+        if not problems or not all(re.search(r"over \d+$", p) for p in problems):
+            break
+        tier, sc = coarser, tiers.at(coarser, scene)
+        text, flat, _, problems = capture.one_layer(sc, wrap, False)
+        items, thin = sc["items"], True
+    return tier, text, flat, thin, items, problems
+
+
 def store(where, lean=True):
     sys.path.insert(0, str(HERE))
     import capture
     drawn = json.load(sys.stdin)
     w, h = drawn["W"], drawn["H"]
     capture.MIDDLE = drawn["middle"]
-    text, flat, thin, problems = capture.one_layer(drawn["list"], lambda s: capture.centered(s, w, h, opacity=OPACITY), lean)
-    items = [it for it in drawn["list"]["items"] if not (thin and capture.lean_drops(it))]
+    tier, text, flat, thin, items, problems = ladder(drawn["list"], lambda s: capture.centered(s, w, h, opacity=OPACITY), lean)
     recorded = sum(capture.subpaths(it["d"]) if it["tag"] == "path" else 1 for it in items)
     kept = capture.painted(flat)
     if kept != recorded:
         problems.append("%d subpaths lost in packing" % (recorded - kept))
     path = os.path.join(where, "scene.svg")
-    report = {"changed": False, "path": path, "escaped": capture.escaped(text),
+    report = {"changed": False, "path": path, "tier": tier, "escaped": capture.escaped(text),
               "rewritten": capture.REWRITTEN_COUNT(capture.rewritten(text)), "lean": thin and not problems,
               "recorded": recorded, "kept": kept, "problems": problems}
     if not problems:

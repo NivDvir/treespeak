@@ -312,7 +312,10 @@ def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, monkeypatch, nam
         kept = scene_py("store", tmp_path / "st", stdin=json.dumps(got))
         assert kept.returncode == 0, kept.stderr
         report = json.loads(kept.stdout)
-        assert not report["changed"] and report["problems"] and not report["lean"]
+        if not report["problems"] and name != "react":
+            assert report["tier"] in ("pixel", "coarse") and report["changed"] and report["kept"] == report["recorded"]
+            return
+        assert report["tier"] == "coarse" and not report["changed"] and report["problems"] and not report["lean"]
         assert any(re.search(r"\d+ (escaped )?characters.*, over 131072", p) for p in report["problems"])
         assert not (tmp_path / "st" / "scene.svg").exists()
         return
