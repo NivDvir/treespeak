@@ -206,6 +206,32 @@ def in_engine(snaps, tmp_path_factory):
     return engine.draw([{"id": n, "a": s, "b": engine.plus_one(s)} for n, s in snaps.items()], env=dict(os.environ, HOME=str(home)))
 
 
+# 2026-12-19: with CI set, pytest diffs both sides of a failed == in full, and on a 14 MB draw list that never ends
+def first_difference(got, want, at="draw"):
+    if type(got) is not type(want):
+        return "%s: %s against %s" % (at, type(got).__name__, type(want).__name__)
+    if isinstance(got, dict):
+        for k in sorted(set(got) | set(want), key=str):
+            if k not in got or k not in want:
+                return "%s.%s: only in %s" % (at, k, "the draw" if k in got else "Chromium's")
+            if got[k] != want[k]:
+                return first_difference(got[k], want[k], "%s.%s" % (at, k))
+    if isinstance(got, list):
+        for i, (a, b) in enumerate(zip(got, want)):
+            if a != b:
+                return first_difference(a, b, "%s[%d]" % (at, i))
+        return "%s: %d items against %d" % (at, len(got), len(want))
+    if isinstance(got, (str, bytes)):
+        i = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), min(len(got), len(want)))
+        return "%s at %d of %d and %d: %r against %r" % (at, i, len(got), len(want), got[max(0, i - 20):i + 40], want[max(0, i - 20):i + 40])
+    return "%s: %s against %s" % (at, repr(got)[:60], repr(want)[:60])
+
+
+def same(got, want, at="draw"):
+    if got != want:
+        pytest.fail(first_difference(got, want, at), pytrace=False)
+
+
 def expect_equal(rt, name, got, want):
     if rt in REPORTED and got != want:
         if rt == "node" or name == "this-repo":
@@ -213,7 +239,7 @@ def expect_equal(rt, name, got, want):
     if rt == "engine" and name in ENGINE_DIFFERS:
         assert got != want, "the engine now draws %s as Chromium does: take it off ENGINE_DIFFERS" % name
         pytest.xfail("the engine differs from Chromium in the last bit of Math.sin/cos")
-    assert got == want
+    same(got, want)
 
 
 # one sync playwright per process: two module fixtures each starting one fail with "Sync API inside the asyncio loop"
@@ -333,8 +359,8 @@ def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, monkeypatch, nam
     assert kept.returncode == 0, kept.stderr
     report = json.loads(kept.stdout)
     assert report["changed"] and report["problems"] == [] and report["kept"] == report["recorded"] and report["lean"] == thin
-    assert (tmp_path / "st" / "scene.svg").read_bytes() == (tmp_path / "inst.svg").read_bytes()
-    assert (tmp_path / "cap" / "snap" / "scene.svg").read_bytes() == (tmp_path / "inst.svg").read_bytes()
+    same((tmp_path / "st" / "scene.svg").read_bytes(), (tmp_path / "inst.svg").read_bytes(), "the stored scene")
+    same((tmp_path / "cap" / "snap" / "scene.svg").read_bytes(), (tmp_path / "inst.svg").read_bytes(), "the captured scene")
     assert json.loads((tmp_path / "st" / "placement.json").read_text()) == got["placement"]
 
 
@@ -379,7 +405,7 @@ def test_the_rewrite_model_is_chromiums_rewrite(chromium, snaps, tmp_path, monke
     got = capture.rewritten(text)
     for count in (len, capture.escaped):
         assert count(want) <= count(got) <= count(want) * 1.01
-    assert got == want
+    same(got, want, "the rewrite")
 
 
 def test_the_check_refuses_what_the_app_does_not_draw(snaps, tmp_path, monkeypatch):
