@@ -1,4 +1,5 @@
-import pathlib, re, sys
+import json, os, pathlib, re, subprocess, sys, time
+import pytest
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -139,3 +140,277 @@ def test_lean_drops_inner_lines_and_halos_and_keeps_fills_and_text():
     assert not capture.lean_drops(item({"fill": "#3776ab"}, ["c-1"]))
     assert not capture.lean_drops(item({"fill": "none", "stroke": "#000", "stroke-width": "0.8"}))
     assert not capture.lean_drops(item({"fill": "none"}, ["c-1"], "text"))
+
+
+BACKDROP = ROOT / "lab" / "backdrop"
+SCENE = BACKDROP / "scene.py"
+DRAW = BACKDROP / "draw.mjs"
+RUNTIMES = {"node": ["node"], "deno": ["deno", "run", "--allow-read", "--allow-write"]}
+CORPUS = sorted(p.stem for p in (ROOT / "lab" / "corpus").glob("*.json") if p.stem != "index")
+# 2026-11-27: node 25 (V8 14.1) and the app's engine differ from Chromium 145 (V8 14.5) in the last bit of
+# Math.sin and Math.cos, which the layout amplifies; deno 2.7 (V8 14.6) matches Chromium bit for bit
+REPORTED = ("node", "engine")
+ENGINE_DIFFERS = {"django", "express", "gin", "react"}
+
+
+def runtime(name):
+    import shutil
+    if name == "engine":
+        if not shutil.which("claude"):
+            pytest.skip("claude is not on the PATH")
+        return None
+    if not shutil.which(RUNTIMES[name][0]):
+        pytest.skip("%s is not on the PATH" % RUNTIMES[name][0])
+    return RUNTIMES[name]
+
+
+def drawn(rt, tmp, snapshot, placement=None, tag="in"):
+    src, out = tmp / (tag + ".json"), tmp / (tag + ".out.json")
+    src.write_text(json.dumps({"snapshot": snapshot, "dark": True, "placement": placement}), encoding="utf-8")
+    subprocess.run(runtime(rt) + [str(DRAW), str(src), str(out)], check=True, capture_output=True)
+    got = json.loads(out.read_text(encoding="utf-8"))
+    got.pop("ms")
+    return got
+
+
+def scene_py(*args, stdin=None, cwd=None):
+    return subprocess.run([sys.executable, str(SCENE)] + [str(a) for a in args], input=stdin, cwd=cwd,
+                          capture_output=True, text=True)
+
+
+def corpus(name):
+    return json.loads((ROOT / "lab" / "corpus" / (name + ".json")).read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def snaps(tmp_path_factory):
+    home = tmp_path_factory.mktemp("home")
+    status = lambda: subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout
+    before = status()
+    done = subprocess.run([sys.executable, str(SCENE), "snap", str(ROOT)], capture_output=True, text=True,
+                          env=dict(os.environ, HOME=str(home)))
+    assert done.returncode == 0, done.stderr
+    assert status() == before and not any(home.iterdir())
+    out = {name: corpus(name) for name in CORPUS}
+    out["this-repo"] = json.loads(done.stdout)["snapshot"]
+    return out
+
+
+@pytest.fixture(scope="module")
+def in_engine(snaps, tmp_path_factory):
+    """Every snapshot drawn cold, and warm after plus_one, inside the app's engine, one plugin test run per drawn list."""
+    runtime("engine")
+    import engine
+    home = tmp_path_factory.mktemp("home")
+    return engine.draw([{"id": n, "a": s, "b": engine.plus_one(s)} for n, s in snaps.items()], env=dict(os.environ, HOME=str(home)))
+
+
+def expect_equal(rt, name, got, want):
+    if rt in REPORTED and got != want:
+        if rt == "node" or name == "this-repo":
+            pytest.xfail("%s differs from Chromium in the last bit of Math.sin/cos" % rt)
+    if rt == "engine" and name in ENGINE_DIFFERS:
+        assert got != want, "the engine now draws %s as Chromium does: take it off ENGINE_DIFFERS" % name
+        pytest.xfail("the engine differs from Chromium in the last bit of Math.sin/cos")
+    assert got == want
+
+
+# one sync playwright per process: two module fixtures each starting one fail with "Sync API inside the asyncio loop"
+@pytest.fixture(scope="module")
+def chromium(browser):  # noqa: F811
+    return browser
+
+
+def chromium_list(chromium, tmp, name, snap):
+    from browser import page_file
+    _, lst, _ = capture.capture(chromium, page_file(snap, tmp, name), 1600, 1000, True)
+    return lst, capture.MIDDLE
+
+
+def test_the_committed_module_is_what_build_makes():
+    done = subprocess.run([sys.executable, str(BACKDROP / "build.py"), "--check"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_every_name_the_page_reaches_outside_itself_is_shadowed():
+    runtime("node")
+    done = subprocess.run([sys.executable, str(BACKDROP / "build.py"), "--globals"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_the_colour_normaliser_answers_what_chromium_canvas_answers(chromium):
+    pg = chromium.new_page()
+    pg.add_script_tag(content=capture.SVG_CTX)
+    bad = pg.evaluate("""() => { const x = document.createElement('canvas').getContext('2d'), ins = [];
+      ins.push('#3572A5', '#fff', '#000', 'rgb(0,125,156)', 'rgba(78,170,37,0.35)', 'rgba(255,255,255,.45)', 'rgba(255,255,255,.85)',
+        '#abcd', '#11223344', '#112233ff', 'rgb(300,-5,20)', 'rgb(10%,50%,100%)', 'rgb(1 2 3 / 0.5)', 'RGBA(1, 2, 3, 50%)', 'transparent');
+      for (let i = 0; i <= 1000; i++) ins.push('rgba(10,20,30,' + i / 1000 + ')');
+      const bad = [];
+      for (const s of ins) { x.fillStyle = '#123456'; x.fillStyle = s; if (SvgCtx._canvasColor(s) !== x.fillStyle) bad.push([s, SvgCtx._canvasColor(s), x.fillStyle]); }
+      return bad; }""")
+    pg.close()
+    assert bad == []
+
+
+def test_every_colour_the_page_draws_normalises_as_chromium_does(chromium, tmp_path):
+    from browser import page_file
+    seen = {}
+    for name in ("express", "gin", "requests"):
+        pg = chromium.new_page(viewport={"width": 1600, "height": 1000}, color_scheme="dark")
+        pg.goto(page_file(corpus(name), tmp_path, name).as_uri() + "?bare=1")
+        pg.add_script_tag(content=capture.SVG_CTX)
+        seen.update(pg.evaluate("""() => { const seen = {}, x = document.createElement('canvas').getContext('2d'), o = SvgCtx._parseColor0;
+          SvgCtx._parseColor0 = s => { x.fillStyle = '#123456'; x.fillStyle = s; seen[s] = [x.fillStyle, SvgCtx._canvasColor(s)]; return o(s); };
+          drawBase(new SvgCtx(W, H)); return seen; }"""))
+        pg.close()
+    assert len(seen) > 20
+    assert {s: v for s, v in seen.items() if v[0] != v[1]} == {}
+
+
+@pytest.mark.parametrize("rt", sorted(RUNTIMES) + ["engine"])
+@pytest.mark.parametrize("name", CORPUS + ["this-repo"])
+def test_a_cold_draw_without_a_browser_is_chromiums_draw_list(chromium, snaps, request, tmp_path, rt, name):
+    snap = snaps[name]
+    got = request.getfixturevalue("in_engine")[name] if rt == "engine" else drawn(rt, tmp_path, snap)
+    want, middle = chromium_list(chromium, tmp_path, name, snap)
+    assert (got["W"], got["H"]) == (1600, 1000)
+    expect_equal(rt, name, got["list"], want)
+    assert got["middle"] == middle
+
+
+@pytest.mark.parametrize("rt", sorted(RUNTIMES) + ["engine"])
+@pytest.mark.parametrize("name", CORPUS + ["this-repo"])
+def test_a_warm_draw_from_the_kept_placement_is_the_live_pages_second_draw(chromium, snaps, request, tmp_path, rt, name):
+    from browser import page_file
+    import engine
+    a = snaps[name]
+    b = engine.plus_one(a)
+    if rt == "engine":
+        second = request.getfixturevalue("in_engine")[name + "+warm"]
+    else:
+        first = drawn(rt, tmp_path, a, tag="a")
+        second = drawn(rt, tmp_path, b, placement=json.loads(json.dumps(first["placement"])), tag="b")
+    pg = chromium.new_page(viewport={"width": 1600, "height": 1000}, device_scale_factor=1, color_scheme="dark")
+    pg.goto(page_file(a, tmp_path, name).as_uri() + "?bare=1")
+    pg.add_script_tag(content=capture.SVG_CTX)
+    want = pg.evaluate("(b) => { receive(b); const c = new SvgCtx(W, H), real = window.Path2D; window.Path2D = SvgPath;"
+                       " try { drawBase(c); } finally { window.Path2D = real; } return c.list(); }", b)
+    pg.close()
+    expect_equal(rt, name, second["list"], want)
+
+
+@pytest.mark.parametrize("name", ["gin", "this-repo"])
+def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, name):
+    pytest.importorskip("playwright")
+    snap = snaps[name]
+    (tmp_path / "snap.json").write_text(json.dumps(snap), encoding="utf-8")
+    import pwd
+    real = pwd.getpwuid(os.getuid()).pw_dir
+    browsers = next((p for p in (os.path.join(real, "Library", "Caches", "ms-playwright"), os.path.join(real, ".cache", "ms-playwright"))
+                     if os.path.isdir(p)), None)
+    env = dict(os.environ, **({"PLAYWRIGHT_BROWSERS_PATH": browsers} if browsers and "PLAYWRIGHT_BROWSERS_PATH" not in os.environ else {}))
+    done = subprocess.run([sys.executable, str(BACKDROP / "capture.py"), str(tmp_path / "snap.json"), "--center", "0.9",
+                           "--budget", str(capture.MAX), "--out", str(tmp_path / "cap")], capture_output=True, text=True, env=env)
+    assert done.returncode == 0, done.stdout + done.stderr
+    got = drawn("deno", tmp_path, snap)
+    kept = scene_py("store", tmp_path / "st", stdin=json.dumps(got))
+    assert kept.returncode == 0, kept.stderr
+    report = json.loads(kept.stdout)
+    assert report["changed"] and report["problems"] == [] and report["kept"] == report["recorded"]
+    assert (tmp_path / "st" / "scene.svg").read_bytes() == (tmp_path / "cap" / "snap" / "scene.svg").read_bytes()
+    assert json.loads((tmp_path / "st" / "placement.json").read_text()) == got["placement"]
+
+
+def test_snap_draws_nothing_outside_a_repository_or_in_serilog(tmp_path, make_repo):
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    for where in (plain, make_repo("SeriLog").path):
+        done = scene_py("snap", where)
+        assert (done.returncode, done.stdout) == (3, "")
+    other = make_repo("logs")
+    other.git("remote", "add", "origin", "https://github.com/serilog/serilog.git")
+    done = scene_py("snap", other.path)
+    assert (done.returncode, done.stdout) == (3, "")
+
+
+def test_snap_writes_nothing_anywhere(make_repo, home):
+    repo = make_repo("fresh")
+    for rel, text in (("a.py", "x = 1\n"), ("src/b.ts", "let b = 2\n"), ("README.md", "# fresh\n")):
+        repo.write(rel, text)
+    repo.commit("seed", "2026-11-01 10:00")
+    files = lambda: sorted(str(p.relative_to(repo.path)) + str(p.stat().st_mtime_ns) for p in repo.path.rglob("*"))
+    before = files()
+    done = scene_py("snap", repo.path / "src")
+    assert done.returncode == 0, done.stderr
+    got = json.loads(done.stdout)
+    assert sorted(f["p"] for f in got["snapshot"]["files"]) == ["README.md", "a.py", "src/b.ts"]
+    assert got["root"] == str(repo.path.resolve()) or os.path.realpath(got["root"]) == os.path.realpath(repo.path)
+    assert got["dir"] == os.path.join(str(home), ".treespeak", got["id"], "backdrop") and got["placement"] is None
+    assert files() == before
+    assert repo.git("status", "--porcelain") == ""
+    assert not (home / ".treespeak" / got["id"] / "start").exists()
+
+
+def test_snap_lists_the_files_in_one_order_whatever_the_hash_seed(make_repo, home):
+    repo = make_repo("ordered")
+    for i in range(16):
+        repo.write("d%d/f%02d.py" % (i % 3, i), "x = %d\n" % i)
+    repo.commit("seed", "2026-11-01 10:00")
+    for seed in ("1", "2", "3"):
+        done = subprocess.run([sys.executable, str(SCENE), "snap", str(repo.path)], capture_output=True, text=True,
+                              env=dict(os.environ, PYTHONHASHSEED=seed))
+        assert done.returncode == 0, done.stderr
+        paths = [f["p"] for f in json.loads(done.stdout)["snapshot"]["files"]]
+        assert paths == sorted(paths) and len(paths) == 16
+
+
+def test_snap_keeps_a_start_already_remembered(make_repo, home):
+    repo = make_repo("kept")
+    repo.write("a.py", "x = 1\n")
+    repo.commit("seed", "2026-11-01 10:00")
+    sys.path.insert(0, str(ROOT / "plugin" / "server"))
+    import treespeak
+    state = home / ".treespeak" / treespeak.repo_id(str(repo.path.resolve()))
+    state.mkdir(parents=True)
+    (state / "start").write_text("2026-10-01 09:00\n")
+    got = json.loads(scene_py("snap", repo.path).stdout)
+    assert got["snapshot"]["start"] == int(time.mktime(time.strptime("2026-10-01 09:00", "%Y-%m-%d %H:%M")))
+    assert (state / "start").read_text() == "2026-10-01 09:00\n"
+
+
+def test_store_writes_once_and_again_only_when_the_scene_changes(tmp_path):
+    day = 86400
+    snap = corpus("gin")
+    stale = next(f for f in snap["files"] if f["kind"] == "authored" and f["ln0"] > 0)
+    stale.update(s="M", mt=snap["generated"] - day + 600)
+    first = drawn("node", tmp_path, snap)
+    where = tmp_path / "st"
+    one = json.loads(scene_py("store", where, stdin=json.dumps(first)).stdout)
+    when = (where / "scene.svg").stat().st_mtime_ns
+    two = json.loads(scene_py("store", where, stdin=json.dumps(first)).stdout)
+    assert one["changed"] and not two["changed"]
+    assert (where / "scene.svg").stat().st_mtime_ns == when
+    later = dict(snap, generated=snap["generated"] + 1200)
+    three = json.loads(scene_py("store", where, stdin=json.dumps(drawn("node", tmp_path, later, placement=first["placement"]))).stdout)
+    assert three["changed"] and three["problems"] == []
+    assert not list(where.glob("*.tmp"))
+
+
+def test_store_refuses_a_scene_the_app_would_drop(tmp_path):
+    big = {"width": 1600, "height": 1000, "clips": {}, "items": [
+        {"tag": "path", "a": {"fill": "#%06x" % k}, "d": "M%d.1 %d.2 L%d.3 %d.4 Z" % (k, k % 97, k + 3, k % 89), "t": None, "clip": []}
+        for k in range(9000)]}
+    done = scene_py("store", tmp_path / "st", stdin=json.dumps({"list": big, "W": 1600, "H": 1000, "middle": 800, "placement": None}))
+    assert done.returncode == 0
+    report = json.loads(done.stdout)
+    assert not report["changed"] and report["problems"] and not (tmp_path / "st").exists()
+
+
+def test_the_mod_validates_and_its_test_passes():
+    import shutil
+    claude = shutil.which("claude")
+    if not claude:
+        pytest.skip("claude is not on the PATH")
+    for verb in ("validate", "test"):
+        done = subprocess.run([claude, "plugin", verb, str(BACKDROP / "mod")], capture_output=True, text=True, timeout=300)
+        assert done.returncode == 0, done.stdout + done.stderr

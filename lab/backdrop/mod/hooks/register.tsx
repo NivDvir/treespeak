@@ -1,153 +1,137 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
+import { PAGE_SHA, scene } from './page.gen'
 
-const SCENE = 'scene.svg'
 const VEIL = { backgroundColor: '#faf9f5e0', radius: 12, paddingX: 12, paddingY: 6, shadow: { x: 0, y: 0, blur: 14, color: '#faf9f5cc' } } as const
-const EVERY_MS = 30_000
-let warned = false
-const LOG = 'backdrop.log'
-const lines: string[] = []
-const seen = new Set<string>()
+const LOOK = { backdrop: { scene: 'treespeak', glass: { blur: 0, tint: '#faf9f5', opacity: 0.2 } } } as const
+const ALT = 'The repository as a tree: directories are limbs, files are leaves'
+const AGAIN_MS = 10 * 60_000
+const STEP_MS = 60_000
 
-async function trace($: { plugin: { root: string }; fs: { write(path: string, text: string): Promise<unknown> } }, line: string) {
-  lines.push(`${new Date().toISOString()} ${line}`)
-  try {
-    await $.fs.write(`${$.plugin.root}/${LOG}`, lines.join('\n') + '\n')
-  } catch {}
+type Host = EngineInterface
+
+const shown = atom({ plugin: 'treespeak-backdrop', key: 'shown' } as const, 0, { shape: 'shown-1' })
+let cwd: string | null = null
+let text: string | null = null
+let nothing = false
+let running = false
+let finished = 0
+let told = false
+let tools: Promise<{ python: string | null; deno: string | null }> | null = null
+
+function fail($: Host, why: string) {
+  if (!told) $.ui.toast(`treespeak-backdrop: ${why}`)
+  told = true
 }
 
-const STALE_MS = 30 * 60_000
-const PYTHON = '/opt/homebrew/bin/python3'
-
-type Host = {
-  plugin: { root: string }
-  fs: { stat(path: string): Promise<{ mtimeMs: number }>; write(path: string, text: string): Promise<unknown> }
-  process: {
-    run(argv: readonly string[], init?: { cwd?: string; timeoutMs?: number }): Promise<{ exitCode: number | null; stdout: string; stderr: string }>
+async function first($: Host, candidates: readonly string[]) {
+  for (const exe of candidates) {
+    try {
+      if ((await $.process.run([exe, '--version'], { timeoutMs: STEP_MS })).exitCode === 0) return exe
+    } catch {}
   }
+  return null
 }
 
-async function refresh($: Host) {
+function resolve($: Host) {
+  tools ??= (async () => {
+    const home = await $.env.get('HOME')
+    const python = await first($, ['python3', '/opt/homebrew/bin/python3', '/usr/local/bin/python3', '/usr/bin/python3'])
+    const deno = await first($, ['deno', '/opt/homebrew/bin/deno', '/usr/local/bin/deno', ...(home ? [`${home}/.deno/bin/deno`] : [])])
+    return { python, deno }
+  })()
+  return tools
+}
+
+async function drawn($: Host, deno: string | null, at: string, got: { snapshot: unknown; placement: unknown }) {
+  if (deno) {
+    try {
+      const out = await $.process.run([deno, 'run', `${$.plugin.root}/../draw.mjs`, '-', '-'],
+        { cwd: at, stdin: JSON.stringify({ snapshot: got.snapshot, dark: true, placement: got.placement }), timeoutMs: STEP_MS })
+      if (out.exitCode === 0 && out.stdout.trim()) return out.stdout
+    } catch {}
+  }
+  return JSON.stringify(scene(got.snapshot, { dark: true, placement: got.placement }))
+}
+
+async function refresh($: Host, at: string) {
+  if (running || nothing) return
+  running = true
   try {
-    const scene = `${$.plugin.root}/${SCENE}`
-    const stat = await $.fs.stat(scene)
-    if (Date.now() - stat.mtimeMs < STALE_MS) return
-    const repo = `${$.plugin.root}/../../..`
-    const run = await $.process.run(
-      [PYTHON, `${repo}/lab/backdrop/capture.py`, repo, '--center', '0.9', '--install', scene],
-      { cwd: repo, timeoutMs: 300_000 },
-    )
-    await trace($, `refresh exit ${run.exitCode}: ${run.stdout.trim().split('\n').slice(-1)[0] ?? ''}${run.exitCode ? ' ' + run.stderr.slice(-300) : ''}`)
+    const { python, deno } = await resolve($)
+    if (!python) {
+      nothing = true
+      fail($, 'no python3 found, nothing to draw')
+      return
+    }
+    const script = `${$.plugin.root}/../scene.py`
+    const snap = await $.process.run([python, script, 'snap', at], { cwd: at, timeoutMs: STEP_MS })
+    if (snap.exitCode !== 0) {
+      nothing = true
+      if (snap.exitCode !== 3) fail($, `scene.py snap failed: ${snap.stderr.trim().split('\n').slice(-1)[0] ?? ''}`)
+      return
+    }
+    const got = JSON.parse(snap.stdout)
+    if (got.page_sha !== PAGE_SHA) {
+      nothing = true
+      fail($, 'the page changed; rebuild the backdrop module (python3 lab/backdrop/build.py)')
+      return
+    }
+    const kept = await $.process.run([python, script, 'store', got.dir], { cwd: at, stdin: await drawn($, deno, at, got), timeoutMs: STEP_MS })
+    if (kept.exitCode !== 0) {
+      fail($, `storing the scene failed: ${kept.stderr.trim().split('\n').slice(-1)[0] ?? ''}`)
+      return
+    }
+    const report = JSON.parse(kept.stdout)
+    if (report.problems.length) return
+    const svg = await $.fs.read(report.path)
+    await $.store.set(`scene:${at}`, report.path)
+    if (svg !== text) {
+      text = svg
+      await update($, shown, n => n + 1)
+    }
   } catch (err) {
-    await trace($, `refresh failed: ${err instanceof Error ? err.message : String(err)}`)
+    fail($, `refresh failed: ${err instanceof Error ? err.message : String(err)}`)
+  } finally {
+    running = false
+    finished = Date.now()
   }
 }
-
-const tick = atom({ plugin: 'treespeak-backdrop', key: 'tick' } as const, 0, { shape: 'tick-1' })
-const flip = atom({ plugin: 'treespeak-backdrop', key: 'flip' } as const, 0, { shape: 'flip-1' })
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    const look = { backdrop: { scene: 'treespeak', glass: { blur: 0, tint: '#faf9f5', opacity: 0.2 } } } as const
+    cwd = e.cwd
     try {
-      let set
       try {
-        set = await $.theme.set({ ...look, style: { AssistantMessage: VEIL, ToolUse: VEIL } })
-      } catch (err) {
-        await trace($, `session.start style refused, backdrop alone: ${err instanceof Error ? err.message : String(err)}`)
-        set = await $.theme.set(look)
+        await $.theme.set({ ...LOOK, style: { AssistantMessage: VEIL, ToolUse: VEIL } })
+      } catch {
+        await $.theme.set(LOOK)
       }
-      const said = set.isDrawn ? 'treespeak-backdrop: backdrop set' : `treespeak-backdrop: not drawn: ${set.reason}`
-      $.ui.toast(said)
-      await trace($, `session.start ${said}`)
     } catch (err) {
-      const said = `treespeak-backdrop: theme.set failed: ${err instanceof Error ? err.message : String(err)}`
-      $.ui.toast(said)
-      await trace($, `session.start ${said}`)
+      fail($, `theme.set failed: ${err instanceof Error ? err.message : String(err)}`)
     }
-    $.clock.every(EVERY_MS, () => update($, tick, n => n + 1))
-    void refresh($)
-    $.clock.every(15_000, async () => {
-      try {
-        if (await $.fs.exists(`${$.plugin.root}/probe`)) await update($, flip, n => n + 1)
-      } catch {}
-    })
-
+    void refresh($, e.cwd)
     return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {
-    try {
-      if (await $.fs.exists(`${$.plugin.root}/probe`)) await update($, flip, n => n + 1)
-    } catch {}
+    if (cwd && !running && Date.now() - finished > AGAIN_MS) void refresh($, cwd)
     return next(e)
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
-    if (!seen.has(e.surface)) {
-      seen.add(e.surface)
-      await trace($, `ui.render Backdrop asked on ${e.surface}`)
-      if (e.surface === 'desktop') $.ui.toast('treespeak-backdrop: the desktop asked for the tree')
-    }
-    if (e.surface !== 'desktop') {
-      return next(e)
-    }
-    await read($, tick)
-    const { Svg, Box } = $.ui.resolve(e)
-    if (await $.fs.exists(`${$.plugin.root}/probe`)) {
-      try {
-        const n = await read($, flip)
-        const v = n % 5
-        if (v === 4) {
-          await trace($, 'probe on, variant V4, the known scene alone')
-          return <Svg source={await $.fs.read(`${$.plugin.root}/${SCENE}`)} alt="The repository as a tree" />
-        }
-        const top = Math.floor(n / 4) % 2 === 0 ? 'probe-b.svg' : 'probe-b2.svg'
-        const [a0, b] = await Promise.all([$.fs.read(`${$.plugin.root}/probe-a.svg`), $.fs.read(`${$.plugin.root}/${top}`)])
-        const a = a0.replace('</svg>', `<text x="800" y="960" font-size="72" text-anchor="middle" fill="#0050c8">V${v}</text></svg>`)
-        await trace($, `probe on, variant V${v}, ${top} over probe-a.svg`)
-        if (v === 0) return <Svg source={a} alt="Probe layer A" />
-        if (v === 1) {
-          return (
-            <Box>
-              <Svg source={a} alt="Probe layer A" />
-              <Box position="absolute" top={0} left={0} right={0} bottom={0}>
-                <Svg source={b} alt="Probe layer B" />
-              </Box>
-            </Box>
-          )
-        }
-        if (v === 2) {
-          return (
-            <Box>
-              <Svg source={a} alt="Probe layer A" />
-              <Svg source={b} alt="Probe layer B" />
-            </Box>
-          )
-        }
-        return (
-          <>
-            <Svg source={a} alt="Probe layer A" />
-            <Box position="absolute" top={0} left={0} right={0} bottom={0}>
-              <Svg source={b} alt="Probe layer B" />
-            </Box>
-          </>
-        )
-      } catch (err) {
-        await trace($, `probe error: ${err instanceof Error ? err.message : String(err)}`)
-        return next(e)
-      }
-    }
-    let source: string
+    if (e.surface !== 'desktop') return next(e)
+    await read($, shown)
+    const { Svg } = $.ui.resolve(e)
+    if (text) return <Svg source={text} alt={ALT} />
     try {
-      source = await $.fs.read(`${$.plugin.root}/${SCENE}`)
-    } catch (err) {
-      if (!warned) $.ui.toast(`treespeak-backdrop: cannot read ${SCENE}: ${err instanceof Error ? err.message : String(err)}`)
-      warned = true
-      await trace($, `cannot read ${SCENE}: ${err instanceof Error ? err.message : String(err)}`)
-      return next(e)
-    }
-
-    return <Svg source={source} alt="The repository as a tree: directories are limbs, files are leaves" />
+      const at = cwd ?? (await $.session.cwd())
+      const path = await $.store.get(`scene:${at}`)
+      if (typeof path === 'string') {
+        const cached = await $.fs.read(path)
+        if (cached.trimEnd().endsWith('</svg>')) return <Svg source={cached} alt={ALT} />
+      }
+    } catch {}
+    return next(e)
   })
 }

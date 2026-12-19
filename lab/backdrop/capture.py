@@ -3,6 +3,7 @@
     python3 lab/backdrop/capture.py react                      a corpus snapshot
     python3 lab/backdrop/capture.py . --center 0.9             a repository's live drawing
     python3 lab/backdrop/capture.py . --install scene.svg      also write the scene there
+    python3 lab/backdrop/capture.py snap.json --center 0.9     a snapshot file, as Tree.snapshot() gives it
 """
 
 import argparse, base64, json, pathlib, re, subprocess, sys, urllib.parse
@@ -362,7 +363,7 @@ def compare(browser, layers, canvas, w, h):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("repo", help="a repository path, or the name of a snapshot in lab/corpus")
+    ap.add_argument("repo", help="a repository path, a snapshot file (.json), or the name of a snapshot in lab/corpus")
     ap.add_argument("--width", type=int, default=1600)
     ap.add_argument("--height", type=int, default=1000)
     ap.add_argument("--light", action="store_true")
@@ -384,6 +385,9 @@ def main():
         (out / "pages").mkdir(exist_ok=True)
         path = out / "pages" / (name + ".html")
         path.write_text(html, encoding="utf-8")
+    elif args.repo.endswith(".json") and pathlib.Path(args.repo).is_file():
+        name = pathlib.Path(args.repo).stem
+        path = page_file(json.loads(pathlib.Path(args.repo).read_text(encoding="utf-8")), out / "pages", name)
     else:
         name = args.repo
         snap = dict(snapshots(args.repo)).get(args.repo)

@@ -66,13 +66,46 @@ class SvgCtx {
   }
   static _parseColor0(str) {
     const ctx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
-    const s = ctx ? (ctx.fillStyle = str, ctx.fillStyle) : str;
+    const s = ctx ? (ctx.fillStyle = str, ctx.fillStyle) : SvgCtx._canvasColor(str);
     if (s.startsWith('rgba') || s.startsWith('hsla')) {
       const m = s.match(/\(([^)]+)\)/)[1].split(',');
       const alpha = parseFloat(m.pop());
       return {color: `${s.split('(')[0].replace('a', '')}(${m.map(v => v.trim()).join(',')})`, opacity: alpha};
     }
     return {color: s, opacity: 1};
+  }
+
+  // 2026-11-27, Chromium 145: the canvas keeps alpha in 8 bits and writes it in two decimals when they
+  // read back to the same byte, else three
+  static _canvasColor(str) {
+    const t = String(str).trim().toLowerCase();
+    let r, g, b, a = 1, m;
+    if ((m = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(t))) {
+      let h = m[1];
+      if (h.length <= 4) h = h.split('').map(c => c + c).join('');
+      [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+      if (h.length === 8) a = parseInt(h.slice(6, 8), 16) / 255;
+    } else if ((m = /^rgba?\(\s*([^)]*?)\s*\)$/.exec(t))) {
+      const parts = m[1].includes(',') ? m[1].split(/\s*,\s*/) : m[1].split(/\s*\/\s*|\s+/);
+      if (parts.length < 3 || parts.length > 4) return str;
+      const num = (v, scale) => {
+        if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?%?$/.test(v)) return NaN;
+        return v.endsWith('%') ? parseFloat(v) / 100 * scale : parseFloat(v);
+      };
+      [r, g, b] = parts.slice(0, 3).map(v => num(v, 255));
+      if (parts.length === 4) a = num(parts[3], 1);
+      if ([r, g, b, a].some(v => Number.isNaN(v))) return str;
+      [r, g, b] = [r, g, b].map(v => Math.round(Math.min(255, Math.max(0, v))));
+    } else if (t === 'transparent') {
+      [r, g, b, a] = [0, 0, 0, 0];
+    } else {
+      return str;
+    }
+    const a8 = Math.round(Math.min(1, Math.max(0, a)) * 255);
+    if (a8 === 255) return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    const f = a8 / 255, two = Math.round(f * 100) / 100;
+    const shown = Math.round(two * 255) === a8 ? two : Math.round(f * 1000) / 1000;
+    return `rgba(${r}, ${g}, ${b}, ${shown})`;
   }
 
   static _parseFont(font) {
@@ -377,5 +410,5 @@ class SvgCtx {
   }
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = SvgCtx;
+if (typeof module !== 'undefined' && module.exports) { module.exports = SvgCtx; module.exports.SvgPath = SvgPath; }
 if (typeof window !== 'undefined') { window.SvgCtx = SvgCtx; window.SvgPath = SvgPath; }
