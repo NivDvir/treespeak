@@ -40,8 +40,13 @@ jobs:
           python -m venv ~/.treespeak/venv
           ~/.treespeak/venv/bin/pip install -q -r plugin/server/requirements.txt
 
+      - name: Install deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.7.2
+
       - name: Run the full suite
-        run: python -m pytest -q -rs --junitxml=report.xml
+        run: python -m pytest -v -rs --junitxml=report.xml -m "not local_only"
 
       # a skipped test reports green, so a missing dependency would hide; none may skip here
       - name: Fail on any skipped test

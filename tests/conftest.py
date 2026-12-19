@@ -2,6 +2,11 @@ import json, os, subprocess, sys, time
 from pathlib import Path
 import pytest
 
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "local_only: needs claude, or records node's last-bit difference from Chromium; left out of the workflow's run")
+
+
 SERVER = Path(__file__).resolve().parents[1] / "plugin" / "server"
 sys.path.insert(0, str(SERVER))
 

@@ -3,6 +3,7 @@
     python3 lab/backdrop/capture.py react                      a corpus snapshot
     python3 lab/backdrop/capture.py . --center 0.9             a repository's live drawing
     python3 lab/backdrop/capture.py . --install scene.svg      also write the scene there
+    python3 lab/backdrop/capture.py snap.json --center 0.9     a snapshot file, as Tree.snapshot() gives it
 """
 
 import argparse, base64, json, pathlib, re, subprocess, sys, urllib.parse
@@ -193,6 +194,215 @@ def layer(scene, items, names, local=frozenset()):
             % (scene["width"], scene["height"], css, "<defs>%s</defs>" % defs if defs else "", "".join(body)))
 
 
+DEFS = re.compile(r"<defs>(.*?)</defs>", re.S)
+STYLE = re.compile(r"<style>(.*?)</style>", re.S)
+EMPTY_PATH = re.compile(r"<path([^>]*?) d='([^']*)'/>")
+
+
+def in_style(t, f):
+    m = STYLE.search(t)
+    return t[:m.start(1)] + f(m.group(1)) + t[m.end(1):] if m else t
+
+
+def add_defs(t, defs):
+    if "<defs>" in t:
+        return t.replace("<defs>", "<defs>" + defs, 1)
+    return re.sub(r"</style>", lambda m: "</style><defs>%s</defs>" % defs, t, count=1)
+
+
+def dedup(t, least=12):
+    """Path data written twice or more is defined once and drawn through <use>, also inside a clipPath."""
+    count = {}
+    for d in (m.group(2) for m in EMPTY_PATH.finditer(t)):
+        count[d] = count.get(d, 0) + 1
+    ids = {}
+    for d in sorted((d for d, n in count.items() if n > 1 and len(d) >= least), key=lambda d: -count[d]):
+        ids[d] = "p-%d" % (len(ids) + 1)
+    if not ids:
+        return t
+    t = EMPTY_PATH.sub(lambda m: "<use%s href='#%s'/>" % (m.group(1), ids[m.group(2)]) if m.group(2) in ids else m.group(0), t)
+    return add_defs(t, "".join("<path id='%s' d='%s'/>" % (i, d) for d, i in ids.items()))
+
+
+def share_clips(t):
+    """Identical clipPaths written once; a clip group closed and reopened at once becomes one."""
+    m = DEFS.search(t)
+    if not m:
+        return t
+    first, alias = {}, {}
+    for cid, body in re.findall(r"<clipPath id='(c-\d+)'>(.*?)</clipPath>", m.group(1)):
+        if body in first:
+            alias[cid] = first[body]
+        else:
+            first[body] = cid
+    if not alias:
+        return t
+    defs = re.sub(r"<clipPath id='(c-\d+)'>.*?</clipPath>", lambda x: "" if x.group(1) in alias else x.group(0), m.group(1))
+    t = t[:m.start(1)] + defs + t[m.end(1):]
+    t = re.sub(r"url\(#(c-\d+)\)", lambda x: "url(#%s)" % alias.get(x.group(1), x.group(1)), t)
+    again = re.compile(r"<g clip-path='url\(#(c-\d+)\)'>((?:(?!<g |</g>).)*)</g><g clip-path='url\(#\1\)'>")
+    prev = None
+    while prev != t:
+        prev, t = t, again.sub(r"<g clip-path='url(#\1)'>\2", t)
+    return t
+
+
+def rules(t):
+    m = STYLE.search(t)
+    return dict(re.findall(r"\.([\w-]+)\{([^}]*)\}", m.group(1))) if m else {}
+
+
+def paint_order(t):
+    """A stroke and then a fill of the same path become one path painting its stroke first."""
+    css, made = rules(t), {}
+    pair = re.compile(r"<path class='([\w-]+)'((?: transform='[^']*')?) d='([^']*)'/><path class='([\w-]+)'\2 d='\3'/>")
+
+    def one(m):
+        a, b = css[m.group(1)], css[m.group(4)]
+        if "fill:" in a or "stroke:" not in a or "fill:" not in b or "stroke:" in b:
+            return m.group(0)
+        key = (m.group(1), m.group(4))
+        made.setdefault(key, CLASS + "p%d" % len(made))
+        return "<path class='%s'%s d='%s'/>" % (made[key], m.group(2), m.group(3))
+
+    t = pair.sub(one, t)
+    if not made:
+        return t
+    used = set(re.findall(r"class='([\w-]+)'", t))
+    return in_style(t, lambda s: re.sub(r"\.([\w-]+)\{[^}]*\}", lambda x: x.group(0) if x.group(1) in used else "", s)
+                    + "".join(".%s{%s;%s;paint-order:stroke}" % (n, css[b], css[a]) for (a, b), n in made.items()))
+
+
+LEAF = re.compile(r"<g transform='([^']*)'>((?:(?!<g |</g>)<[^>]*>[^<]*|<g clip-path='[^']*'>(?:(?!<g |</g>)<[^>]*>[^<]*)*</g>)*)</g>")
+
+
+def leaf_groups(t, least=40):
+    """Identical transform-group bodies defined once as <g id> and drawn through <use transform>."""
+    count = {}
+    for m in LEAF.finditer(t):
+        count[m.group(2)] = count.get(m.group(2), 0) + 1
+    ids = {}
+    for body in sorted((b for b, n in count.items() if n > 1 and len(b) > least), key=lambda b: -count[b]):
+        ids[body] = "g-%d" % (len(ids) + 1)
+    if not ids:
+        return t
+    t = LEAF.sub(lambda m: "<use transform='%s' href='#%s'/>" % (m.group(1), ids[m.group(2)]) if m.group(2) in ids else m.group(0), t)
+    return add_defs(t, "".join("<g id='%s'>%s</g>" % (i, b) for b, i in ids.items()))
+
+
+def numbers(t):
+    """Leading zeros in transforms and text positions, #rrggbb as #rgb where exact, a text's x or y of 0 left out."""
+    lead = lambda s: re.sub(r"(?<![\d.])(-?)0\.(\d)", r"\1.\2", s)
+    t = re.sub(r"transform='([^']*)'", lambda m: "transform='%s'" % lead(m.group(1)), t)
+    xy = lambda m: "" if m.group(2) == "0" else " %s='%s'" % (m.group(1), lead(m.group(2)))
+    t = re.sub(r"<text [^>]*>", lambda m: re.sub(r" ([xy])='([^']*)'", xy, m.group(0)), t)
+    return in_style(t, lambda s: re.sub(r"#([0-9a-f])\1([0-9a-f])\2([0-9a-f])\3(?=[;}])", r"#\1\2\3", s))
+
+
+def base36(n):
+    s = ""
+    while True:
+        s, n = "0123456789abcdefghijklmnopqrstuvwxyz"[n % 36] + s, n // 36
+        if not n:
+            return s
+
+
+def short_ids(t):
+    return re.sub(r"(id='|#)([pcg])-(\d+)\b", lambda m: "%s%s-%s" % (m.group(1), m.group(2), base36(int(m.group(3)))), t)
+
+
+def noprefix(t):
+    t = re.sub(r"class='%s([\w-]+)'" % CLASS, r"class='\1'", t)
+    return in_style(t, lambda s: re.sub(r"\.%s([\w-]+)\{" % CLASS, r".\1{", s))
+
+
+ROOT_G = "<g fill='none' stroke='none' stroke-linecap='round' stroke-linejoin='round'>"
+
+
+def fold(t):
+    """centered()'s <g opacity><svg ...> and layer()'s root <g> as one <g>, <style> and <defs> on the outer svg.
+    Only where the inner svg is the stage's own box, so the outer one clips what the inner one did."""
+    m = re.match(r"(<svg[^>]* viewBox='0 0 (\d+) (\d+)'[^>]*>)<g opacity='([^']*)'><svg x='0' y='0' width='\2' height='\3' viewBox='0 0 \2 \3'>"
+                 r"(<style>.*?</style>)((?:<defs>.*?</defs>)?)" + re.escape(ROOT_G), t, re.S)
+    if not m or not t.endswith("</g></svg></g></svg>"):
+        return t
+    return "%s%s%s<g opacity='%s'%s%s</g></svg>" % (
+        m.group(1), m.group(5), m.group(6), m.group(4), ROOT_G[2:-1], ">" + t[m.end():-len("</g></svg></g></svg>")])
+
+
+# 2026-12-19: each step drew 0 differing pixels against the unreduced scene in headless Chromium
+LOSSLESS = (share_clips, paint_order, leaf_groups, dedup, numbers, short_ids, fold)
+
+
+def reduced(t, steps=LOSSLESS):
+    for step in steps:
+        t = step(t)
+    return t
+
+
+def unescape(s):
+    return re.sub(r"&(amp|lt|gt|quot|apos);", lambda m: {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'"}[m.group(1)], s)
+
+
+def css_number(v):
+    return "%.6g" % float(v) if "." in v else v
+
+
+def css_out(prop, v):
+    m = re.fullmatch(r"#([0-9a-f]{3}|[0-9a-f]{6})", v, re.I)
+    if m:
+        h = m.group(1) if len(m.group(1)) == 6 else "".join(c * 2 for c in m.group(1))
+        return "rgb(%d, %d, %d)" % tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    if prop == "font-family":
+        return ", ".join(x.strip() for x in v.split(","))
+    if prop == "stroke-dasharray":
+        return ", ".join(css_out("", x) for x in re.split(r"[\s,]+", v.strip()))
+    return re.sub(r"(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?", lambda n: css_number(n.group(0)), v)
+
+
+def css_rule(m):
+    decls = [d.split(":", 1) for d in m.group(2).split(";") if d.strip()]
+    return ".%s { %s }" % (m.group(1), " ".join("%s: %s;" % (k.strip(), css_out(k.strip(), v.strip())) for k, v in decls))
+
+
+def rewritten(svg):
+    """The scene as the desktop app writes it out again where it shows still: every tag closed, attributes in
+    double quotes, each <style> rule as Chromium's cssText gives it, joined with nothing."""
+    out, pos = [], 0
+    for m in re.finditer(r"<(/?)([\w:-]+)((?:\s+[\w:.-]+\s*=\s*(?:'[^']*'|\"[^\"]*\"))*)\s*(/?)>|<!--.*?-->", svg, re.S):
+        if m.group(0).startswith("<!"):
+            out.append(text_out(svg[pos:m.start()]) + m.group(0))
+            pos = m.end()
+            continue
+        text = svg[pos:m.start()]
+        pos = m.end()
+        if out and out[-1] == "<style>":
+            out.append(re.sub(r"\.([\w-]+)\s*\{([^}]*)\}\s*", css_rule, text))
+        else:
+            out.append(text_out(text))
+        if m.group(1):
+            out.append("</%s>" % m.group(2))
+            continue
+        attrs = "".join(' %s="%s"' % (k, unescape(v[1:-1]).replace("&", "&amp;").replace('"', "&quot;")
+                                       .replace("<", "&lt;").replace(">", "&gt;").replace("\xa0", "&nbsp;"))
+                        for k, v in re.findall(r"([\w:.-]+)\s*=\s*('[^']*'|\"[^\"]*\")", m.group(3)))
+        out.append("<%s%s>" % (m.group(2), attrs) + ("</%s>" % m.group(2) if m.group(4) else ""))
+    out.append(text_out(svg[pos:]))
+    return "".join(out)
+
+
+def text_out(s):
+    return unescape(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\xa0", "&nbsp;")
+
+
+# 2026-12-19: the engine counts the raw source; how the desktop counts its rewritten copy is unmeasured
+REWRITTEN_COUNT = escaped
+
+
+def size(svg):
+    return max(escaped(svg), REWRITTEN_COUNT(rewritten(svg)))
+
+
 def chunks(d, room):
     """Path data cut at subpath starts into pieces whose relative form stays under `room`."""
     out, cur = [], ""
@@ -215,24 +425,25 @@ def rejoined(items):
     return out
 
 
-def pack(scene, wrap=lambda s: s, budget=LAYER):
-    """The whole draw list, no element dropped, in as few layers as keep each written file under `budget`.
+def pack(scene, wrap=lambda s: s, budget=LAYER, steps=LOSSLESS):
+    """The whole draw list, no element dropped, in as few layers as keep each written file under `budget`
+    (None: one layer), each layer reduced by `steps`.
 
     A path too long for any layer is cut at subpath starts; the pieces are one path again inside a
     layer, so the only seam is where a layer ends. Returns [(file text, uncentered layer, seam)]."""
     items = []
     for i, it in enumerate(merged(scene["items"])):
-        if it["tag"] == "path" and escaped(relative(it["d"])) > budget // 2:
+        if budget and it["tag"] == "path" and escaped(relative(it["d"])) > budget // 2:
             items += [dict(it, d=c, src=i) for c in chunks(it["d"], budget // 4)]
         else:
             items.append(it)
     names = classes(items)
     local = local_clips(scene, items)
     build = lambda a, b: layer(scene, rejoined(items[a:b]), names, local)
-    cost = lambda a, b: escaped(wrap(build(a, b)))
+    cost = lambda a, b: size(reduced(wrap(build(a, b)), steps))
     out, a = [], 0
     while a < len(items):
-        if cost(a, len(items)) <= budget:
+        if not budget or cost(a, len(items)) <= budget:
             b = len(items)
         else:
             lo, hi = a + 1, len(items)
@@ -245,9 +456,39 @@ def pack(scene, wrap=lambda s: s, budget=LAYER):
             b = lo
         flat = build(a, b)
         seam = b < len(items) and items[b].get("src") is not None and items[b - 1].get("src") == items[b]["src"]
-        out.append((wrap(flat), flat, seam))
+        out.append((reduced(wrap(flat), steps), reduced(flat, steps), seam))
         a = b
     return out
+
+
+def one_layer(scene, wrap, lean=True, steps=LOSSLESS):
+    """The one Svg the app is handed: lossless, else lossless and lean, else refused.
+    Returns (file text, uncentered layer, lean used, problems)."""
+    for lean_now in (False, True) if lean else (False,):
+        sc = dict(scene, items=[it for it in scene["items"] if not (lean_now and lean_drops(it))])
+        text, flat, _ = pack(sc, wrap, None, steps)[0]
+        problems = check(text)
+        if not problems:
+            return text, flat, lean_now, []
+    return text, flat, lean_now, ["the scene does not fit one Svg%s: %s" % (", lossless or lean" if lean else "", p) for p in problems]
+
+
+LINKED = ("clipPath", "mask", "pattern", "marker")
+
+
+def structure(root):
+    """Tag depth, clip paths, masks, patterns and markers together, <use> tags and ids, as the app counts them."""
+    count, ids, deep, stack = {}, 0, 0, [(root, 1)]
+    while stack:
+        el, d = stack.pop()
+        deep = max(deep, d)
+        tag = el.tag.rsplit("}", 1)[-1]
+        count[tag] = count.get(tag, 0) + 1
+        ids += "id" in el.attrib
+        stack.extend((c, d + 1) for c in el)
+    linked = sum(count.get(k, 0) for k in LINKED)
+    return {"depth": deep, "linked": linked, "use": count.get("use", 0), "ids": ids,
+            "product": deep * min(linked + count.get("use", 0), ids)}
 
 
 def check(svg):
@@ -255,6 +496,9 @@ def check(svg):
     problems = []
     if escaped(svg) > MAX:
         problems.append("%d escaped characters, over %d" % (escaped(svg), MAX))
+    again = REWRITTEN_COUNT(rewritten(svg))
+    if again > MAX:
+        problems.append("%d characters once the app writes it out again, over %d" % (again, MAX))
     for i in re.findall(r"\bid='([^']*)'", svg) + re.findall(r'\bid="([^"]*)"', svg):
         if "-" not in i:
             problems.append("id %r has no hyphen" % i)
@@ -269,10 +513,26 @@ def check(svg):
     for u in re.findall(r"url\(([^)]*)\)", svg):
         if not u.startswith("#"):
             problems.append("url(%s)" % u)
+    for h in re.findall(r"\bhref\s*=\s*(?:'([^']*)'|\"([^\"]*)\")", svg):
+        if not "".join(h).startswith("#"):
+            problems.append("href %r is not a local #fragment" % "".join(h))
+    for tag in re.findall(r"<[A-Za-z][^>]*>", svg):
+        rest = re.sub(r"\s[\w:.-]+\s*=\s*(?:'[^']*'|\"[^\"]*\")", "", tag)
+        if not re.fullmatch(r"<[\w:.-]+\s*/?>", rest):
+            problems.append("an attribute without a quoted value in %s" % tag[:60])
+            break
     try:
-        ET.fromstring(svg)
+        root = ET.fromstring(svg)
     except ET.ParseError as e:
         problems.append("not well-formed: %s" % e)
+        return problems
+    s = structure(root)
+    if s["depth"] > 128:
+        problems.append("%d levels of tags, over 128" % s["depth"])
+    if s["linked"] > 256:
+        problems.append("%d clip paths, masks, patterns and markers, over 256" % s["linked"])
+    if s["product"] > 4096:
+        problems.append("depth %d times %d links, over 4096" % (s["depth"], s["product"] // s["depth"]))
     return problems
 
 
@@ -281,13 +541,31 @@ def subpaths(d):
 
 
 def painted(flat):
-    """Subpaths an uncentered layer paints, counted from the file itself (a text counts one)."""
-    css = dict(re.findall(r"\.([\w-]+)\{([^}]*)\}", flat))
-    body = flat.split("</defs>", 1)[-1] if "</defs>" in flat else flat
-    n = len(re.findall(r"<text ", body))
-    for cls, d in re.findall(r"<path class='([\w-]+)'[^>]*? d='([^']*)'", body):
-        n += subpaths(d) * (2 if "fill:" in css[cls] and "stroke:" in css[cls] else 1)
-    return n
+    """Subpaths an uncentered layer paints, counted from the file itself: a text counts one, a <use> what it
+    draws, and a definition nothing until it is used."""
+    css = rules(flat)
+    root = ET.fromstring(flat)
+    ns = "{http://www.w3.org/2000/svg}"
+    byid = {el.get("id"): el for el in root.iter() if el.get("id")}
+
+    def twice(el):
+        rule = css.get(el.get("class"), "")
+        return 2 if "fill:" in rule and "stroke:" in rule else 1
+
+    def count(el, outer=None):
+        tag = el.tag[len(ns):]
+        if tag in ("defs", "clipPath", "style"):
+            return 0
+        if tag == "text":
+            return 1
+        if tag == "path":
+            return subpaths(el.get("d")) * twice(outer if outer is not None else el)
+        if tag == "use":
+            ref = byid[el.get("href")[1:]]
+            return count(ref, el) if ref.tag == ns + "path" else sum(count(c) for c in ref)
+        return sum(count(c) for c in el)
+
+    return count(root)
 
 
 def centered(svg, w, h, stage=(1600, 1000), opacity=0.45):
@@ -362,7 +640,7 @@ def compare(browser, layers, canvas, w, h):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("repo", help="a repository path, or the name of a snapshot in lab/corpus")
+    ap.add_argument("repo", help="a repository path, a snapshot file (.json), or the name of a snapshot in lab/corpus")
     ap.add_argument("--width", type=int, default=1600)
     ap.add_argument("--height", type=int, default=1000)
     ap.add_argument("--light", action="store_true")
@@ -372,7 +650,7 @@ def main():
     ap.add_argument("--focus", metavar="DIRECTORY", help="draw this directory alone, as a click on it would")
     ap.add_argument("--lean", action="store_true",
                     help="drop the lines drawn inside an organ and the halo round an untouched one, to fit a rich scene in one layer")
-    ap.add_argument("--install", help="also write the scene to this file (FILE-1, FILE-2, ... when layered)")
+    ap.add_argument("--install", help="also write the one scene the store would write to this file: lossless, else lean, else none")
     ap.add_argument("--out", default=str(OUTCOMES / "backdrop"))
     args = ap.parse_args()
     out = pathlib.Path(args.out).resolve()
@@ -384,6 +662,9 @@ def main():
         (out / "pages").mkdir(exist_ok=True)
         path = out / "pages" / (name + ".html")
         path.write_text(html, encoding="utf-8")
+    elif args.repo.endswith(".json") and pathlib.Path(args.repo).is_file():
+        name = pathlib.Path(args.repo).stem
+        path = page_file(json.loads(pathlib.Path(args.repo).read_text(encoding="utf-8")), out / "pages", name)
     else:
         name = args.repo
         snap = dict(snapshots(args.repo)).get(args.repo)
@@ -397,7 +678,14 @@ def main():
         if args.lean:
             scene = dict(scene, items=[it for it in scene["items"] if not lean_drops(it)])
         wrap = (lambda s: centered(s, args.width, args.height, opacity=args.center)) if args.center else (lambda s: s)
-        layers = pack(scene, wrap, args.budget)
+        thin = False
+        if args.install:
+            text, flat, thin, refused = one_layer(scene, wrap)
+            if thin:
+                scene = dict(scene, items=[it for it in scene["items"] if not lean_drops(it)])
+            layers = [(text, flat, False)]
+        else:
+            layers, refused = pack(scene, wrap, args.budget), []
         exact = compare(browser, svg, canvas, args.width, args.height)
         got = compare(browser, [flat for _, flat, _ in layers], canvas, args.width, args.height)
     dest = out / name
@@ -405,12 +693,12 @@ def main():
     for old in dest.glob("scene*.svg"):
         old.unlink()
     files = [dest / "scene.svg"] if len(layers) == 1 else [dest / ("scene-%d.svg" % (i + 1)) for i in range(len(layers))]
-    if args.install:
+    if args.install and not refused:
         inst = pathlib.Path(args.install)
         files += [inst] if len(layers) == 1 else [inst.with_name("%s-%d%s" % (inst.stem, i + 1, inst.suffix))
                                                   for i in range(len(layers))]
-    problems = []
-    for i, f in enumerate(files):
+    problems = list(refused)
+    for i, f in enumerate(files if not refused else []):
         text = layers[i % len(layers)][0]
         f.write_text(text, encoding="utf-8")
         problems += ["%s: %s" % (f.name, p) for p in check(text)]
@@ -421,12 +709,13 @@ def main():
     print("%s: %d draw calls, %d subpaths recorded, %d painted (%d dropped); %d layer%s%s, escaped %s (limit %d, budget %d)"
           % (name, len(scene["items"]), recorded, kept, recorded - kept, len(layers), "" if len(layers) == 1 else "s",
              ", %d cut across layers" % seams if seams else "",
-             " + ".join(str(escaped(t)) for t, _, _ in layers), MAX, args.budget))
+             " + ".join(str(escaped(t)) for t, _, _ in layers), MAX, args.budget)
+          + ("; lean: the lines inside an organ dropped to fit one Svg" if thin else ""))
     print("  exact recording: alpha %d, alpha or colour %d of %d inked (%.2f%%, %.2f%%)"
           % (exact["alpha"], exact["colour"], exact["ink"], pct(exact["alpha"], exact["ink"]), pct(exact["colour"], exact["ink"])))
     print("  packed layers:   alpha %d, alpha or colour %d of %d inked (%.2f%%, %.2f%%)"
           % (got["alpha"], got["colour"], got["ink"], pct(got["alpha"], got["ink"]), pct(got["colour"], got["ink"])))
-    print("  wrote " + ", ".join(str(f) for f in files))
+    print("  wrote " + (", ".join(str(f) for f in files) if not refused else "nothing"))
     if problems or kept != recorded:
         sys.exit("\n".join(problems + (["%d subpaths lost in packing" % (recorded - kept)] if kept != recorded else [])))
 
