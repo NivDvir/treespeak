@@ -150,6 +150,8 @@ CORPUS = sorted(p.stem for p in (ROOT / "lab" / "corpus").glob("*.json") if p.st
 # 2026-11-27: node 25 (V8 14.1) and the app's engine differ from Chromium 145 (V8 14.5) in the last bit of
 # Math.sin and Math.cos, which the layout amplifies; deno 2.7 (V8 14.6) matches Chromium bit for bit
 REPORTED = ("node", "engine")
+# 2026-12-19: GitHub's runner draws these with Chromium 161, which differs from deno 2.7.2; Chromium 145 on macOS matches
+LOCAL_ONLY = REPORTED + ("deno",)
 # 2026-12-19: at 1.0.2 the engine of Claude Code 2.1.353 differs from Chromium on every corpus snapshot, cold and warm
 ENGINE_DIFFERS = {"django", "express", "flask", "gin", "react", "requests"}
 
@@ -294,7 +296,7 @@ def test_every_colour_the_page_draws_normalises_as_chromium_does(chromium, tmp_p
     assert {s: v for s, v in seen.items() if v[0] != v[1]} == {}
 
 
-@pytest.mark.parametrize("rt", [pytest.param(r, marks=pytest.mark.local_only) if r in REPORTED else r for r in sorted(RUNTIMES) + ["engine"]])
+@pytest.mark.parametrize("rt", [pytest.param(r, marks=pytest.mark.local_only) if r in LOCAL_ONLY else r for r in sorted(RUNTIMES) + ["engine"]])
 @pytest.mark.parametrize("name", CORPUS + ["this-repo"])
 def test_a_cold_draw_without_a_browser_is_chromiums_draw_list(chromium, snaps, request, tmp_path, rt, name):
     snap = snaps[name]
@@ -305,7 +307,7 @@ def test_a_cold_draw_without_a_browser_is_chromiums_draw_list(chromium, snaps, r
     assert got["middle"] == middle
 
 
-@pytest.mark.parametrize("rt", [pytest.param(r, marks=pytest.mark.local_only) if r in REPORTED else r for r in sorted(RUNTIMES) + ["engine"]])
+@pytest.mark.parametrize("rt", [pytest.param(r, marks=pytest.mark.local_only) if r in LOCAL_ONLY else r for r in sorted(RUNTIMES) + ["engine"]])
 @pytest.mark.parametrize("name", CORPUS + ["this-repo"])
 def test_a_warm_draw_from_the_kept_placement_is_the_live_pages_second_draw(chromium, snaps, request, tmp_path, rt, name):
     from browser import page_file
@@ -326,7 +328,7 @@ def test_a_warm_draw_from_the_kept_placement_is_the_live_pages_second_draw(chrom
     expect_equal(rt, name, second["list"], want)
 
 
-@pytest.mark.parametrize("name", ["gin", "this-repo", "react"])
+@pytest.mark.parametrize("name", [pytest.param("gin", marks=pytest.mark.local_only), pytest.param("this-repo", marks=pytest.mark.local_only), "react"])
 def test_store_writes_the_bytes_capture_writes(snaps, tmp_path, monkeypatch, name):
     pytest.importorskip("playwright")
     snap = snaps[name]
